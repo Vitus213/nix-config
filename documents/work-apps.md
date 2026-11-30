@@ -28,6 +28,14 @@
 Slack 默认随登录自启动：模块把 `slack.desktop` 加入 `xdg.autostart.entries`（与
 `home/linux/gui/base/xdg/autostart.nix` 的列表合并）。Notion / Linear 不自启动。
 
+Slack 版本由 `overlays/slack` 固定到 4.53.287（Electron
+45.2.3）。锁定的 nixpkgs 仍是 4.51.180（Electron
+43.1.1）：主窗口 240 秒内没加载出来时，Slack 会用这个从未显示的窗口弹出加载超时对话框；隐藏窗口没有
+`xdg_toplevel` 角色，Chromium 导出它时 niri 返回
+`exported surface had an invalid role`，整个进程 SIGTRAP。修复见 Chromium 576731833，Electron
+45.2.2 起包含。本机的触发条件是 greetd 自动登录（`initial_session`）不经过 PAM 认证，登录 keyring 没有密码可解锁，Slack 启动时卡在 Secret
+Service 密码框上，主窗口一直不显示，两次崩溃都发生在登录后 4 分钟。nixpkgs 自带 ≥4.53.287 后删除该 overlay 即回滚。
+
 Notion / Linear 的启动器由 Home Manager `xdg.desktopEntries` 生成 `notion.desktop` /
 `linear.desktop`，可在应用启动器中搜索打开。
 
@@ -66,11 +74,17 @@ apollo 的家目录在重启时清空，以下目录已加入 `hosts/_shared/pre
 
 ```bash
 nix eval .#nixosConfigurations.apollo.config.home-manager.users.vitus.xdg.desktopEntries.notion.exec
+nix eval .#nixosConfigurations.apollo.pkgs.slack.version
 ```
 
 部署后打开应用，用 `niri msg windows`
 确认 app-id 与工作区。若 app-id 与规则不符（例如 XWayland 下大小写不同），按实际值调整
 `windowrules.kdl`。
+
+Slack 崩溃时看 `~/.config/Slack/logs/default/browser.log`：末尾是
+`detectWebContentsLoadTimeOutEpic: timeout detected in WebContents Id: 1`
+即为上述路径，同时 journal 里有
+`libwayland: zxdg_exporter_v2 ... exported surface had an invalid role`。登录后出现 keyring 密码框应尽快输入，避免自启动的 Slack 卡在隐藏窗口。
 
 ## 待办
 

@@ -2,6 +2,26 @@
 
 本文件作为仓库配置变更的主线索引，按时间倒序记录。具体背景、当前行为、使用方式、验证和回滚步骤应写入关联专题文档。
 
+## 2026-11-30
+
+### Slack 固定到 4.53.287，修复原生 Wayland 下加载超时对话框崩溃
+
+- 新增 `overlays/slack/default.nix`，复用上游 Linux
+  DEB 配方只替换源与版本：锁定的 nixpkgs 仍是 4.51.180（Electron
+  43.1.1），自启动的 Slack 在主窗口 240 秒内未加载出来时，用从未显示的窗口弹出对话框，niri 拒绝该 surface 的 xdg-foreign 导出，Chromium
+  CHECK 后 SIGTRAP；修复见 Chromium 576731833，Electron 45.2.2 起包含，4.53.287 为 Electron
+  45.2.3。macOS 主机仍走上游包。
+- 影响范围：apollo 的 `modules.desktop.workApps`；`xdg.autostart.entries` 与启动器随 `pkgs.slack`
+  一起切换。同时修正 `home/linux/gui/base/work-apps.nix` 中「未设置 `NIXOS_OZONE_WL`
+  时默认走 X11」的失效注释。
+- 验证方式：`nix eval .#nixosConfigurations.apollo.pkgs.slack.version` 为 `4.53.287`，
+  `darwinConfigurations.artemis` 仍为
+  `4.51.180`；同一 store 路径的包已在 apollo 以原生 Wayland 启动并进入工作区。 `just test`
+  通过；未执行 rebuild。
+- 待办：触发条件是 greetd 自动登录（`initial_session`）不经过 PAM 认证，登录 keyring 没有密码可解锁，第一个读密钥的应用会弹密码框；需在关闭自动登录与清空 login
+  keyring 密码之间选择，本条未改；nixpkgs 自带 ≥4.53.287 后删除该 overlay。
+- 关联文档：[浏览器与工作协作应用](./work-apps.md)、`overlays/README.md`。
+
 ## 2026-11-23
 
 ### 关闭语音快捷键触发的锁键提示

@@ -33,7 +33,7 @@ in
 
   config = lib.mkIf cfg.enable {
     home.packages = [
-      pkgs.slack # 官方客户端；未设置 NIXOS_OZONE_WL 时默认走 X11
+      pkgs.slack # 官方客户端，版本由 overlays/slack 固定；有 WAYLAND_DISPLAY 即默认原生 Wayland
     ];
 
     # 登录后自启动 Slack；与 xdg/autostart.nix 的条目列表合并
