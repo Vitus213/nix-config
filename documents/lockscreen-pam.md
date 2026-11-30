@@ -28,8 +28,10 @@ Meson 将 `${prefix}/${libexecdir}/noctalia/noctalia-pam-helper`
 服务名。Apollo 已 switch，新 Noctalia 进程运行该包；未触发实际 PAM 密码校验或主动锁定。11 月 13 日的密码验收不能替代新 helper 的本人错误/正确密码复测。
 
 greetd 登录及 `greetd.enableGnomeKeyring` 保留，GNOME
-Keyring 仍由登录阶段解锁；锁屏不重新解锁 keyring，不修改默认集合或密钥保存策略。锁屏声明
-`grace_period_seconds=0`、`allow_empty_password=false`、`fingerprint=false`，立即生效；空闲策略继续由 hypridle 独占。
+Keyring 仍由登录阶段解锁，前提是经 tuigreet 输密码登录，见
+[登录与钥匙环](./greetd-login-keyring.md)；锁屏不重新解锁keyring，不修改默认集合或密钥保存策略。锁屏声明
+`grace_period_seconds=0`、`allow_empty_password=false`、
+`fingerprint=false`，立即生效；空闲策略继续由 hypridle 独占。
 
 ### 升级前验收记录与复测边界
 

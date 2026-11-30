@@ -46,7 +46,9 @@ noctalia），需要时直接接显示器。
   发魔术包，需在同一局域网），关机状态约 35 秒后可 ping 通
 - 蓝牙：`modules/nixos/desktop/peripherals.nix` 的 `hardware.bluetooth` + blueman
 - 禁止睡眠：`systemd.targets.{sleep,suspend,hibernate,hybrid-sleep}.enable = false`。原装的 GNOME/GDM 空闲约 20 分钟会自动挂起，导致 SSH 断开
-- 桌面：greetd 自动登录 `vitus` 进入 niri；不接显示器时 niri 无输出照常运行
+- 桌面：`modules.desktop.autoLogin.enable = true` 让 greetd 自动登录 `vitus`
+  进入 niri；不接显示器时 niri 无输出照常运行。自动登录不经过 PAM 认证，login
+  keyring 需手动解锁一次，见 [登录与钥匙环](./greetd-login-keyring.md)
 - secrets：agenix identity 为
   `/etc/ssh/ssh_host_ed25519_key`（`root@nixos`，安装时生成），已加入 my-secrets 的 `athena`
   recipient；`/etc/agenix/*` 与 apollo 相同

@@ -43,6 +43,7 @@
 | 文档                                                                  | 内容                                                   |
 | --------------------------------------------------------------------- | ------------------------------------------------------ |
 | [Noctalia v5 迁移](./noctalia-v5.md)                                  | 固定 5.5.0、TOML/插件所有权、备份、test 验收与完整回滚 |
+| [登录与钥匙环](./greetd-login-keyring.md)                             | tuigreet 登录、自动登录开关与 gnome-keyring 解锁链     |
 | [Linux 桌面蓝牙兼容性调研](./linux-bluetooth-research.md)             | 发现与断连、芯片驱动和固件、腾讯连连 LLSync 适配       |
 | [Niri 工作区与窗口分配](./niri-workspaces.md)                         | 工作区、快捷键、窗口规则、kitty 与 Dux Files           |
 | [Niri 显示缩放](./niri-display-scaling.md)                            | 多显示器缩放                                           |

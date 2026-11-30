@@ -18,9 +18,25 @@
   `darwinConfigurations.artemis` 仍为
   `4.51.180`；同一 store 路径的包已在 apollo 以原生 Wayland 启动并进入工作区。 `just test`
   通过；未执行 rebuild。
-- 待办：触发条件是 greetd 自动登录（`initial_session`）不经过 PAM 认证，登录 keyring 没有密码可解锁，第一个读密钥的应用会弹密码框；需在关闭自动登录与清空 login
-  keyring 密码之间选择，本条未改；nixpkgs 自带 ≥4.53.287 后删除该 overlay。
+- 触发条件是 greetd 自动登录不经过 PAM 认证，登录 keyring 没有密码可解锁，第一个读密钥的应用会弹密码框；已由下一条关闭自动登录解决。nixpkgs 自带 ≥4.53.287 后删除该 overlay。
 - 关联文档：[浏览器与工作协作应用](./work-apps.md)、`overlays/README.md`。
+
+### Apollo 关闭 greetd 自动登录，恢复登录时解锁 keyring
+
+- `modules/nixos/desktop.nix` 新增
+  `modules.desktop.autoLogin.enable`（`mkEnableOption`，默认关闭）控制 greetd
+  `initial_session`；apollo 走默认值，开机显示 tuigreet，输入登录密码后 PAM 解锁 login
+  keyring。greetd 的 `initial_session` 走 unauthenticated 路径，跳过整个 PAM
+  auth 阶段，历史 32 次登录 journal 只有 `gnome-keyring-daemon started properly`，从未出现解锁记录。
+- greeter 改为独立的 `greeter`
+  系统用户运行（nixpkgs 默认）。同 uid 时 greetd 在用户会话建立约 5 秒后才结束 greeter 会话，greeter 会话先为该用户起一个无密码的 gnome-keyring 守护进程，登录密码解锁的是它，随后它随 greeter 会话退出，keyring 会重新锁定。
+- 影响范围：apollo 行为变化最大（开机需输密码，用户级服务登录后才启动）；athena 与 generic 在各自
+  `default.nix` 显式开启 `autoLogin`，行为不变。
+- 验证方式：`nix eval` 三台主机的 `services.greetd.settings`——apollo、generic 的 greeter 为
+  `greeter`，athena 保留 `initial_session`；`just test` 通过。未执行 rebuild；登录后应看到
+  `journalctl -b | grep gkr-pam` 出现 `stashed password` 与 `started properly`，且不再有
+  `gcr-prompter` 密码框。
+- 关联文档：[登录与钥匙环](./greetd-login-keyring.md)、[浏览器与工作协作应用](./work-apps.md)、[athena 主机](./athena-host.md)。
 
 ## 2026-11-23
 
