@@ -75,7 +75,7 @@ Manager `Result=success`、`ExecMainStatus=0`。
 
 ## 保留的桌面行为与原生边界
 
-顶栏顺序保持：左侧 launcher、clock、CPU/load/RAM/RX/TX/disk、活动窗口、媒体；中间数字工作区；右侧通知、电池、音量、亮度、TOTP、番茄钟、托盘、控制中心。监控六项共用 capsule，磁盘路径
+顶栏左侧是启动器、时钟、CPU/load/RAM/RX/TX/disk、活动窗口和媒体，中间是数字工作区。右侧依次是番茄钟、托盘抽屉与固定的微信和 Slack 图标、通知、电池、音量、亮度、TOTP 和控制中心。微信和 Slack 使用各自的原生托盘状态图标，排在通知铃铛左侧。其他应用入口在抽屉内。监控六项共用 capsule，磁盘路径为
 `/`，详见 [系统监控](./noctalia-system-monitor.md)。
 
 壁纸目录仍为 `/home/vitus/Pictures/Wallpapers`，基础图片
@@ -114,6 +114,11 @@ noctalia msg plugin vitus/desktop:totp focused switch
 source，关闭自动更新。work/short/long/sessions 为 25/5/15/4，不自动开始下一阶段。闹铃使用 Noctalia
 Sound API，bypass=false；首位通知过滤器禁止 Pomodoro 通知音，避免与闹铃叠加。manifest 要求的
 `ffplay` 由三台主机现有 `ffmpeg-full` 提供。
+
+顶栏闹钟图标待机时常驻，点击打开番茄面板，启动后在图标旁显示剩余时间。Apollo 验证了闹钟与聊天图标的顶栏位置、托盘抽屉打开、番茄面板打开及实际倒计时从
+`25:00` 走到 `24:58`，随后恢复待机。布局通过活动配置链接和 `noctalia msg config-reload`
+生效。恢复旧布局时还原 `[bar.main].end`、`[widget.tray].pinned` 与 `[widget.pomodoro]`
+两项字形设置，再重载。
 
 ```bash
 noctalia msg panel-toggle thepunkoff/pomodoro:panel

@@ -2,6 +2,22 @@
 
 本文件作为仓库配置变更的主线索引，按时间倒序记录。具体背景、当前行为、使用方式、验证和回滚步骤应写入关联专题文档。
 
+## 2026-11-23
+
+### 关闭语音快捷键触发的锁键提示
+
+- 共享 Noctalia 配置将 `[osd.kinds].lock_keys` 设为 `false`，关闭 Caps、Num 和 Scroll
+  Lock 的桌面屏幕提示。配置入口为 `home/linux/gui/base/noctalia/config/config.toml`。
+- Apollo 热加载后确认锁键提示禁用，音量和布局提示仍开启，Voiceless 同一进程保持活跃并可进入录音状态。
+- 关联文档：[Linux 语音输入](./linux-voice-input.md#常驻识别与快捷键)。
+
+### 将聊天图标和番茄钟放回 Noctalia 顶栏
+
+- 共享 Noctalia 顶栏配置把微信和 Slack 固定到通知铃铛左侧，并用闹钟图标显示现有番茄钟。
+- 配置入口为
+  `home/linux/gui/base/noctalia/config/config.toml`。Apollo 热加载后验证了图标顺序、托盘抽屉、番茄面板以及开始、暂停和复位。
+- 关联文档：[Noctalia 顶栏](./noctalia-v5.md#保留的桌面行为与原生边界)、[番茄钟](./noctalia-v5.md#本地-totp负载与社区番茄钟)。
+
 ## 2026-11-16
 
 ### 修复 Apollo 启动后 TOTP 与 Nushell secret 缺失

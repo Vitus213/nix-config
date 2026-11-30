@@ -19,7 +19,7 @@ capsule_fill = "surface_container"
 capsule_opacity = 1.0
 start = ["launcher", "clock", "cpu", "load", "ram", "net_rx", "net_tx", "disk", "active_window", "media"]
 center = ["workspaces"]
-end = ["notifications", "battery", "volume", "brightness", "totp", "pomodoro", "tray", "control-center"]
+end = ["pomodoro", "tray", "notifications", "battery", "volume", "brightness", "totp", "control-center"]
 
 [[bar.main.capsule_group]]
 id = "system-monitor"
@@ -200,11 +200,13 @@ type = "vitus/desktop:totp"
 
 [widget.pomodoro]
 type = "thepunkoff/pomodoro:widget"
+widget-glyph-main = "alarm"
+widget-glyph-work = "alarm"
 
 [widget.tray]
 drawer = true
 hidden = []
-pinned = []
+pinned = ["wechat", "slack"]
 hide_passive = false
 colorize_icons = false
 
@@ -405,7 +407,7 @@ volume = true
 volume_output = true
 volume_input = true
 brightness = false
-lock_keys = true
+lock_keys = false
 keyboard_layout = true
 media = false
 media_volume = false

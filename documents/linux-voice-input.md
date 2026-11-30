@@ -21,6 +21,13 @@ VAD 按停顿切句，当前句每 0.5 秒重算用于实时显示，松手后�
 Niri 不提供按键松开动作，因此 ScrollLock 的按住说话由 daemon 处理，不在 Niri 重复绑定。快捷键配置位于
 `home/linux/gui/niri/conf/keybindings.kdl`。
 
+Noctalia 在 `home/linux/gui/base/noctalia/config/config.toml` 的 `[osd.kinds]` 中设置
+`lock_keys = false`。v5.5.0 将 Caps Lock、Num Lock 和 Scroll
+Lock 的屏幕提示共用这一开关。Voiceless 继续从 evdev 读取
+`KEY_SCROLLLOCK`，音量和键盘布局提示各自使用独立开关。需要恢复锁键提示时设为 `true`，再执行
+`noctalia msg config-reload`。
+[Noctalia 锁键提示实现](https://github.com/noctalia-dev/noctalia/blob/6bcea5968d17b7750e27f19f1827dce1a31bbc98/src/shell/osd/lock_keys_osd.cpp)
+
 `voiceless stream` 在 daemon 运行且使用本地后端时把会话交给 daemon，复用已加载的模型。带 `--config`
 或 `--backend` 时独立运行；输出、Ctrl-C 取消和 `--no-inject` 继续适用。
 
