@@ -4,22 +4,23 @@ on:
   push:
     branches:
       - main
-    paths-ignore:
-      - "**.md"
   pull_request:
     branches:
       - main
-    paths-ignore:
-      - "**.md"
+
+permissions:
+  contents: read
 
 jobs:
   checks:
-    name: Check expressions
+    name: Readonly quality checks
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - name: Install nix
         uses: cachix/install-nix-action@v31
         with:
@@ -31,6 +32,30 @@ jobs:
       - name: Check package source policy
         run: bash scripts/check-nixpkgs-policy.sh
 
+      - name: Run readonly formatting and quality checks
+        run:
+          nix build .#checks.x86_64-linux.pre-commit-check --no-link --print-build-logs
+          --no-write-lock-file
+
+  eval-tests:
+    name: Evaluate Linux and Darwin policies
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Install nix
+        uses: cachix/install-nix-action@v31
+        with:
+          install_url: https://nixos.org/nix/install
+          extra_nix_config: |
+            access-tokens = github.com=${{ secrets.GITHUB_TOKEN }}
+            experimental-features = nix-command flakes
+
+      # GITHUB_TOKEN only reads this repository; no private-input credentials are supplied.
+      # Keep these assertions on public configuration fields, without realizing host outputs.
+
       - name: Run Nix Flake Eval Tests
         run: |
-          nix eval .#evalTests --apply 'passed: assert passed; passed' --show-trace --print-build-logs
+          nix eval .#evalTests --apply 'passed: assert passed; passed' --show-trace --print-build-logs --no-write-lock-file

@@ -2,8 +2,12 @@
   catppuccin,
   pkgs,
   lib,
+  myvars,
   ...
 }:
+let
+  theme = myvars.theme;
+in
 
 {
   # https://github.com/catppuccin/nix
@@ -16,10 +20,7 @@
     # Keep current default enrollment explicit for catppuccin/nix 27.05 semantics.
     enable = true;
     autoEnable = true;
-    # one of "latte", "frappe", "macchiato", "mocha"
-    flavor = "mocha";
-    # one of "blue", "flamingo", "green", "lavender", "maroon", "mauve", "peach", "pink", "red", "rosewater", "sapphire", "sky", "teal", "yellow"
-    accent = "pink";
+    inherit (theme) flavor accent;
   };
 
   # GTK 窗口主题：此前 gtk.theme 为空，Nautilus 等 GTK 应用跑 libadwaita 默认灰。
@@ -30,12 +31,12 @@
     enable = true;
     theme = {
       package = pkgs.catppuccin-gtk.override {
-        variant = "mocha";
-        accents = [ "pink" ];
+        variant = theme.flavor;
+        accents = [ theme.accent ];
         size = "standard";
         tweaks = [ "rimless" ];
       };
-      name = "catppuccin-mocha-pink-standard+rimless";
+      name = "${theme.themeName}-standard+rimless";
     };
     gtk4.theme = null;
   };

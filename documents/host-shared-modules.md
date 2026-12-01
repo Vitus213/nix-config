@@ -4,16 +4,33 @@
 
 ## 当前主机边界
 
-| 配置                                       | 使用方                      | 当前行为                                        |
-| ------------------------------------------ | --------------------------- | ----------------------------------------------- |
-| `hosts/_shared/preservation.nix`           | Apollo                      | 将选定系统、用户目录映射到 `/persistent`        |
-| `hosts/_shared/nvidia.nix`                 | Apollo、Athena              | NVIDIA 驱动、容器工具与 Sunshine 编码参数       |
-| `modules/nixos/base/zram.nix`              | NixOS 基础模块              | 默认启用 zram，相关 sysctl 仅在 zram 开启时声明 |
-| `modules/nixos/desktop/virtualisation.nix` | 桌面主机                    | Podman、OCI backend 和一套完整 QEMU             |
-| `secrets/nixos.nix`                        | 启用 desktop secrets 的主机 | agenix 运行时文件及 `/etc/agenix` 链接入口      |
-| `vars/networking.nix`                      | `modules/base/users.nix`    | SSH alias、known-host 公钥和 Apollo IPv4        |
+| 配置                                       | 使用方                      | 当前行为                                                     |
+| ------------------------------------------ | --------------------------- | ------------------------------------------------------------ |
+| `hosts/_shared/desktop.nix`                | Apollo、Athena、Generic     | NixOS desktop/Nixpak、Wayland/Niri 与 HM GUI/Niri 的模块列表 |
+| `hosts/_shared/preservation.nix`           | Apollo                      | 将选定系统、用户目录映射到 `/persistent`                     |
+| `hosts/_shared/nvidia.nix`                 | Apollo、Athena              | NVIDIA 驱动、容器工具与 Sunshine 编码参数                    |
+| `modules/nixos/base/zram.nix`              | NixOS 基础模块              | 默认启用 zram，相关 sysctl 仅在 zram 开启时声明              |
+| `modules/nixos/desktop/virtualisation.nix` | 桌面主机                    | Podman、OCI backend 和一套完整 QEMU                          |
+| `secrets/nixos.nix`                        | 启用 desktop secrets 的主机 | agenix 运行时文件及 `/etc/agenix` 链接入口                   |
+| `vars/networking.nix`                      | `modules/base/users.nix`    | SSH alias、known-host 公钥和 Apollo IPv4                     |
 
 Generic 默认不导入 NVIDIA、preservation，也不启用个人 secrets。Athena 使用自己的常驻系统与家庭服务配置，不导入 Apollo 的 preservation。
+
+三台桌面 output 显式导入 `hosts/_shared/desktop.nix`，再追加各自主机模块。该 profile 返回
+`nixos-modules`、`home-modules` 两个列表，直接交给现有 `mylib.nixosSystem`
+组装；它不是 NixOS 模块，不应放进 `imports` 或由 `scanPaths` 扫描。`hosts/_shared/`
+本身没有自动扫描入口，因此新增 profile 不会影响终端主机或 Darwin。
+
+Profile 统一启用字体、Wayland 和系统/HM 两侧的 Niri，导入现有 NixOS desktop、Nixpak overlay 和 HM
+GUI 入口。共享 overlays 仍由 `modules/base/overlays.nix` 提供，GNOME Keyring、greetd PAM 集成与 SSH
+agent 仍由 `modules/nixos/desktop/security.nix`
+维护，避免增加第二份声明。Apollo、Athena 的 secrets 以及 Apollo、Generic 的 EFI/USB
+ISO 设置由各自 output 明确追加；硬件、内核、引导器、网络、自动登录、NVIDIA 和 preservation 保留在主机或原能力模块中。
+
+启动菜单等待时间只由 `modules/nixos/base/core.nix`
+声明，默认仍为最终生效的 10 秒；桌面层不再先继承 8 秒再强制覆盖。Hestia 不导入这套 NixOS
+base，其启动设置不受影响。Athena 的 `nix-ld` 统一继承桌面 FHS 模块的启用与库清单，不再重复声明
+`enable`。
 
 ## Preservation 与 secrets
 
@@ -80,8 +97,9 @@ Avahi 使用 `settings.publish`
 daemon settings/extraOptions，保留自定义 GC。Darwin agenix 数据改用 `0400`，应用直接读取
 `/run/agenix`；删除旧 `/etc` alias 过渡和 postActivation chown。
 
-Home Linux GUI 入口继续继承 TUI 入口，再追加 GUI 配置。新增主机时复制硬件差异文件，共享能力通过
-`_shared/` 导入，不要恢复失效的整份主机模板。
+Home Linux GUI 入口继续继承 TUI 入口，再追加 GUI 配置。新增 NixOS 桌面时，在 output 复用
+`hosts/_shared/desktop.nix` 的两组模块列表，只追加硬件主机与
+`home.nix`、所需的 secrets/ISO 差异；WSL 与独立 Home Manager 主机继续使用各自的终端入口。
 
 ## Apollo 的 FUSE allow_other
 
@@ -94,7 +112,31 @@ Home Linux GUI 入口继续继承 TUI 入口，再追加 GUI 配置。新增主�
 
 `just up`、`just upp`、`just up-nix` 只更新 flake lock，不再自动 commit，便于先审查变更。
 `just test` 执行 nixpkgs policy 检查，并断言 flake evalTests 的 `passed`
-为真；CI 使用同一入口。常规部署命令不变，新增主机步骤见 [hosts 说明](../hosts/README.md)。
+为真。CI 对 main 的 push 和面向 main 的 PR 执行同样的两项检查，Markdown 修改也会触发；另构建
+`checks.x86_64-linux.pre-commit-check`，执行仓库已有的 nixfmt、typos、Prettier。检查使用 nixfmt
+`--check`、typos `write = false`、Prettier `check = true` /
+`write = false`，格式或拼写不合格直接失败，不修改 checkout。`nix develop`
+安装的本地提交 hook 仍自动格式化和修正拼写。
+
+Darwin 的 eval 测试沿用 `haumea.lib.loadEvalTests` / `lib.runTests`，与 Linux 断言一起汇总到
+`evalTests`；CI 用 `assert passed` 将失败转换为非零退出。测试读取 Artemis 求值后的全部
+`ssh/sshd_config.d/` 片段，要求保留 `PasswordAuthentication yes` /
+`KbdInteractiveAuthentication no`；Linux runner 只求值这些 Darwin 字段，不构建 macOS 包。
+
+工作流仅申请 `contents: read`，checkout 不持久化 Git 凭据；安装 Nix 时使用的自动 `GITHUB_TOKEN`
+不具备跨仓库读取 private `mysecrets` 的授权。CI 不注入额外 PAT/SSH
+key，也不以假 input 替代私库。求值 job 独立于质量检查，只消费公开配置字段，不读取
+`age.secrets.*.file`、不解密 secret、不构建主机 toplevel/activation，也不部署。若新增测试强制访问私库，受限 PR 会因无权限而失败，应将此类验收留在有授权的本机；不可改用
+`pull_request_target` 给 PR 代码提供秘密。受限 CI 通过不等于完整主机部署验收。
+
+可在授权本机分别运行以下命令；前者只构建质量检查 derivation，后者只求值全部平台的行为断言：
+
+```bash
+nix build .#checks.x86_64-linux.pre-commit-check --no-link --print-build-logs --no-write-lock-file
+nix eval .#evalTests --apply 'passed: assert passed; passed' --show-trace --no-write-lock-file
+```
+
+常规部署命令不变，新增主机步骤见 [hosts 说明](../hosts/README.md)。
 
 Home Manager 锁定到
 [`b787c48`](https://github.com/nix-community/home-manager/commit/b787c48e2ec57a9d098f5c2721882a3bc1e16f97)，使用正式修复在 GTK2 被标记 broken 后跳过输入法缓存；GTK 配置只维护 GTK3/4，不放宽包检查。GitHub

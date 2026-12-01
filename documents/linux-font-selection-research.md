@@ -1,6 +1,6 @@
 # Linux 中文字体选型调研
 
-调研日期：2026-11-13。本次只调查，不修改字体、应用设置或显示缩放。
+初次调研日期：2026-11-13；当时只调查，不修改字体或缩放。2026-12-01 补充当前主题与字体配置的归属、去重范围及保留例外。
 
 ## 本机现状
 
@@ -73,3 +73,56 @@ Serif。系统中文默认匹配文楷不代表 Delta 已使用文楷。该调�
 - 文楷 Screen 没有对某个字号、分数缩放或渲染器作清晰度保证；推荐保留是基于用户偏好与用途，而非承诺换字体即可消除模糊。
 
 变体依据：[文楷普通版](https://github.com/lxgw/LxgwWenKai)、[Screen 1.522 发布说明](https://github.com/lxgw/LxgwWenKai-Screen/releases/tag/v1.522)、[Maple 稳定 v7](https://github.com/subframe7536/maple-font/blob/v7/README_CN.md)。
+
+## 当前主题与字体配置
+
+`vars/theme.nix`（`myvars.theme`）是跨平台共享值的入口，只保存实际复用的 Catppuccin 名称、Mocha
+flavor、Pink accent 与两者拼出的 `themeName`，以及 Maple Mono NF
+CN 字族和终端默认 13pt。GTK 与 Kvantum 的变体名从这里派生，`GTK_THEME` 直接读取
+`config.gtk.theme.name`。配色没有改变。
+
+- Linux kitty 与 macOS Homebrew
+  Ghostty 分别拥有自己的终端配置，共享字族与默认字号；Darwin 的 Ghostty 仍由
+  `home/darwin/terminal.nix` 覆盖到 15pt。kmscon 只共享字族，保持自己的 14pt。
+- 系统 Fontconfig 的 monospace 首选同一字族，保留 Source Han Mono 与 JetBrainsMono Nerd
+  Font 后备；sans-serif 与 serif 的 Source Sans、文楷、思源顺序不变。
+- Neovim 的 AstroNvim 目录继续为 out-of-store 链接。Home Manager 在目录旁生成
+  `~/.config/nvim-theme.lua`，现有 Lua 结构通过 `lua/theme.lua`
+  读取它；Lazy 安装主题、AstroUI 与 Catppuccin
+  flavor 使用相同来源，透明背景不变。首次应用这次配置需先部署 Home
+  Manager 生成该文件，再启动使用新 Lua 的 Neovim。
+- Noctalia 在 `~/.config/noctalia/00-fonts.toml`
+  生成共享字体基础层，覆盖原先明确设置的 Shell、系统监视、桌面与锁屏组件，并为本地 load/TOTP 插件提供同一字体。插件移除重复的
+  `setFont`，使用宿主提供的组件字体。主 `config.toml`
+  与插件继续为热编辑链接；在主配置中新增显式字体仍能覆盖基础层，GUI 的
+  `~/.local/state/noctalia/settings.toml` 最后加载，继续具有最高优先级。
+
+有意保留以下独立外观：Niri 的焦点环蓝色 `#7fc8ff`、边框橙色 `#ffc87f` 与灰色 `#505050`
+留在可热编辑的 KDL；Noctalia 继续从壁纸生成动态配色；wemeet 的独立二进制主题不参与共享主题生成，本轮不修改其配置或二进制补丁。
+
+### 字体包裁剪与必要后备
+
+移除
+`nerd-fonts.fira-code`、`nerd-fonts.iosevka`。证据包括仓库的应用字族声明、当前系统 Fontconfig 默认链与已安装 Fontconfig
+2.18.3 的 alias 规则：未找到这两个字族的指定消费者。对本机两版已安装候选字体执行只读
+`nix-store --query --referrers`，引用仅来自字体目录、字体缓存和字体缓存配置，没有应用软件包直接依赖。此结论覆盖声明配置和已安装依赖，不能推断用户在未受管应用中的手动字体选择。
+
+保留
+`nerd-fonts.jetbrains-mono`，它在系统 monospace 后备链有明确消费者，既有 Delta 调研也记录了实际选择。保留
+`nerd-fonts.symbols-only`、`font-awesome` 与
+`material-design-icons`：图标可通过私有区码位、泛型后备或应用内隐式选择使用，文本搜索没有引用不足以证明无消费者。
+
+继续安装 Noto Sans、Noto Color Emoji 与 Noto CJK Sans，以及原有 DejaVu、FreeFont、Source
+Han、文楷、Maple 等后备。Noto CJK 的 `Noto Sans CJK SC` 字族名与 Source
+Han 不同，按精确名称回退的应用仍需要前者，不能因字形同源就删除。
+
+`gtk.font = { name = "Noto Sans"; size = 11; ...; }` 继续保留。`fonts.fontconfig.enable = false`
+仅关闭 Home Manager 用户级 Fontconfig 配置，不会关闭 GTK 的 `settings.ini`
+或 dconf 字体设置；因此此前审计将它判断为“死配置”不成立。锁定版本的 Home Manager 明确将 `gtk.font`
+继承给 GTK 3/4，并将 GTK 3 字体写入 `gtk-font-name`
+和 dconf；同一字体包也在系统字体清单中，不意味着 GTK 的字体选择无效。
+
+依据：[Home Manager GTK 总模块](https://github.com/nix-community/home-manager/blob/b787c48e2ec57a9d098f5c2721882a3bc1e16f97/modules/misc/gtk/default.nix)、[GTK 3 设置生成](https://github.com/nix-community/home-manager/blob/b787c48e2ec57a9d098f5c2721882a3bc1e16f97/modules/misc/gtk/gtk3.nix)、[Noctalia 5.5.0 配置加载顺序](https://github.com/noctalia-dev/noctalia/blob/6bcea5968d17b7750e27f19f1827dce1a31bbc98/docs/user/configuration/index.mdx)、[Noctalia 插件标签字体继承](https://github.com/noctalia-dev/noctalia/blob/6bcea5968d17b7750e27f19f1827dce1a31bbc98/src/shell/bar/widgets/plugin_widget.cpp)。
+
+本轮仅阅读源码与已安装字体依赖，没有执行 build、eval、测试、lint、格式化或切换系统。集成后应检查生成的 GTK/Kvantum/终端配置、启动 Neovim，并检查 Noctalia 原有组件外观及 GUI
+state 的覆盖顺序。

@@ -128,6 +128,5 @@ function onIpc(event, _payload)
 end
 
 noctalia.setUpdateInterval(1000)
-barWidget.setFont("Maple Mono NF CN")
 unavailable("正在读取 TOTP")
 update()

@@ -22,9 +22,7 @@
 
   # GTK 3/4 configuration; GTK 2 is retired by the current package set.
   gtk = {
-    enable = true;
-    gtk4.theme = null;
-
+    # GTK settings remain active when user-level Fontconfig rules are disabled.
     font = {
       name = "Noto Sans";
       package = pkgs.noto-fonts;

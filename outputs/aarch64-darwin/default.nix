@@ -25,6 +25,10 @@ outputs
 // {
   inherit data; # for debugging purposes
 
-  # 保留统一输出接口；Darwin 没有独立的行为断言。
-  evalTests = { };
+  evalTests = haumea.lib.loadEvalTests {
+    src = ./tests;
+    inputs = args // {
+      inherit outputs;
+    };
+  };
 }

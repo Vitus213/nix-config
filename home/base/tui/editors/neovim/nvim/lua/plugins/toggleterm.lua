@@ -1,2 +1,2 @@
--- disable toggleterm.nvim, zellij's terminal is far better than neovim's one
+-- Keep terminal panes in herdr.
 return { "akinsho/toggleterm.nvim", enabled = false }

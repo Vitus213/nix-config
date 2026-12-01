@@ -2,12 +2,17 @@
   lib,
   config,
   pkgs,
+  myvars,
   wallpapers,
   noctalia-plugins,
   ...
 }:
 
 let
+  theme = myvars.theme;
+  font = {
+    font_family = theme.terminalFont.family;
+  };
   package = pkgs.noctalia;
   mkSymlink = config.lib.file.mkOutOfStoreSymlink;
   confPath = "${config.home.homeDirectory}/nix-config/home/linux/gui/base/noctalia";
@@ -20,6 +25,30 @@ in
 
   home.file."Pictures/Wallpapers".source = wallpapers + "/jpg";
   xdg.configFile = {
+    # Sorted before the live config; GUI state remains the final override layer.
+    "noctalia/00-fonts.toml".source = tomlFormat.generate "noctalia-fonts.toml" {
+      shell = font;
+      widget = lib.genAttrs [
+        "cpu"
+        "load"
+        "ram"
+        "net_rx"
+        "net_tx"
+        "disk"
+        "totp"
+      ] (_: font);
+      lockscreen_widgets.widget.clock_main.settings = font;
+      desktop_widgets.widget =
+        lib.genAttrs
+          [
+            "edp1_clock"
+            "edp1_media"
+            "edp1_weather"
+          ]
+          (_: {
+            settings = font;
+          });
+    };
     "noctalia/config.toml".source = mkSymlink "${confPath}/config/config.toml";
     "noctalia/scripts/totp".source = mkSymlink "${confPath}/config/scripts/totp";
     "noctalia/plugins.toml".source = tomlFormat.generate "noctalia-plugins.toml" {

@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ myvars, ... }:
 {
   # all fonts are linked to /nix/var/nix/profiles/system/sw/share/X11/fonts
   fonts = {
@@ -32,7 +32,7 @@
         # 等宽字体
         monospace = [
           # 中文
-          "Maple Mono NF CN" # 中英文宽度完美 2:1 的字体
+          myvars.theme.terminalFont.family # 中英文宽度完美 2:1 的字体
           "Source Han Mono SC" # 思源等宽
           "Source Han Mono TC"
           # 西文
@@ -57,7 +57,7 @@
     enable = true;
     extraOptions = "--term xterm-256color";
     config = {
-      font-name = "Maple Mono NF CN";
+      font-name = myvars.theme.terminalFont.family;
       font-size = 14;
       # Whether to use 3D hardware acceleration to render the console.
       hwaccel = true;

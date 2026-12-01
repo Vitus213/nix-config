@@ -34,6 +34,7 @@ layout {
         // How many logical pixels the ring extends out from the windows.
         width 4
 
+        // Independent blue/orange compositor palette; keep this file live-editable.
         // Color of the ring on the active monitor.
         active-color "#7fc8ff"
 

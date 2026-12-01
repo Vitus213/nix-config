@@ -19,6 +19,5 @@ function update()
 end
 
 noctalia.setUpdateInterval(2000)
-barWidget.setFont("Maple Mono NF CN")
 barWidget.setGlyph("cpu")
 update()

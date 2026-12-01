@@ -6,8 +6,9 @@ artemis 使用 macOS 自带的 OpenSSH 服务端；本次恢复时版本为 macO
 
 - `modules/darwin/ssh.nix` 设置 `services.openssh.enable = true`，启用 Apple 的远程登录服务。
 - `launchd` 监听 TCP 22，收到连接后按需启动服务端。因此，22 端口能连通不等于 SSH 已经正常工作。
-- `modules/darwin/security.nix` 生成认证配置片段，保留 `PasswordAuthentication yes` 和
-  `KbdInteractiveAuthentication no`。
+- `modules/darwin/security.nix` 生成 `sshd_config.d/200-password-auth.conf`，明确保留
+  `PasswordAuthentication yes` 和
+  `KbdInteractiveAuthentication no`：密码登录是刻意保留的，文件名与行为一致。
 - Apple 的 `sshd_config.d/100-macos.conf` 启用 `UsePAM yes`，用于系统账户的认证和会话处理。
 - 公钥认证开启；`PermitRootLogin prohibit-password`，不允许 root 使用密码登录。
 
@@ -15,8 +16,8 @@ artemis 使用 macOS 自带的 OpenSSH 服务端；本次恢复时版本为 macO
 
 - macOS 提供 `/etc/ssh/sshd_config`、Apple 默认片段和加密策略文件。
 - nix-darwin 管理 `sshd_config.d/099-host-keys.conf`、`100-nix-darwin.conf`、
-  `101-authorized-keys.conf`；仓库另外管理 `200-disable-password-auth.conf`。该文件虽然名称带有
-  `disable-password-auth`，实际配置仍然允许密码认证。
+  `101-authorized-keys.conf`；仓库另外管理 `200-password-auth.conf`（原
+  `200-disable-password-auth.conf`，名称与实际行为相反，已更名）。
 - 主机密钥沿用 `/etc/ssh/ssh_host_*_key`，恢复默认配置时不重新生成密钥。
 
 当前锁定的 nix-darwin `4cff07de74b50e64bdd68cd4e722ab5b6b35ee48`

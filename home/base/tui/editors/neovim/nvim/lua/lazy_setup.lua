@@ -17,7 +17,7 @@ require("lazy").setup({
   -- https://github.com/folke/lazy.nvim?tab=readme-ov-file#%EF%B8%8F-configuration
   
   -- try to load one of these colorschemes when starting an installation during startup
-  install = { colorscheme = { "catppuccin" }, },
+  install = { colorscheme = { require("theme").name }, },
   ui = { backdrop = 100 },
   performance = {
     rtp = {
