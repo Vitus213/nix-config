@@ -566,11 +566,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796067573,
-        "narHash": "sha256-RMxcdd2X2UH9sFO1bxt/lpjfqM4OvD2N41uDdlzXJsM=",
+        "lastModified": 1796100261,
+        "narHash": "sha256-AYXoBrSA9Vw6JxJa0zR/kmxVWmhXyIX2NoJM8NLHwHc=",
         "owner": "Vitus213",
         "repo": "TaiL",
-        "rev": "159965540d46b34cdbdafa960cb7fd5e96d3c1a6",
+        "rev": "b1ce54994af1472295df08acac967917fdf4216d",
         "type": "github"
       },
       "original": {
