@@ -61,6 +61,7 @@
 | [ActivityWatch 与 tailctl 时间记录](./activitywatch-tailctl.md)       | niri 事件采集、AFK 判定、终端看板与验证                |
 | [Linux 微信、QQ 与飞书](./linux-im-apps.md)                           | 安装方式、沙箱边界与屏幕共享                           |
 | [微信截图剪贴板调研](./wechat-image-clipboard-research.md)            | Wayland/xcb 对照、版本证据与验收边界                   |
+| [Slack 剪贴板锁死调研](./slack-clipboard-research.md)                 | 无焦点写入拒绝、所有权缓存锁死与 wl-copy 应用层补丁    |
 | [Linux 腾讯会议](./tencent-meeting.md)                                | 启动、portal/DMA-BUF 共享、原生主题与录制边界          |
 | [浏览器与工作协作应用](./work-apps.md)                                | Zen + Chrome；Slack、Notion、Linear 及窗口分配         |
 | [Zen Browser](./zen-browser.md)                                       | 浏览器安装与配置                                       |

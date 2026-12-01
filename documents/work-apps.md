@@ -36,7 +36,19 @@ Slack 版本由 `overlays/slack` 固定到 4.53.287（Electron
 45.2.2 起包含。本机的触发条件曾是 greetd 自动登录不经过 PAM 认证，登录 keyring 没有密码可解锁，Slack 启动时卡在 Secret
 Service 密码框上，主窗口一直不显示，两次崩溃都发生在登录后 4 分钟。Apollo 当前声明关闭自动登录，开机先显示 Noctalia
 Greeter 1.7.0 的全屏壁纸、时钟和密码输入界面，认证并解锁 keyring 后才进入 niri 及启动 Slack，见
-[登录与钥匙环](./greetd-login-keyring.md)。图形登录尚未部署或进行真实密码验收；先解锁 keyring 消除这一已知等待触发条件，加载超时崩溃本身仍由 overlay 修复，不保证消除其他崩溃。nixpkgs 自带 ≥4.53.287 后删除该 overlay 即回滚。
+[登录与钥匙环](./greetd-login-keyring.md)。先解锁 keyring 消除这一已知等待触发条件，加载超时崩溃本身仍由 overlay 修复，不保证消除其他崩溃。nixpkgs 更新到 ≥4.53.287 后仍需保留下面的剪贴板补丁，直至同一路径验证上游已修复。
+
+`overlays/slack` 同时修补
+`app.asar`：niri 只接受持有键盘焦点的客户端设置剪贴板，Chromium 却在请求被丢弃后仍认定自己是所有者，之后不再读取任何外部复制；Slack 主进程的显式复制（Copy
+link、Copy image
+URL、`WRITE_STRING_TO_CLIPBOARD`、`WRITE_IMAGE_TO_CLIPBOARD`）因此在无焦点时写入就会锁死。构建期由
+`overlays/slack/patch-clipboard.py` 把这些写入改走
+`wl-copy`（`ext_data_control_v1`，不需要焦点），Chromium 不再成为 selection
+owner。preload 同时将网页 `navigator.clipboard.write`/`writeText`
+接到上述桥接，覆盖消息右键菜单的 Copy image。点击 **Copy image**
+后等待图片写入完成，再去外部支持图片的输入框 Ctrl+V；本机样本约 4～7 秒，但耗时不固定。**Copy link**
+只复制链接。原生 WebContents 的 Copy/Cut、`copyImageAt` 不在这些替换点内；机制、复现与验证见
+[Slack 剪贴板锁死调研](./slack-clipboard-research.md)。升级 Slack 版本时必须同步核对补丁脚本的入口、Electron 绑定与替换次数断言，构建会在布局变化时失败而不是静默跳过。
 
 Notion / Linear 的启动器由 Home Manager `xdg.desktopEntries` 生成 `notion.desktop` /
 `linear.desktop`，可在应用启动器中搜索打开。

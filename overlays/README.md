@@ -26,8 +26,10 @@ overlays/
   `no more input formats`；详见 `documents/tencent-meeting.md`
 - `noctalia/`: 复用固定官方 Noctalia 包，使用正式 PAM helper 和 `pam_service=noctalia-lock`
   构建选项，只保留工作区状态 C++ 补丁；详见 `documents/noctalia-v5.md`。
-- `slack/`: 复用上游 Linux DEB 配方，只把版本固定到 4.53.287（Electron
-  45.2.3，含隐藏窗口导出崩溃修复）；nixpkgs 自带该版本后删除；详见 `documents/work-apps.md`。
+- `slack/`: 复用上游 Linux DEB 配方，把版本固定到 4.53.287（Electron
+  45.2.3，含隐藏窗口导出崩溃修复），并在构建期修补 `app.asar`，让主进程剪贴板写入走 `wl-copy`
+  以绕开 niri 焦点校验导致的锁死；nixpkgs 自带该版本后仍需保留补丁，直至上游修复；详见
+  `documents/work-apps.md`。
 - `wechat/`: 复用上游 Linux DEB 配方与 WMPF 修复，只强制原生 Wayland、text-input-v3 和
   `NIXOS_OZONE_WL=1`；详见 `documents/linux-im-apps.md`。
 - `delta/`、`tern/`: 适配上游输入提供的包名与平台入口，不复制打包配方。

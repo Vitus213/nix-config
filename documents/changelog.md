@@ -6,6 +6,7 @@
 
 2026-12-01：
 
+- [Slack 主进程剪贴板写入改走 data-control，避免无焦点写入后永久粘贴缓存](./changelog/2026-12.md#slack-wayland-clipboard)
 - [tailctl 看板改为 htop 风格：括号计量条、绿底表头、青底功能键栏](./changelog/2026-12.md#tailctl-htop-style)
 - [preservation 新增目录在首次 switch 时遮蔽 ActivityWatch 数据](./changelog/2026-12.md#preservation-shadowed-activitywatch)
 - [tailctl 看板按终端尺寸切换布局，宽屏增加小时时间轴、标题明细与 7 天概览](./changelog/2026-12.md#tailctl-wide-dashboard)
