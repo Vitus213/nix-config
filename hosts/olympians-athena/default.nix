@@ -18,6 +18,7 @@ in
   imports = [
     ./hardware-configuration.nix
     ../_shared/nvidia.nix
+    ../../secrets/flclash.nix
     ./services.nix
     ./hindsight.nix
   ];
@@ -72,6 +73,8 @@ in
     # 全屏 ncurses 程序需要 terminfo；只要输出产物，不装 kitty GUI。
     kitty.terminfo
   ];
+
+  modules.desktop.flclash.tun.enable = true;
 
   # 从 apollo `just remote-host athena` 免密远程部署（ssh 同步 worktree + 目标机本地切换）：
   # - 放行 nixos-rebuild switch（每代 store 路径哈希变化，用通配；其余 sudo 照旧要密码）

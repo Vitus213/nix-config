@@ -38,9 +38,12 @@ in
     # Include the results of the hardware scan.
     ./hardware-configuration.nix
     ../_shared/nvidia.nix
+    ../../secrets/flclash.nix
 
     ../_shared/preservation.nix
   ];
+
+  modules.desktop.flclash.tun.enable = true;
 
   # 固定到 LTS 系列：非 LTS 内核 EOL 后会被 nixpkgs 直接删除，导致求值失败
   boot.kernelPackages = pkgs.linuxPackages_6_18;
