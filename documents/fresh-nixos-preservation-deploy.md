@@ -459,6 +459,29 @@ could not create target /etc/agenix/totp-secrets.conf
 2. 把当前有效文件搬到 `/persistent` 对应位置
 3. 重新 `nixos-rebuild switch`
 
+### 运行中的系统新增 preservation 条目会遮蔽已有数据
+
+症状:
+
+- `nixos-rebuild switch` 之后某个用户目录突然“空了”，使用它的服务报 I/O 错误或 503
+- `findmnt <路径>` 显示它已被 bind 到 `/persistent` 下的同名目录
+
+原因:条目首次生效时，switch 会启动对应的 `.mount` 单元，把 `/persistent`
+下的（空）目录挂到现有路径上；原目录里的数据没有被删除，只是被挂载点盖住了。
+
+处理方式（需要 sudo）:
+
+1. 先停掉正在使用该目录的服务，避免新数据写进空目录
+2. `sudo mkdir -p /mnt/rootfs && sudo mount --bind / /mnt/rootfs`，从 `/mnt/rootfs/<原路径>`
+   取回数据
+3. 把数据复制到 `/persistent/<原路径>`，再 `sudo umount /mnt/rootfs`
+4. 启动服务；以后在运行中的机器上新增 preservation 条目前，先把数据搬进 `/persistent`
+
+2026-12-01 的实例:apollo 把 `.local/share/activitywatch`
+加入 preservation 后首次 switch，aw-server-rust 的 SQLite 被盖住，提交报
+`disk I/O error`、数据锁中毒后所有请求 503，采集器随之反复重启。见
+[ActivityWatch 与 tailctl 时间记录](./activitywatch-tailctl.md#部署状态)。
+
 ### `~/nix-config` 变成空目录
 
 症状:

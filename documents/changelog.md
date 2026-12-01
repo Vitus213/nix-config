@@ -6,10 +6,10 @@
 
 2026-12-01：
 
+- [tailctl 看板改为 htop 风格：括号计量条、绿底表头、青底功能键栏](./changelog/2026-12.md#tailctl-htop-style)
+- [preservation 新增目录在首次 switch 时遮蔽 ActivityWatch 数据](./changelog/2026-12.md#preservation-shadowed-activitywatch)
 - [tailctl 看板按终端尺寸切换布局，宽屏增加小时时间轴、标题明细与 7 天概览](./changelog/2026-12.md#tailctl-wide-dashboard)
 - [2026-12 审计落地：共享桌面 profile、按月 changelog、只读 CI 与主题字体单一来源](./changelog/2026-12.md#config-audit-2026-12-architecture)
-- [Zen 开机后铺满工作区，保留 Noctalia 顶栏](./changelog/2026-12.md#zen-startup-workspace)
-- [新增 ActivityWatch + tailctl 实时时间记录（TaiL v2）](./changelog/2026-12.md#tailctl-activitywatch)
 
 ## 按月查阅
 

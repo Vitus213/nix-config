@@ -48,9 +48,11 @@ tailctl status                # 一次性摘要
 表示采集器超过 30/120 秒没有心跳，`STALE` 表示服务器请求失败（保留上一帧数据）。ActivityWatch Web
 UI 在 <http://127.0.0.1:5600>。
 
-看板布局随终端尺寸切换：宽 ≥ 100 列且高 ≥
-24 行为完整看板——顶部 24 小时活跃柱状图（当前小时绿色，标题标注峰值时段）、中部“应用 | 选中应用的窗口标题 | 当前焦点”三栏、底部最近 7 天活跃时长；宽 ≥
-90 列退化为“应用 | 焦点”两栏；更窄为上下堆叠，只保留应用列表与底部焦点。小时分布由 ActivityWatch 查询返回的活跃区间按本地小时切分，冲突回退路径在区间扫描时同步累计；窗口标题每 10 秒、周视图每 30 秒各发一次附加查询，1 秒刷新只读取主快照。
+看板参照 htop 的默认配色与信息密度：`Day[|||||||  2h17m/9h08m]`
+式括号计量条（绿色活跃、蓝色空闲）、黑字绿底的表头（排序列反白）、黑字青底的选中行、底部青色功能键栏（按键白字黑底嵌入）；青色表示计量文字与一小时以内的时长，绿色表示一小时以上，当前小时/当天反白。布局随终端尺寸切换：宽 ≥
+100 列且高 ≥
+24 行为完整看板——顶部 24 个小时计量条（每行 8/6/4 个，标题标注峰值时段）、中部“应用 | 选中应用的窗口标题 | 当前焦点”三栏、底部最近 7 天计量条；宽 ≥
+90 列退化为“应用 | 焦点”两栏；更窄为上下堆叠，只保留应用列表与底部焦点。顶栏左侧是应用数、首次活跃时刻与专注占比，右侧是活跃/空闲时长与主机名。小时分布由 ActivityWatch 查询返回的活跃区间按本地小时切分，冲突回退路径在区间扫描时同步累计；窗口标题每 10 秒、周视图每 30 秒各发一次附加查询，1 秒刷新只读取主快照。
 
 ## 验证
 
@@ -68,13 +70,15 @@ journalctl --user -u tailctl.service -n 50
 的活跃时长与 AFK 交集；服务稳定运行无重启。期间修掉一个 Wayland 读取 `WouldBlock`
 被当成致命错误导致服务反复重启的问题（TaiL `1599655`）。
 
-部署状态：apollo 的 toplevel 与 Home Manager 激活包已从本次提交构建通过（`just test`
-通过），并以用户身份运行了 `home-manager.users.vitus.home.activationPackage` 的 `activate`：
-`activitywatch.service` 已在 127.0.0.1:5600 运行，`tailctl.service` 已随 niri 会话启动并开始写入
-`~/.local/share/activitywatch/aw-server-rust/sqlite.db`（锁屏时记为无焦点 + AFK）。整机 `switch`
-需要密码，尚未执行；在 apollo 上运行 `sudo nixos-rebuild switch --flake .#apollo` 后，`tailctl` 进入
-`/etc/profiles/per-user/vitus/bin`，`Mod+T` 才能打开看板（此前可用服务单元 `ExecStart`
-指向的 store 路径或 `nix run github:Vitus213/TaiL`）。
+部署状态：apollo 已于 2026-12-01 13:11 完成 `sudo nixos-rebuild switch --flake .#apollo`，`tailctl`
+进入 `/etc/profiles/per-user/vitus/bin`，`Mod+T` 打开看板。同一次 switch 让
+`hosts/_shared/preservation.nix` 里新增的 `.local/share/activitywatch` 首次生效：systemd 把
+`/persistent/home/vitus/.local/share/activitywatch`
+bind 到原路径，上午 03:34 起写在原目录的 SQLite 被挂载点盖住，aw-server-rust 提交报
+`disk I/O error`、数据锁中毒后所有请求 503，`tailctl watch`
+因写入失败退出并被 systemd 每 2 秒重启。13:44 已重启两个服务，数据库现在是
+`/persistent/home/vitus/.local/share/activitywatch/aw-server-rust/sqlite.db`（从空库重新开始）。上午的数据仍在被盖住的原目录里，取回需要 sudo，步骤见
+[preservation 常见错误](./fresh-nixos-preservation-deploy.md#运行中的系统新增-preservation-条目会遮蔽已有数据)。
 
 ## 回滚
 
