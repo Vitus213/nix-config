@@ -24,7 +24,8 @@ cask `zen`）。未沙箱化。
 - 包安装：`home/linux/gui/base/browsers.nix`，引用
   `zen-browser.packages.${pkgs.stdenv.hostPlatform.system}.default`。
 - 工作区规则：`home/linux/gui/niri/conf/windowrules.kdl`，`app-id="zen"` 打开到 `2browser`
-  工作区并最大化。
+  工作区，窗口默认列宽为整个工作区（`default-column-width { proportion 1.0; }`），并以
+  `open-maximized-to-edges true` 最大化到工作区边缘；保留 Noctalia 顶栏，不是 F11 全屏。
 
 该 flake 只提供 `x86_64-linux` / `aarch64-linux` 包；macOS（artemis）改经 Homebrew cask `zen`
 安装（`modules/darwin/apps.nix`），AeroSpace 按 bundle id `app.zen-browser.zen` 将窗口分配到
@@ -37,6 +38,21 @@ cask `zen`）。未沙箱化。
 - Wayland app-id 为 `zen`（来自 desktop 文件
   `StartupWMClass=zen`、`--name zen`）。niri 据此匹配窗口规则。
 - 中文输入（fcitx5-rime）候选框行为正常：Firefox 内核没有 Wayland IME 候选框错位问题。
+
+## 开机铺满工作区
+
+Zen 恢复会话时按 Firefox 的 `xulstore.json` 还原窗口尺寸，并以普通窗口状态启动；niri 26.04的
+`open-maximized` 只把平铺列撑满，不会向客户端声明最大化，窗口回退时仍可能落到全局
+`default-column-width`（比例 0.5），表现为开机后只占半屏。Zen 规则因此同时固定列宽为
+`proportion 1.0` 并声明 `open-maximized-to-edges`：后者按 `non_exclusive_zone`
+计算，顶栏保留但去掉间距；前者保证任何回退宽度都仍是整列。
+
+验证：`niri validate`；用临时 profile 把 `xulstore.json` 写成 900×700、`sizemode=normal` 后启动
+`zen --no-remote --profile <tmp> --name zen about:blank`，`niri msg windows` 中新窗口 `window_size`
+约为 2045×1107（DP-1 2560×1440、缩放 1.24），`niri msg layers` 仍含
+`noctalia-bar-main`。该规则由 niri 配置监听热加载，下次开机自启动即生效。
+
+回滚：删除这两行，恢复为单独的 `open-maximized true`。
 
 ## 视频解码（HTML5 播放器）
 
@@ -86,16 +102,17 @@ uBlock Origin 等扩展需首次启动后手动安装（Zen 支持 Firefox 全�
 
 ## 回滚
 
-需要恢复 Firefox/Chrome 时（当前已移除）：
+需要把默认浏览器切回 Firefox/Chrome 时：Linux 仍安装 Chrome 作为第二浏览器及网页 App 宿主；Firefox 已移除，macOS 当前仅声明 Zen
+cask。
 
 1. 恢复 MIME 默认浏览器：`home/linux/gui/base/xdg/mime.nix` 的 `browser` 列表加入
    `firefox.desktop`/`google-chrome.desktop`
-2. 重新引入安装：Linux 在 `hardening/nixpaks/` 恢复 `firefox.nix` 并在
+2. 需要 Firefox 时，Linux 在 `hardening/nixpaks/` 恢复 `firefox.nix` 并在
    `hardening/nixpaks/default.nix` 的 `nixpaks` 集合注册，`home/linux/gui/base/browsers.nix` 的
-   `home.packages` 加入对应包；macOS 在 `modules/darwin/apps.nix` 的 casks 加入
-   `firefox`/`google-chrome`
-3. 恢复 `home/linux/gui/niri/conf/windowrules.kdl` 与 `home/darwin/aerospace/aerospace.toml`
-   中对应窗口规则
+   `home.packages` 加入 Firefox；Linux Chrome 已在该文件中安装。macOS 按需在
+   `modules/darwin/apps.nix` 的 casks 加入 `firefox`/`google-chrome`。
+3. 按需调整 `home/linux/gui/niri/conf/windowrules.kdl` 与 `home/darwin/aerospace/aerospace.toml`
+   中对应窗口规则；Linux 已有 Chrome 和网页 App 规则，见 [工作协作应用](./work-apps.md)。
 4. 从 `home/linux/gui/base/browsers.nix` 的 `home.packages` 移除 zen-browser 条目、删除
    `home/linux/gui/niri/conf/windowrules.kdl` 中的 `app-id="zen"` 规则
 5. 直接 `just local` 部署；`nix flake lock --update-input zen-browser` 不需要

@@ -34,8 +34,9 @@ Slack 版本由 `overlays/slack` 固定到 4.53.287（Electron
 `xdg_toplevel` 角色，Chromium 导出它时 niri 返回
 `exported surface had an invalid role`，整个进程 SIGTRAP。修复见 Chromium 576731833，Electron
 45.2.2 起包含。本机的触发条件曾是 greetd 自动登录不经过 PAM 认证，登录 keyring 没有密码可解锁，Slack 启动时卡在 Secret
-Service 密码框上，主窗口一直不显示，两次崩溃都发生在登录后 4 分钟；apollo 已关闭自动登录，见
-[登录与钥匙环](./greetd-login-keyring.md)。nixpkgs 自带 ≥4.53.287 后删除该 overlay 即回滚。
+Service 密码框上，主窗口一直不显示，两次崩溃都发生在登录后 4 分钟。Apollo 当前声明关闭自动登录，开机先显示 Noctalia
+Greeter 1.7.0 的全屏壁纸、时钟和密码输入界面，认证并解锁 keyring 后才进入 niri 及启动 Slack，见
+[登录与钥匙环](./greetd-login-keyring.md)。图形登录尚未部署或进行真实密码验收；先解锁 keyring 消除这一已知等待触发条件，加载超时崩溃本身仍由 overlay 修复，不保证消除其他崩溃。nixpkgs 自带 ≥4.53.287 后删除该 overlay 即回滚。
 
 Notion / Linear 的启动器由 Home Manager `xdg.desktopEntries` 生成 `notion.desktop` /
 `linear.desktop`，可在应用启动器中搜索打开。
@@ -65,7 +66,8 @@ google-chrome-stable --user-data-dir=~/.local/share/webapps/notion --class=notio
 
 ## 持久化
 
-apollo 的家目录在重启时清空，以下目录已加入 `hosts/_shared/preservation.nix`，保留登录态：
+apollo 当前使用普通 ext4 根分区，没有重启清空家目录的逻辑；以下目录通过
+`hosts/_shared/preservation.nix` 映射到 `/persistent/home/vitus/`，保留登录态：
 
 - `~/.config/google-chrome`：Chrome 主配置
 - `~/.local/share/webapps`：Notion / Linear 网页 App 的独立配置
@@ -85,7 +87,9 @@ nix eval .#nixosConfigurations.apollo.pkgs.slack.version
 Slack 崩溃时看 `~/.config/Slack/logs/default/browser.log`：末尾是
 `detectWebContentsLoadTimeOutEpic: timeout detected in WebContents Id: 1`
 即为上述路径，同时 journal 里有
-`libwayland: zxdg_exporter_v2 ... exported surface had an invalid role`。登录后出现 keyring 密码框应尽快输入，避免自启动的 Slack 卡在隐藏窗口。
+`libwayland: zxdg_exporter_v2 ... exported surface had an invalid role`。部署图形登录后，应确认输入登录密码即解锁 keyring，Slack 自启动时没有额外密码框；若仍出现，按
+[登录与钥匙环](./greetd-login-keyring.md#验证与部署边界) 检查 greetd/PAM 日志与 login 集合的
+`Locked` 状态，不能仅凭界面已进入桌面判断解锁成功。
 
 ## 待办
 

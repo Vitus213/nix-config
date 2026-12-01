@@ -42,7 +42,9 @@ in
             # 起一个无密码的 gnome-keyring 守护进程，登录时解锁的是它，随后它随 greeter 会话退出。
             default_session = {
               user = "greeter";
-              command = "${pkgs.tuigreet}/bin/tuigreet --time --cmd $HOME/.wayland-session";
+              command = mkIf (!config.services.displayManager.noctalia-greeter.enable) (
+                "${pkgs.tuigreet}/bin/tuigreet --time --cmd '$HOME/.wayland-session'"
+              );
             };
           }
           // (optionalAttrs cfgAutoLogin.enable {

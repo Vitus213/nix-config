@@ -1,6 +1,8 @@
 {
   lib,
   pkgs,
+  myvars,
+  wallpapers,
   refind-minimal,
   ...
 }:
@@ -86,6 +88,26 @@ in
 
   services.sunshine.enable = true;
   services.tuned.ppdSettings.main.default = "performance";
+
+  # 开机先认证并解锁钥匙环，再启动 niri 与自启动应用。
+  services.displayManager.noctalia-greeter = {
+    enable = true;
+    settings = {
+      user.default = myvars.username;
+      session.default = "niri";
+      appearance.wallpaper = {
+        path = "${wallpapers}/jpg/dome.jpg";
+        fill_mode = "crop";
+      };
+      clock = {
+        enabled = true;
+        position = "above-panel";
+        time_format = "{:%H:%M}";
+      };
+      output.scale = 1.24;
+      auth.allow_empty_password = false;
+    };
+  };
 
   networking = {
     inherit hostName;
