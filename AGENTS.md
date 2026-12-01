@@ -25,13 +25,12 @@
 - 改配置时，文档如果已经描述了该行为，应同步更新。
 - 不要覆盖用户已有的未提交改动，除非用户明确要求。
 - 不要运行破坏性 git 命令，如 `git reset --hard`、`git checkout --`。
-- omp 用户级配置是"半托管"：`~/.omp/agent/models.yml` 由本仓库
-  `home/base/core/omp-models.yml.in` + `my-secrets/omp-keys.age` 生成，
-  `config.yml`、`mcp.json` 则是本机手工文件（omp 需要写入，不能进只读 store）。
-  改动这些文件后，必须主动提醒把增量回填本仓库：`models.yml` 增量合并进
-  `home/base/core/omp-models.yml.in`（新 provider 同步加 `omp-sync.py` 占位符校验、
-  key 进 my-secrets）；`config.yml`/`mcp.json` 的行为变更记录进 `documents/`。
-  详见 `documents/omp-models.md`。
+- omp 用户级配置是"半托管"：`~/.omp/agent/models.yml` 由本仓库 `home/base/core/omp-models.yml.in` +
+  `my-secrets/omp-keys.age` 生成， `config.yml`、`mcp.json`
+  则是本机手工文件（omp 需要写入，不能进只读 store）。改动这些文件后，必须主动提醒把增量回填本仓库：`models.yml`
+  增量合并进 `home/base/core/omp-models.yml.in`（新 provider 同步加 `omp-sync.py`
+  占位符校验、key 进 my-secrets）；`config.yml`/`mcp.json` 的行为变更记录进 `documents/`。详见
+  `documents/omp-models.md`。
 
 ## 3. 编辑约定
 
@@ -44,7 +43,7 @@
 
 - 优先使用低风险验证：
   - `just test`
-  - `nix eval .#evalTests --show-trace --print-build-logs --verbose`
+  - `nix eval .#evalTests --apply 'passed: assert passed; passed' --show-trace --print-build-logs --verbose`
 - 涉及单个文件或文档的小改动，可只做静态检查并说明未跑完整验证。
 - `just local`、`just local-host ...`
   会构建并切换当前系统，属于高影响操作；没有用户明确要求时不要执行。
@@ -61,16 +60,17 @@
 - 影响用户操作方式的改动，应同步更新 `README.md` 或 `documents/` 下对应说明。
 - 所有新增、修改或移除配置的变更，都要留下完整文档记录；已有专题文档时同步更新，没有时在
   `documents/` 下新增对应文档，并把它加入 `documents/README.md` 的对应分类。
-- 必须维护 `documents/changelog.md`
-  作为主线变更记录。每次配置变更都要按时间倒序追加记录，并引用对应的具体配置文档。
-- `documents/changelog.md`
-  只作为变更索引，记录变更主题、影响范围、配置入口、验证方式和关联文档；具体背景、当前行为、使用方式和回滚方式写入被引用的专题文档。
+- 必须维护 `documents/changelog/` 作为主线变更记录，采用渐进式披露：
+  - 根 `documents/changelog.md` 只做导航：链接各月文件，并列出最近若干条标题；
+  - 每月一个 `documents/changelog/YYYY-MM.md`，按 `## YYYY-MM-DD`
+    倒序分日，每条记录变更主题、影响范围、配置入口、验证方式和关联文档；
+  - 具体背景、当前行为、使用方式和回滚方式写入被引用的专题文档，不要堆进 changelog。每次配置变更在当月文件顶部追加记录；新建月份时同时在根索引补链接。
 - 文档应直接写“当前配置如何工作”，不要保留已经失效的旧描述。
 
 ## 7. 提交前自检
 
 - 改动是否只覆盖用户请求范围。
 - 配置和文档是否一致。
-- `documents/changelog.md` 是否已追加主线记录，并引用对应配置文档。
+- 当月的 `documents/changelog/YYYY-MM.md` 是否已追加主线记录，并引用对应配置文档。
 - 是否引入了需要用户手动执行的后续步骤；如果有，要明确写出。
 - 是否运行了合适级别的验证；如果没有，要明确说明原因。

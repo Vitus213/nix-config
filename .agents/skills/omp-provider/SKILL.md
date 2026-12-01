@@ -157,7 +157,7 @@ store 中的脚本与模板。仓库改了但系统尚未更新时，再运行�
 ## 7. 文档、交付与回滚
 
 更新 `documents/omp-models.md` 的当前 provider、端点、key 行与选择器说明，以及
-`documents/changelog.md` 的配置入口、影响范围、验证和关联链接。新增专题文档时同步
+`documents/changelog/YYYY-MM.md`（当月文件）的配置入口、影响范围、验证和关联链接。新增专题文档时同步
 `documents/README.md`，不要把过期描述继续当作当前行为。
 
 交付必须明确：

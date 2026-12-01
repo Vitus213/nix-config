@@ -35,7 +35,9 @@
 
 ## omp + hindsight（AI 助手与记忆）
 
-- `omp` 由 home-manager 安装（`/etc/profiles/per-user/vitus/bin/omp`），配置在 `~/.omp/agent/`
+- `omp` 通过用户级 bun 全局安装（`bun install -g @oh-my-pi/pi-coding-agent`），配置在
+  `~/.omp/agent/`；`home/base/core/omp.nix` 仅安装模型同步工具 `omp-sync-models`，见
+  [AI Agent CLI 安装说明](./nushell-ai-agent-aliases.md)。
 - provider：`bailian`（阿里云百炼兼容端点
   `https://dashscope.aliyuncs.com/compatible-mode/v1`），apiKey 由 secrets 的 `bailian-key`
   解密得到，models 含：

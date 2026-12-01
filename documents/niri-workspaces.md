@@ -45,9 +45,8 @@ Home Manager 会把这些配置链接到 `~/.config/niri/`。
 
 ## Linux 终端统一为 kitty
 
-Linux
-GUI 的终端入口统一为 kitty；macOS 配置不变。kitty 直接进入 Nushell，不自动进入 Zellij；需要时手动运行
-`zj` 或 `herdr`。字体保持 Maple Mono NF CN
+Linux GUI 的终端入口统一为 kitty；macOS 配置不变。kitty 直接进入 Nushell，需要时手动运行
+`herdr`。字体保持 Maple Mono NF CN
 13pt，回滚历史保持 20000 行；剪贴板读取继续使用 kitty 默认授权确认，不自动放行。
 
 | 入口                                                | 当前配置                      |
@@ -65,7 +64,6 @@ GUI 的终端入口统一为 kitty；macOS 配置不变。kitty 直接进入 Nus
 - `home/linux/gui/base/xdg/autostart.nix`：登录自动启动 kitty。
 - `modules/nixos/desktop/xdg.nix`：系统默认终端。
 - `home/linux/gui/base/noctalia/default.nix`：原生 v5 服务设置 `TERMINAL=kitty`。
-- `home/base/tui/zellij/default.nix`：保留 kitty 跳过 Zellij 自动启动的条件。
 
 Niri 与 Noctalia 配置通过仓库外部链接使用；Niri 快捷键与窗口规则保存后热加载。软件包移除、foot 服务移除、系统默认终端和登录自启动变更需要执行
 `just local`
@@ -81,8 +79,7 @@ Niri 与 Noctalia 配置通过仓库外部链接使用；Niri 快捷键与窗口
 ## 文件管理器：Dux Files
 
 Linux 图形文件管理器使用 Dux Files `2.1.2`，命令为
-`dfiles`；Dolphin、Thunar 和配套 Ark 不再安装。终端文件管理器 Yazi 保留，通过 `yy`
-使用。Dux 自带压缩、解压和预览功能，网络位置、手机和磁盘继续通过现有 GVfs、UDisks2 接入。
+`dfiles`；Dolphin、Thunar 和配套 Ark 不再安装。文件管理统一使用 Dux，自带压缩、解压和预览功能，网络位置、手机和磁盘继续通过现有 GVfs、UDisks2 接入。
 
 | 入口                   | 当前行为                                   |
 | ---------------------- | ------------------------------------------ |

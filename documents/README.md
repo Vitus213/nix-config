@@ -4,7 +4,7 @@
 是本仓库唯一的文档目录，记录“当前配置如何工作”：部署流程、组件配置、排障记录和变更历史。各子目录（`hosts/`、`modules/`、`home/`
 等）的 `README.md` 只讲目录结构，具体专题都在这里。
 
-> 找不到想要的内容时，先看 [变更记录](./changelog.md)：每条记录都会链接到对应的专题文档。
+> 找不到想要的内容时，先看 [变更记录](./changelog.md)：按月打开完整记录，再沿关联链接进入专题文档。
 
 ## 部署与主机
 
@@ -22,13 +22,14 @@
 
 ## 系统维护
 
-| 文档                                                         | 内容                                      |
-| ------------------------------------------------------------ | ----------------------------------------- |
-| [nix 自动垃圾回收策略](./nix-gc.md)                          | NixOS / nix-darwin 两端一致的 gc 策略     |
-| [btrbk 配置状态](./btrbk.md)                                 | 未启用 Btrfs 快照；当前无空模板模块       |
-| [应用版本审计](./application-version-audit.md)               | 当前安装边界、版本来源与清理后的维护方式  |
-| [Croc 上游包](./croc-build-fix.md)                           | 使用 nixpkgs，退役旧本地修补              |
-| [Homebrew TUNA 镜像排障](./homebrew-tuna-troubleshooting.md) | macOS 上 Homebrew 仍访问 `ghcr.io` 的排障 |
+| 文档                                                         | 内容                                                 |
+| ------------------------------------------------------------ | ---------------------------------------------------- |
+| [nix 自动垃圾回收策略](./nix-gc.md)                          | NixOS / nix-darwin 两端一致的 gc 策略                |
+| [btrbk 配置状态](./btrbk.md)                                 | 未启用 Btrfs 快照；当前无空模板模块                  |
+| [应用版本审计](./application-version-audit.md)               | 当前安装边界、版本来源与清理后的维护方式             |
+| [2026-12 配置审计](./config-audit-2026-12.md)                | 架构、工具入口与死配置的审计结论、已执行项与待裁决项 |
+| [Croc 上游包](./croc-build-fix.md)                           | 使用 nixpkgs，退役旧本地修补                         |
+| [Homebrew TUNA 镜像排障](./homebrew-tuna-troubleshooting.md) | macOS 上 Homebrew 仍访问 `ghcr.io` 的排障            |
 
 ## 网络与安全
 
@@ -43,7 +44,7 @@
 | 文档                                                                  | 内容                                                   |
 | --------------------------------------------------------------------- | ------------------------------------------------------ |
 | [Noctalia v5 迁移](./noctalia-v5.md)                                  | 固定 5.5.0、TOML/插件所有权、备份、test 验收与完整回滚 |
-| [登录与钥匙环](./greetd-login-keyring.md)                             | tuigreet 登录、自动登录开关与 gnome-keyring 解锁链     |
+| [登录与钥匙环](./greetd-login-keyring.md)                             | Noctalia 图形登录、壁纸时钟、PAM 解锁与 tuigreet 回滚  |
 | [Linux 桌面蓝牙兼容性调研](./linux-bluetooth-research.md)             | 发现与断连、芯片驱动和固件、腾讯连连 LLSync 适配       |
 | [Niri 工作区与窗口分配](./niri-workspaces.md)                         | 工作区、快捷键、窗口规则、kitty 与 Dux Files           |
 | [Niri 显示缩放](./niri-display-scaling.md)                            | 多显示器缩放                                           |
@@ -57,6 +58,7 @@
 | [Fcitx5 与 Rime 小鹤双拼](./fcitx5-rime-input-method.md)              | 输入法配置、验证与回滚                                 |
 | [Esc 与 Caps Lock 键位](./keyboard-layout.md)                         | NixOS 与 macOS 的键位行为                              |
 | [Linux 语音输入](./linux-voice-input.md)                              | Voiceless 语音输入方案                                 |
+| [ActivityWatch 与 tailctl 时间记录](./activitywatch-tailctl.md)       | niri 事件采集、AFK 判定、终端看板与验证                |
 | [Linux 微信、QQ 与飞书](./linux-im-apps.md)                           | 安装方式、沙箱边界与屏幕共享                           |
 | [微信截图剪贴板调研](./wechat-image-clipboard-research.md)            | Wayland/xcb 对照、版本证据与验收边界                   |
 | [Linux 腾讯会议](./tencent-meeting.md)                                | 启动、portal/DMA-BUF 共享、原生主题与录制边界          |
@@ -66,23 +68,24 @@
 
 ## macOS
 
-| 文档                                       | 内容                         |
-| ------------------------------------------ | ---------------------------- |
-| [AeroSpace 使用指南](./aerospace-usage.md) | 平铺窗口管理器的快捷键与规则 |
+| 文档                                       | 内容                                 |
+| ------------------------------------------ | ------------------------------------ |
+| [AeroSpace 使用指南](./aerospace-usage.md) | 平铺窗口管理器的快捷键与规则         |
+| [macOS 入站 SSH](./darwin-ssh.md)          | 密码登录保留、系统默认文件恢复与验证 |
 
 ## 终端与 AI Agent 工具
 
 | 文档                                                             | 内容                                                   |
 | ---------------------------------------------------------------- | ------------------------------------------------------ |
 | [Go、Rust、Java、Python 开发环境](./development-environments.md) | Apollo、Athena 的工具链、PATH、虚拟环境与部署          |
-| [Nushell 与 Zellij 启动链路](./nushell-zellij-startup.md)        | 启动关系与低风险排障方法                               |
+| [Nushell 启动链路](./nushell-startup.md)                         | 启动关系与低风险排障方法                               |
 | [Starship 提示符](./starship.md)                                 | 目录扫描超时、即时生效与回滚                           |
 | [Nushell AI Agent 快捷命令](./nushell-ai-agent-aliases.md)       | Agent CLI 的安装与快捷命令                             |
 | [omp 模型配置管理](./omp-models.md)                              | `models.yml` 的生成、新增 provider 流程                |
 | [OMP provider 变更技能](../.agents/skills/omp-provider/SKILL.md) | 新增通道、my-secrets、增量同步、OAuth 保留与新会话验收 |
 | [Magpie 共享模型网关](./magpie.md)                               | J1900 单实例、客户端接入、Web/TUI 与凭据边界           |
 | [Hindsight 记忆后端](./hindsight.md)                             | Agent 长期记忆服务的部署                               |
-| [Herdr Agent 终端运行时](./herdr.md)                             | Herdr 与 Zellij 的关系、radar 侧边栏、手机 SSH 接入    |
+| [Herdr Agent 终端运行时](./herdr.md)                             | Herdr 会话管理、radar 侧边栏、手机 SSH 接入            |
 | [bb Agent IDE](./bb.md)                                          | 安装来源、更新与回滚                                   |
 | [Delta agent 协作环境](./delta.md)                               | Zed 团队 Delta 的安装、命名冲突、更新与回滚            |
 | [Stencil Tern 安装与配置](./tern-research.md)                    | 三机 Nix 打包、受限安装包导入、更新与回滚              |
@@ -90,14 +93,15 @@
 
 ## 历史与计划
 
-| 文档                       | 内容                               |
-| -------------------------- | ---------------------------------- |
-| [变更记录](./changelog.md) | 所有配置变更的主线索引，按时间倒序 |
+| 文档                       | 内容                                         |
+| -------------------------- | -------------------------------------------- |
+| [变更记录](./changelog.md) | 按月导航与最近变更标题，各月保留完整历史记录 |
 
 ## 写文档的约定
 
 完整规则见根目录 [AGENTS.md](../AGENTS.md) 第 6 节，要点：
 
 - 每个专题一个文件，文件名用小写英文 + 连字符，写**当前**行为，失效描述直接删掉。
-- 每次配置变更都在 [changelog.md](./changelog.md) 顶部追加一条，并链接到专题文档。
+- 每次配置变更都在 [变更记录](./changelog.md) 对应的 `changelog/YYYY-MM.md`
+  当月文件中按日期倒序追加一条，并链接到专题文档。
 - 新增专题文档后，把它加进本索引对应分类。

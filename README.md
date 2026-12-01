@@ -101,10 +101,10 @@ npm 全局安装，与系统更新解耦，见
 
 ## 新 NixOS 机器最快流程
 
-新机器不要一上来执行 `just local`。`apollo` 这类配置会把 `~/nix-config`、`~/.ssh`、`/etc/agenix`
+新机器不要一上来执行 `just local`。`apollo` 这类配置会把 `~/nix-config`、`~/.ssh`
 等路径交给 preservation 管理；如果 `/persistent` 没准备好，或者 private
-secrets 没 rekey，第一次切换后很容易看到 `nix-config` 目录变空、`/etc/agenix`
-创建失败、`/run/agenix.d/*.tmp` 不存在等问题。
+secrets 没 rekey，第一次切换后很容易看到 `nix-config` 目录变空、agenix 解密失败等问题。
+`/etc/agenix/*` 仅链接到 `/run/agenix/*`，不再持久化解密后的文件；旧持久化副本保留。
 
 最短成功路径:
 
@@ -118,7 +118,8 @@ secrets 没 rekey，第一次切换后很容易看到 `nix-config` 目录变空�
    recipients 并 rekey。
 7. 确认 `~/nix-config/.git` 真实存在；如果 preservation 已经把 `~/nix-config`
    bind 到空目录，先把仓库内容复制进去。
-8. 执行 `nix flake update mysecrets`，确认 `age.identityPaths` 指向 `/home/vitus/.ssh/id_ed25519`。
+8. 执行 `nix flake update mysecrets`，确认 `age.identityPaths` 指向
+   `/persistent/home/vitus/.ssh/id_ed25519`。
 9. 以上都满足后，再执行 `just local debug` 或 `sudo nixos-rebuild switch --flake .#<host>`。
 
 完整命令和排障见
@@ -126,26 +127,26 @@ secrets 没 rekey，第一次切换后很容易看到 `nix-config` 目录变空�
 
 ## 组件
 
-| 类别                       | 当前选择                                                                                                        |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| 窗口管理器                 | [Niri][Niri]                                                                                                    |
-| 终端                       | Linux：[Kitty][Kitty]；macOS：[Ghostty][Ghostty] / [Alacritty][Alacritty]；另安装 Tern，按需使用 Zellij / Herdr |
-| 状态栏、通知、启动器、锁屏 | [Noctalia][noctalia] `5.5.0`                                                                                    |
-| 登录管理器                 | [tuigreet][tuigreet]                                                                                            |
-| 配色                       | [catppuccin-nix][catppuccin-nix]                                                                                |
-| 网络管理                   | [NetworkManager][NetworkManager]                                                                                |
-| 输入法                     | [Fcitx5][Fcitx5] + [Rime][rime] + [雾凇拼音 Rime Ice][rime-ice]                                                 |
-| 系统监控                   | [Btop][Btop]                                                                                                    |
-| 文件管理                   | [Dux Files][dux-files]（图形默认）+ [Yazi][Yazi]（终端）                                                        |
-| Shell                      | [Nushell][Nushell] + [Starship][Starship]                                                                       |
-| 媒体播放器                 | [mpv][mpv]                                                                                                      |
-| 编辑器                     | [Neovim][Neovim] + VSCode / Cursor / Zed / Delta                                                                |
-| 字体                       | [Nerd Fonts][Nerd fonts]                                                                                        |
-| 图片查看                   | [imv][imv]                                                                                                      |
-| 截图                       | Niri 内置截图                                                                                                   |
-| 录屏                       | [OBS][OBS]                                                                                                      |
-| 文件系统和持久化           | 当前主机使用 ext4；Apollo 用 `/persistent` 映射选定路径，未启用清空根分区或 Btrfs 快照                          |
-| Secure Boot                | 当前未启用（历史方案为 [lanzaboote][lanzaboote]，已随主机清理移除）                                             |
+| 类别                       | 当前选择                                                                                                                                      |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| 窗口管理器                 | [Niri][Niri]                                                                                                                                  |
+| 终端                       | Linux：[Kitty][Kitty]；macOS：[Ghostty][Ghostty]；另安装 Tern，按需使用 Herdr                                                                 |
+| 状态栏、通知、启动器、锁屏 | [Noctalia][noctalia] `5.5.0`                                                                                                                  |
+| 登录管理器                 | Apollo 声明使用 [Noctalia Greeter](./documents/greetd-login-keyring.md) + greetd（图形登录待部署验收）；其他桌面主机保留 [tuigreet][tuigreet] |
+| 配色                       | [catppuccin-nix][catppuccin-nix]                                                                                                              |
+| 网络管理                   | [NetworkManager][NetworkManager]                                                                                                              |
+| 输入法                     | [Fcitx5][Fcitx5] + [Rime][rime] + [雾凇拼音 Rime Ice][rime-ice]                                                                               |
+| 系统监控                   | [Btop][Btop]                                                                                                                                  |
+| 文件管理                   | [Dux Files][dux-files]（`dfiles`）                                                                                                            |
+| Shell                      | [Nushell][Nushell] + [Starship][Starship]                                                                                                     |
+| 媒体播放器                 | [mpv][mpv]                                                                                                                                    |
+| 编辑器                     | [Neovim][Neovim] + VSCode / Zed / Delta                                                                                                       |
+| 字体                       | [Nerd Fonts][Nerd fonts]                                                                                                                      |
+| 图片查看                   | [imv][imv]                                                                                                                                    |
+| 截图                       | Niri 内置截图                                                                                                                                 |
+| 录屏                       | [OBS][OBS]                                                                                                                                    |
+| 文件系统和持久化           | 当前主机使用 ext4；Apollo 用 `/persistent` 映射选定路径，未启用清空根分区或 Btrfs 快照                                                        |
+| Secure Boot                | 当前未启用（历史方案为 [lanzaboote][lanzaboote]，已随主机清理移除）                                                                           |
 
 ## 部署
 
@@ -200,7 +201,6 @@ just local debug
 
 [Niri]: https://github.com/YaLTeR/niri
 [Kitty]: https://github.com/kovidgoyal/kitty
-[Alacritty]: https://github.com/alacritty/alacritty
 [Ghostty]: https://github.com/ghostty-org/ghostty
 [Nushell]: https://github.com/nushell/nushell
 [Starship]: https://github.com/starship/starship
@@ -209,7 +209,6 @@ just local debug
 [rime-ice]: https://github.com/iDvel/rime-ice
 [Btop]: https://github.com/aristocratos/btop
 [mpv]: https://github.com/mpv-player/mpv
-[Zellij]: https://github.com/zellij-org/zellij
 [Neovim]: https://github.com/neovim/neovim
 [imv]: https://sr.ht/~exec64/imv/
 [OBS]: https://obsproject.com
@@ -218,7 +217,6 @@ just local debug
 [NetworkManager]: https://wiki.gnome.org/Projects/NetworkManager
 [tuigreet]: https://github.com/apognu/tuigreet
 [dux-files]: https://github.com/duxlabs-dev/dux-files
-[Yazi]: https://github.com/sxyazi/yazi
 [Btrfs]: https://btrfs.readthedocs.io
 [LUKS]: https://wiki.archlinux.org/title/Dm-crypt/Encrypting_an_entire_system
 [lanzaboote]: https://github.com/nix-community/lanzaboote

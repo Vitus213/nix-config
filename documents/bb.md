@@ -17,9 +17,9 @@ npm install -g bb-app@latest
 | bb   | `0.37.0`  | npm 包 `bb-app`（`latest` dist-tag） |
 | Node | `22.23.1` | 主 `nixpkgs` 的 `nodejs-slim`        |
 
-bb 属于更新频繁的用户级 Agent 工具，沿用 OpenCode /
-Pi 的既有约定：不通过 Nix 固定版本，跟随 npm 更新。npm 全局前缀由 `home/base/core/npm.nix` 固定为
-`~/.npm`，`~/.npm/bin` 已经在 `home/base/core/shells/default.nix`（Bash）和
+bb 属于更新频繁的用户级 Agent 工具，不通过 Nix 固定版本，跟随 npm 更新。npm 全局前缀由
+`home/base/core/npm.nix` 固定为 `~/.npm`，`~/.npm/bin` 已经在
+`home/base/core/shells/default.nix`（Bash）和
 `home/base/core/shells/config.nu`（Nushell）的 PATH 中，安装后直接可用。
 
 bb 对 Node 的 engines 要求是 `^22.19.0 || ^24.0.0 || ^26.0.0`；当前主 `nixpkgs` 的 `nodejs-slim`
@@ -51,9 +51,8 @@ bb status
 bb guide
 ```
 
-bb 复用本机已认证的 provider CLI（Claude Code、Codex、Pi 等）。当前本机已有 Codex、Pi / Oh My
-Pi、OpenCode 等用户级安装，且 `bb-app` 自带 `@earendil-works/pi-coding-agent`
-依赖，无需为 bb 单独配置 provider 凭证。
+bb 复用本机已认证的 provider CLI（Claude Code、Codex、Pi 等）。`bb-app` 自带
+`@earendil-works/pi-coding-agent` 依赖，无需为 bb 单独配置 provider 凭证。
 
 ## 遥测
 
@@ -73,7 +72,7 @@ npm install -g bb-app@latest
 ```
 
 bb 也提供 `bb updates`
-查看和应用更新；由于安装来源是用户级 npm，直接用上面的 npm 命令更新即可，与更新 OpenCode 的方式一致。nightly 通道对应
+查看和应用更新；由于安装来源是用户级 npm，直接用上面的 npm 命令更新即可。nightly 通道对应
 `bb-app@nightly`，不建议默认使用。
 
 回滚或完全移除：

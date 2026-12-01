@@ -72,9 +72,9 @@ Manager 激活成功，四种语言的实机程序均已运行。Apollo 本轮�
   `true`，两个修改过的 Nix 文件通过 `nixfmt --check`。
 
 Athena 实机执行 Go、Rust、Java 程序及 Python 常用库导入均通过；当时跳过 Zellij 自动启动后，Nushell 确认
-`JAVA_HOME` 有效，Go/Cargo 用户命令路径齐全。无 TTY 的 SSH login 曾触发 Zellij
-raw-mode 错误；当前已加入交互及 stdin/stdout
-TTY 条件，完整生成配置启动与控制 PTY/非 TTY 分支验证通过，Athena 尚未部署新条件。Maven 验证不包含从中央仓库下载插件。
+`JAVA_HOME` 有效，Go/Cargo 用户命令路径齐全。当时无 TTY 的 SSH login 曾触发 Zellij
+raw-mode 错误，随后加入了交互及 stdin/stdout
+TTY 条件，并完成生成配置启动与控制 PTY/非 TTY 分支验证。当前已移除该自动启动模块。Maven 验证不包含从中央仓库下载插件。
 
 回滚时从 `dev-tools.nix`
 移除对应工具及环境设置，再重新部署。不要把语言包同时放回编辑器配置而保留开发工具文件中的重复安装。项目目录、虚拟环境和语言缓存不自动删除。

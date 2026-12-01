@@ -198,10 +198,10 @@ modules.secrets.preservation.enable = true;
 `modules.secrets.preservation.enable = true` 很关键。它会让 `secrets/nixos.nix` 里的 agenix 使用:
 
 ```nix
-"/home/${myvars.username}/.ssh/id_ed25519"
+"/persistent/home/${myvars.username}/.ssh/id_ed25519"
 ```
 
-而不是 `/etc/ssh/ssh_host_ed25519_key`。
+而不是 `/etc/ssh/ssh_host_ed25519_key`。直接读取持久化源，避免启动解密时用户 `.ssh` 尚未挂载。
 
 不要在 Nix 配置里写 `~/.ssh/id_ed25519`。`~` 是 shell 展开规则，Nix 模块里不会自动展开。
 
@@ -385,7 +385,7 @@ nix eval .#nixosConfigurations.$(hostname).config.age.identityPaths --json
 对 `apollo`，期望输出类似:
 
 ```json
-["/home/vitus/.ssh/id_ed25519"]
+["/persistent/home/vitus/.ssh/id_ed25519"]
 ```
 
 正式切换:

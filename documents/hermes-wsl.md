@@ -26,7 +26,7 @@ agenix 提供的路径读取 secret；NixOS 保留原有路径。首次激活时
 
 确认 Nix daemon 和用户 systemd 可用，检查 `systemctl --user status agenix.service`
 的退出结果；只检查 secrets 是否存在和权限正确，不打印内容。随后检查
-`omp-sync-models`、Nushell、Helix 与 Zellij 是否可运行。
+`omp-sync-models`、Nushell 与 Neovim 是否可运行。
 
 hermes 默认不启用 agent-usage-report 自动发布定时器。WakaTime 使用 agenix 的 secret 路径。若要回滚，可通过
 `home-manager generations` 找到旧 generation 并执行其
