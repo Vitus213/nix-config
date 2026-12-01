@@ -46,7 +46,8 @@
   - `nix eval .#evalTests --apply 'passed: assert passed; passed' --show-trace --print-build-logs --verbose`
 - 涉及单个文件或文档的小改动，可只做静态检查并说明未跑完整验证。
 - `just local`、`just local-host ...`
-  会构建并切换当前系统，属于高影响操作；没有用户明确要求时不要执行。
+  会构建并切换当前系统。用户已声明：代理可以自行 rebuild 并切换，不需要逐次确认；切换后必须验证结果，并在回复里写明切换到了哪个 generation。仅限当前主机；切换其他主机仍需用户明确要求。apollo 的
+  `sudo` 需要密码，由用户在会话中提供，不要把密码写进仓库或记忆。
 
 ## 5. Darwin / AeroSpace 相关
 
