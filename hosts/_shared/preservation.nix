@@ -112,7 +112,7 @@ in
         ".vscode"
         ".config/Code"
 
-        # cursor ai editor
+        # cursor ai editor（应用已移除，数据保留待本人裁决）
         ".cursor"
         ".config/Cursor"
 
@@ -128,7 +128,10 @@ in
         ".local/share/nvim"
         ".local/state/nvim"
 
-        # Joplin
+        # ActivityWatch（aw-server-rust 的 SQLite 与 tailctl 采集数据）
+        ".local/share/activitywatch"
+
+        # Joplin（应用已移除，数据保留待本人裁决）
         ".config/joplin" # tui client
         ".config/Joplin" # joplin-desktop
 

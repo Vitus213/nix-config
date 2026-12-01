@@ -127,6 +127,12 @@
     };
     nixpkgs-voiceless.url = "github:NixOS/nixpkgs/e73de5be04e0eff4190a1432b946d469c794e7b4";
 
+    # tailctl（TaiL v2）：niri 时间采集 + ActivityWatch 终端看板，Rust 单二进制。
+    tailctl = {
+      url = "github:Vitus213/TaiL";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # my private secrets repository.
     mysecrets = {
       url = "git+https://github.com/Vitus213/my-secrets.git";

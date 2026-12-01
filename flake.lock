@@ -523,6 +523,7 @@
         "pre-commit-hooks": "pre-commit-hooks",
         "preservation": "preservation",
         "refind-minimal": "refind-minimal",
+        "tailctl": "tailctl",
         "voiceless": "voiceless",
         "wallpapers": "wallpapers",
         "zen-browser": "zen-browser"
@@ -555,6 +556,26 @@
       "original": {
         "owner": "nix-systems",
         "repo": "default",
+        "type": "github"
+      }
+    },
+    "tailctl": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796067573,
+        "narHash": "sha256-RMxcdd2X2UH9sFO1bxt/lpjfqM4OvD2N41uDdlzXJsM=",
+        "owner": "Vitus213",
+        "repo": "TaiL",
+        "rev": "159965540d46b34cdbdafa960cb7fd5e96d3c1a6",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Vitus213",
+        "repo": "TaiL",
         "type": "github"
       }
     },

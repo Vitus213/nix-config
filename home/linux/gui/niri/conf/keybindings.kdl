@@ -196,6 +196,7 @@ binds {
     Mod+Shift+D repeat=false hotkey-overlay-title="Voiceless 语音输入" { spawn "voiceless" "ctl" "toggle"; }
     Mod+Shift+V { spawn "noctalia" "msg" "panel-toggle" "clipboard"; }
     Mod+C { spawn "noctalia" "msg" "panel-toggle" "launcher" "/calc"; }
+    Mod+T hotkey-overlay-title="时间看板" { spawn "kitty" "-e" "tailctl"; }
 
     Mod+S { spawn "noctalia" "msg" "panel-toggle" "control-center"; }
     Mod+E { spawn "noctalia" "msg" "panel-toggle" "session"; }
