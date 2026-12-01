@@ -1,6 +1,6 @@
 # 终端模拟器
 
-Linux 使用 kitty，直接进入 Nushell；需要终端复用时手动运行 `zj`（Zellij）或 `herdr`。
+Linux 使用 kitty，直接进入 Nushell；需要终端复用时手动运行 `herdr`。
 
 ## 当前选择
 
@@ -12,15 +12,13 @@ Linux 使用 kitty，直接进入 Nushell；需要终端复用时手动运行 `z
   - 登录时 XDG autostart 只打开一个 kitty；新窗口进入 `1terminal` 并最大化。
   - 系统 `xdg-terminal-exec` 默认使用 `kitty.desktop`；Noctalia v5 服务设置 `TERMINAL=kitty`。
   - 保持 Maple Mono NF CN 13pt、20000 行回滚与现有 Nushell 启动方式。
-  - 保持 `KITTY_WINDOW_ID` 跳过 Zellij 自动启动，便于直接使用 SSH 图片粘贴或 Herdr。
 - **macOS**:
-  - `ghostty`: Homebrew cask 安装的终端
-  - `alacritty`: 备用终端
+  - `ghostty`: Homebrew cask 安装的唯一终端，AeroSpace 只绑定 Ghostty。
+  - Alacritty 已移除（无任何绑定）；恢复时在 `home/darwin` 重新声明并补 AeroSpace 规则。
 
-Linux 不使用 Ghostty；macOS 的 Ghostty、Alacritty 配置不变。
+Linux 不使用 Ghostty；macOS 的 Ghostty 配置不变。
 
-配置文件在 `terminals.nix`（kitty + Ghostty settings）与
-`alacritty/default.nix`（仅 macOS）。部署、验证与回滚见
+配置文件在 `terminals.nix`（kitty + Ghostty settings）。部署、验证与回滚见
 [Niri 工作区与窗口分配](../../../../documents/niri-workspaces.md#linux-终端统一为-kitty)。
 
 ## kitty 与剪贴板图片粘贴
@@ -29,7 +27,7 @@ OMP 在 SSH 会话里直接粘贴本机剪贴板图片，只支持 kitty 的 OSC
 `utils/enhanced-paste.ts`）；foot 只有 OSC 52 文本剪贴板，传不了图片。herdr
 client 内置同一协议的处理。使用方式：
 
-1. `Mod+Ctrl+Return` 打开 kitty：Nushell 检测到 `KITTY_WINDOW_ID`，不会自动进 Zellij。
+1. `Mod+Ctrl+Return` 打开 kitty，直接进入 Nushell。
 2. 直接 `ssh` 到目标主机跑 OMP，或运行 `herdr` 后在 pane 里跑 OMP。
 3. 本机复制截图，在 OMP 输入框按粘贴：OMP 发出 OSC 5522 读取请求 → （herdr 转发）→
    kitty 弹授权确认，同意后图片进入会话。保持 kitty 默认 ask 授权，不自动放行。

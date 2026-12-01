@@ -1,6 +1,6 @@
 # Herdr Agent 终端运行时
 
-本文记录当前 Herdr 的安装来源、与 Zellij 的关系，以及从手机通过 SSH 接入持久会话的方式。
+本文记录当前 Herdr 的安装来源、终端会话管理，以及从手机通过 SSH 接入持久会话的方式。
 
 ## 当前配置
 
@@ -129,20 +129,10 @@ systemctl --user status herdr   # 应为 active (running)
 `systemctl --user restart herdr`（结束所有 pane，按快照恢复）。不要使用
 `herdr update --handoff`：它会换掉 server 进程，和 systemd 的主进程跟踪冲突。
 
-## 与 Zellij 的关系
+## 终端会话管理
 
-Linux 默认终端 kitty 中的 Nushell 不会自动进入 Zellij；其他普通终端保留自动启动，Herdr
-Pane 中也跳过：
-
-- `home/base/tui/zellij/default.nix` 的自动启动条件包含 `(not ("HERDR_ENV" in $env))`。
-- Herdr 会给每个交互式 Pane 注入 `HERDR_ENV=1`，因此 Herdr
-  Pane 里直接进入 Nushell，不会嵌套 Zellij。
-- 原因是嵌套复用器会让 Herdr 的 Agent 检测失效：Herdr 只识别 Pane 的前台进程，若前台进程是 Zellij/tmux，背后的 Agent（Claude
-  Code、Codex 等）不会被识别，Agents 面板会一直为空。该条件只影响新启动的 Shell；已运行的 Pane 需退出 Zellij 或重建 Pane 后生效。
-
-如果在 Zellij 的 Pane 中手动运行
-`herdr`，仍会形成嵌套终端复用器，双方都会处理分屏、复制和前缀键，且 Herdr 无法检测其中运行的 Agent。临时试用可以这样做，长期使用时应让一个工具负责会话管理：以 Herdr 为主时，先退出当前 Zellij 会话回到外层 Shell，再运行
-`herdr`。
+终端复用统一使用 Herdr；kitty 和 Herdr
+Pane 均直接进入 Nushell。避免嵌套终端复用器，否则 Herdr 无法识别内层的 Agent 前台进程。
 
 ## 剪贴板图片粘贴（kitty 外层终端）
 
@@ -150,7 +140,7 @@ OMP 在 SSH 会话里粘贴图片走 kitty 的 OSC 5522 剪贴板读取协议；
 52 文本剪贴板，传不了图片。Herdr 二进制内置同一协议的处理逻辑，kitty 作外层终端即可打通
 `OMP → Herdr pane → Herdr client → kitty` 链路：
 
-1. `Mod+Return` 打开 kitty（`Mod+Shift+Return`、`Mod+Ctrl+Return` 也相同；不自动进 Zellij）。
+1. `Mod+Return` 打开 kitty（`Mod+Shift+Return`、`Mod+Ctrl+Return` 也相同），直接进入 Nushell。
 2. 运行 `herdr`，在 pane 里 `ssh` 到目标主机跑 OMP；也可以在 kitty 里直接 `ssh` 跑 OMP。
 3. 本机复制截图，在 OMP 输入框按粘贴：OMP 发出 OSC 5522 读取请求，kitty 授权后回传图片。
 
@@ -225,8 +215,8 @@ server 自 10-06 起长驻运行，内存中仍持有旧配置的
    稳定 profile 路径，即使 server 未来忘记 reload，该路径也在每次 spawn 时解析到当前 generation 的 nu。
 
 验证：`nu --config ~/.config/nushell/config.nu -c 'print ok'`（0.115.1）解析通过；用 0.113.1 二进制加载同一配置可复现原报错。apollo 侧的同源风险已随主
-`nixpkgs` 更新（Nushell `0.116.1`）解除，见
-[Nushell 与 Zellij 启动链路](./nushell-zellij-startup.md) 的版本约束说明。
+`nixpkgs` 更新（Nushell `0.116.1`）解除，见 [Nushell 启动链路](./nushell-startup.md)
+的版本约束说明。
 
 ## 通知与 Agent 集成（OMP）
 

@@ -88,11 +88,6 @@ window-rule {
     open-maximized true
 }
 window-rule {
-    match app-id="Cursor"
-    open-on-workspace "5code"
-    open-maximized true
-}
-window-rule {
     match app-id="dev.zed.Zed"
     open-on-workspace "5code"
     open-maximized true

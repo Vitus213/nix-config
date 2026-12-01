@@ -12,7 +12,6 @@
         ];
         editor = [
           "nvim.desktop"
-          "Helix.desktop"
           "code.desktop"
         ];
       in

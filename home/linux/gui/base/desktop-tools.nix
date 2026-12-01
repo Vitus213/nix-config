@@ -24,13 +24,12 @@
     "GSK_RENDERER" = "gl";
     # Force Catppuccin GTK theme for GTK apps; pairs with gtk.theme in
     # home/base/core/theme.nix.
-    "GTK_THEME" = "catppuccin-mocha-pink-standard+rimless";
+    "GTK_THEME" = config.gtk.theme.name;
   };
 
   home.packages = with pkgs; [
     fuzzel # dmenu-style launcher used by TOTP selector
     wl-clipboard # copying and pasting
-    hyprpicker # color picker
     brightnessctl
     # audio
     alsa-utils # provides amixer/alsamixer/...

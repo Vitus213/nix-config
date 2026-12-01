@@ -1,13 +1,8 @@
 # 终端编辑器
 
-当前主要使用:
+当前使用 Neovim，终端工作区由 herdr 管理。
 
-1. Neovim
-2. Helix
-3. Zellij 作为稳定的终端工作区
-
-Helix 使用 nixpkgs 的原生包，不再设置 `HELIX_STEEL_CONFIG`
-或安装仅供旧扩展使用的 Steel。Neovim 保持当前 AstroNvim 主版本，Lua
+Neovim 保持当前 AstroNvim 主版本，Lua
 API 支持沿用上游 LazyDev；删除空的 polish/on_attach 与旧 Neodev/.neoconf 定制。Orgmode 仍读取
 `~/org/**/*` 和
 `~/org/refile.org`，Treesitter 只由集中配置管理，不再在 Orgmode 启动时执行全量 parser 安装。LSP 语言配置保留，工具继续由现有 Nix 包或项目环境提供；GDB 仅在 Linux 安装，Darwin 保留 LLDB。
@@ -15,7 +10,7 @@ API 支持沿用上游 LazyDev；删除空的 polish/on_attach 与旧 Neodev/.ne
 ## 使用原则
 
 1. 很多能力 Vim / Neovim 已经内置，新增插件前先查官方文档
-2. 终端 pane、滚动、复制和远程会话优先交给 Zellij
+2. 终端 pane、滚动、复制和远程会话优先交给 herdr
 3. 编辑器负责编辑，终端模拟器只负责显示字符
 4. 大项目中优先按路径或内容搜索，不要过度依赖 tree view
 
@@ -37,15 +32,6 @@ Neovim:
 ```vim
 :Tutor
 ```
-
-## Zellij 常用终端操作
-
-| 动作     | 快捷键         |
-| -------- | -------------- |
-| 浮动终端 | `Ctrl + p + w` |
-| 水平分屏 | `Ctrl + p + d` |
-| 垂直分屏 | `Ctrl + p + n` |
-| 执行命令 | `!xxx`         |
 
 ## 文件操作
 

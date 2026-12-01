@@ -1,6 +1,6 @@
 # Nushell AI Agent 快捷命令
 
-当前配置通过用户级包管理器安装更新频繁的 AI Agent CLI，并在 Nushell 启动配置里提供全权限快捷命令。
+AI Agent 统一使用 `omp`，通过用户级 bun 安装与更新。
 
 配置入口：
 
@@ -11,7 +11,7 @@
   `~/.cache/.bun/bin`（bun 1.3.x 默认位置）。
 - `home/base/core/shells/default.nix` 和 `home/base/core/shells/config.nu`：把 `~/.npm/bin`、
   `~/.cache/.bun/bin`、`~/.local/bin` 加入 shell `PATH`。
-- `home/base/tui/shell/default.nix`：定义 Nushell 快捷命令。
+- `home/base/tui/shell/default.nix`：加载 Nushell 补全、别名与模块。
 - `~/.omp/agent/models.yml`：OMP 模型 catalog。由 nix-config 模板 `home/base/core/omp-models.yml.in`
   生成并软链接（key 经 my-secrets/agenix 注入；直接编辑可即时覆盖，`omp-sync-models`
   重置为模板版）。provider 以模板为准：`openai`、`scitrace`（Claude 系列）、`sci-plus`、`sci-pro-special`、`gemini`
@@ -35,18 +35,10 @@ bun update -g @oh-my-pi/pi-coding-agent      # 更新
 `just local`。全局二进制位于 `~/.cache/.bun/bin/omp`，shell `PATH` 已含该目录（nushell `config.nu` /
 bash `default.nix`）。
 
-OpenCode 使用 npm 安装或更新（更新频繁，不通过 Nix 固定）：
-
-```bash
-npm config set prefix "$HOME/.npm"
-npm install -g opencode-ai@latest
-```
-
 安装后应能看到：
 
 ```bash
 omp --version
-opencode --version
 ```
 
 当前常用入口是 `omp`；其可执行文件来自用户级 bun 全局安装，与 nix-config 解耦。
@@ -116,22 +108,12 @@ tokens 的输入逐个打过，每个模型都返回 400 并点名同一个数�
 
 ## 当前命令
 
-| 命令 | 展开行为                                                 |
-| ---- | -------------------------------------------------------- |
-| `cy` | `codex --dangerously-bypass-approvals-and-sandbox`       |
-| `oy` | 带 `OPENCODE_PERMISSION='{"*":"allow"}'` 运行 `opencode` |
-
-`cy` 对应 Codex 的跳过审批和沙箱模式。`oy`
-对应 OpenCode 的全允许权限配置，并会继续转发后面的参数，例如：
+直接运行 `omp`，也可传入任务：
 
 ```nu
-cy
-cy "帮我检查这个仓库"
-oy
-oy run "帮我检查这个仓库"
+omp
+omp -p "帮我检查这个仓库"
 ```
-
-这两个命令都适合只在可信工作区使用。
 
 ## AI 通道环境变量（alias-for-work.nushell）
 
@@ -151,8 +133,6 @@ oy run "帮我检查这个仓库"
 
 ```bash
 nixfmt --check home/base/core/npm.nix home/base/core/shells/default.nix home/base/tui/dev-tools.nix home/base/tui/shell/default.nix
-nu -c 'alias cy = codex --dangerously-bypass-approvals-and-sandbox; help aliases | where name == cy'
-nu -c 'def --wrapped oy [...rest] { with-env { OPENCODE_PERMISSION: "{\"*\":\"allow\"}" } { print $env.OPENCODE_PERMISSION; print $rest } }; oy test'
 omp --version
 omp models deepseek
 omp config get modelRoles --json

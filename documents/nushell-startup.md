@@ -1,6 +1,6 @@
-# Nushell 与 Zellij 启动链路
+# Nushell 启动链路
 
-本文记录当前 Nushell、fzf 和 Zellij 的启动关系，以及排查启动失败时的低风险验证方式。
+本文记录当前 Nushell、fzf 和 Atuin 的启动关系，以及排查启动失败时的低风险验证方式。
 
 ## 当前版本
 
@@ -9,7 +9,6 @@
 | 组件    | 版本      | 来源                           |
 | ------- | --------- | ------------------------------ |
 | Nushell | `0.116.1` | 主 `nixpkgs` 的 `pkgs.nushell` |
-| Zellij  | `0.46.0`  | 主 `nixpkgs` 的 `pkgs.zellij`  |
 | fzf     | `0.75.0`  | 主 `nixpkgs` 的 `pkgs.fzf`     |
 | Atuin   | `18.24.6` | 主 `nixpkgs` 的 `pkgs.atuin`   |
 
@@ -28,17 +27,14 @@ Home Manager（master，2026-10-20 起）的 fzf Nushell 集成直接 `source` f
   `~/.config/nushell/config.nu` 和 `env.nu`。
 - `home/base/core/core.nix`：启用 `programs.fzf` 和 `programs.atuin`；fzf 的 Ctrl-R history
   widget 被显式关闭，Ctrl-R 归 Atuin history 集成使用。
-- `home/base/tui/shell/default.nix`：加载 `nu_scripts` 中的别名、Kubernetes 辅助模块和 AI
-  Agent 快捷命令。
-- `home/base/tui/zellij/default.nix`：启用 Zellij；仅交互式 Nushell 且 stdin/stdout 均为 TTY 时自动进入，继续排除 Emacs、已有 Zellij、Herdr 和 Kitty。退出 Zellij 后保留 shell。
+- `home/base/tui/shell/default.nix`：加载 `nu_scripts` 中的补全、别名和 Kubernetes 辅助模块。
 
 ## 启动顺序
 
 终端模拟器先启动 Nushell。Nushell 读取 Home Manager 生成的
-`config.nu`，其中会依次加载基础配置、主题、主机 secret、Zellij 自动启动片段、共享 shell 片段、fzf 集成、direnv、atuin 和别名。
+`config.nu`，其中会依次加载基础配置、主题、主机 secret、共享 shell 片段、fzf 集成、direnv、atuin 和别名。
 
-Zellij 自动启动依赖 Nushell 配置先成功解析。如果 Nushell 在解析 `config.nu` 或被 `source`
-的脚本时失败，Zellij 不会进入，终端也会失去 Nushell 中定义的快捷命令。
+如果 Nushell 在解析 `config.nu` 或被 `source` 的脚本时失败，终端会失去 Nushell 中定义的快捷命令。
 
 Bash 与 Nushell 统一保留已有 PATH，并追加 `~/.local/bin`、`~/.cache/.bun/bin`、
 `~/.bun/bin`、`~/go/bin`、`~/.cargo/bin`、`~/.npm/bin`。Nushell 去重，Go/Cargo 路径不再只在四语言开发主机单独追加。
@@ -93,14 +89,13 @@ programs.fzf.historyWidget.command = "";
 
 ```bash
 nu --version
-zellij --version
 fzf --version
 ```
 
 低风险验证 Home Manager 生成的 Nushell 配置可解析：
 
 ```bash
-env ZELLIJ=1 INSIDE_EMACS=1 nu -c 'print "nushell config ok"'
+nu -c 'print "nushell config ok"'
 ```
 
 验证 `argx parse` 仍通过限定名可用：
@@ -109,10 +104,8 @@ env ZELLIJ=1 INSIDE_EMACS=1 nu -c 'print "nushell config ok"'
 nu -c '"kubectl get pods" | argx parse | to nuon'
 ```
 
-这些环境变量可额外显式跳过 Zellij；非交互 `nu -c` 和无 TTY 的 SSH 也会被自动启动条件排除。
-
-2026-11-15 已启动本轮实际生成的完整
-`config.nu`，退出码为 0、stderr 为空；临时配置与假 Zellij 在控制 PTY 中验证自动启动、`attach -c`、返回后保留 shell，以及 Emacs/Zellij/Herdr/Kitty 四种排除。非交互与无 TTY 分支均未启动假 Zellij；未替换当前终端配置或现有会话。
+2026-11-15 已启动当时实际生成的完整
+`config.nu`，退出码为 0、stderr 为空；未替换当前终端配置或现有会话。
 
 ## 回滚
 

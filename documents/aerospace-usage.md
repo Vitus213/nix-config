@@ -284,7 +284,7 @@ Shift + 方向键下    静音
 
 | 工作区      | 语义           | 自动进入的应用                                        | 显示器绑定  |
 | ----------- | -------------- | ----------------------------------------------------- | ----------- |
-| `1Terminal` | 终端区         | `Ghostty`、`Kitty`、`Alacritty`                       | `main`      |
+| `1Terminal` | 终端区         | `Ghostty`                                             | `main`      |
 | `2Browser`  | 浏览器         | `Zen`、`Chrome`                                       | `main`      |
 | `3Docs`     | 文档笔记       | `Notion`、`Typora`、`Obsidian`                        | `main`      |
 | `4Codex`    | Codex GUI      | `ChatGPT`、`Claude` 等 AI 图形客户端                  | `main`      |
@@ -292,7 +292,7 @@ Shift + 方向键下    静音
 | `6Chat`     | 聊天沟通       | `Telegram`、`微信`、`Lark`、`QQ`、`企业微信`、`Slack` | `secondary` |
 | `7Mail`     | 邮件日历       | `Mail`、`Calendar`                                    | `secondary` |
 | `8Music`    | 音乐           | QQ 音乐、网易云音乐                                   | `secondary` |
-| `9File`     | 文件/阅读/编辑 | `Finder`、`Books`、`Joplin`、`Preview`                | `secondary` |
+| `9File`     | 文件/阅读/编辑 | `Finder`、`Books`、`Preview`                          | `secondary` |
 | `0Other`    | 其他工具       | `Wireshark`、`LM Studio`、`CC Switch`、`Zoom`         | `secondary` |
 | `A`         | 备用           | 无                                                    | `main`      |
 | `B`         | 备用           | 无                                                    | `main`      |
@@ -387,7 +387,7 @@ Option + Shift + Tab
 当前配置里:
 
 - 启动快捷键打开的是 `Ghostty`
-- `Ghostty` 和 `Kitty` 都会自动进入 `1Terminal`
+- 只有 `Ghostty` 有自动进入 `1Terminal` 的窗口规则（Kitty 仅 Linux，Alacritty 已移除）
 - `Ghostty` 还会显式使用平铺布局
 - `Tern` 随登录启动，也会平铺进入 `1Terminal`
 

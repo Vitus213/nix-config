@@ -19,6 +19,7 @@
 | `voice-input.nix`   | Voiceless 语音输入与 overlay 服务 |
 | `creative.nix`      | 创作软件                          |
 | `note-taking.nix`   | 笔记应用                          |
+| `timetrack.nix`     | tailctl 时间采集与 ActivityWatch  |
 | `misc.nix`          | 电子书、远程桌面与即时通信应用    |
 | `nvidia.nix`        | NVIDIA 相关用户级配置             |
 
@@ -37,7 +38,8 @@
 原生 Shell 提供状态栏、通知、启动器、剪贴板、锁屏、夜间色温和会话菜单。锁屏命令是
 `noctalia msg session lock`；构建选项 `pam_service=noctalia-lock` 为正式 PAM
 helper 选择专用栈，GNOME Keyring 继续由 greetd 登录阶段解锁。详见
-[PAM 说明](../../../../documents/lockscreen-pam.md)。
+[PAM 说明](../../../../documents/lockscreen-pam.md)；Apollo 的开机 Noctalia
+Greeter 图形登录声明及部署边界见 [登录与钥匙环](../../../../documents/greetd-login-keyring.md)。
 
 壁纸目录为 `/home/vitus/Pictures/Wallpapers`，Home Manager 链接到固定 wallpapers input 的 `jpg/`
 子目录。当前基础壁纸为 `dome.jpg`，递归浏览开启，自动换图关闭，Shell 从壁纸生成配色。使用
@@ -52,7 +54,8 @@ JSON 报告预期配置/生成错误，供 Luau 显示具体原因。
 ## 桌面工具边界
 
 `virt-viewer` 与 `udiskie` 仅在 GUI 层安装/启用，TUI 不再声明图形浏览器
-`BROWSER=zen`。Noctalia 负责壁纸、会话菜单与媒体控制，不再安装 swaybg、wlogout、app2unit、qt6ct 或 playerctl/playerctld。保留桌面 wl-clipboard、颜色选择、亮度与网络编辑工具，以及 pavucontrol；音频终端混音器不再额外安装 pulsemixer。
+`BROWSER=zen`。Noctalia 负责壁纸、会话菜单与媒体控制，不再安装 swaybg、wlogout、app2unit、qt6ct 或 playerctl/playerctld。保留桌面 wl-clipboard、亮度与网络编辑工具，以及 pavucontrol；音频终端混音器不再额外安装 pulsemixer，`hyprpicker`
+已删除。
 
 截图统一为 Niri/Noctalia 桌面入口，录屏统一为 OBS。OBS 仅保留 PipeWire 音频采集插件；高级插件移除不删除用户场景数据，已有依赖场景需按需重新加入插件，见
 [屏幕共享与 OBS](../../../../documents/wayland-screen-sharing.md#obs)。
@@ -67,6 +70,14 @@ GTK 配置仅维护 GTK 3/4。当前 nixpkgs 已标记 GTK 2 为 broken，Home M
 - 3 分钟：关闭键盘背光，恢复活动后还原键盘背光。
 - 20 分钟：调用 Noctalia 锁屏。
 - 20 分 30 秒：通过 `niri msg action power-off-monitors` 关闭显示器，恢复活动后重新打开显示器。
+
+## 时间记录
+
+`timetrack.nix` 导入 tailctl（TaiL v2）的 Home Manager 模块：用户服务 `tailctl.service` 随
+`niri.service` 启停，订阅 niri 事件流与 Wayland 空闲通知，把窗口与 AFK 区间写入本机
+`aw-server-rust`（127.0.0.1:5600）。`Mod+T` 打开 htop 风格终端看板，`tailctl status`
+输出一次性摘要。AFK 阈值 180 秒与 hypridle 首个空闲动作对齐。细节、验证与回滚见
+[ActivityWatch 与 tailctl 时间记录](../../../../documents/activitywatch-tailctl.md)。
 
 ## 参考
 

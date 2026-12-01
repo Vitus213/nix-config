@@ -208,10 +208,6 @@ if.app-id = 'com.mitchellh.ghostty'
 run = ['layout tiling', 'move-node-to-workspace 1Terminal']
 
 [[on-window-detected]]
-if.app-id = 'org.alacritty'
-run = 'move-node-to-workspace 1Terminal'
-
-[[on-window-detected]]
 if.app-id = 'com.google.Chrome'
 run = 'move-node-to-workspace 2Browser'
 
@@ -297,10 +293,6 @@ if.app-name-regex-substring = 'Zed'
 run = ['layout tiling', 'move-node-to-workspace 5Code']
 
 [[on-window-detected]]
-if.app-id = 'com.todesktop.230313mzl4w4u92' # Cursor AI Editor
-run = ['layout tiling', 'move-node-to-workspace 5Code']
-
-[[on-window-detected]]
 if.app-id = 'com.apple.mail'
 run = 'move-node-to-workspace 7Mail'
 
@@ -323,10 +315,6 @@ run = ['layout floating', 'move-node-to-workspace 9File']
 
 [[on-window-detected]]
 if.app-id = 'com.apple.iBooksX'
-run = ['layout floating', 'move-node-to-workspace 9File']
-
-[[on-window-detected]]
-if.app-id = 'net.cozic.joplin-desktop'
 run = ['layout floating', 'move-node-to-workspace 9File']
 
 # Book/Picture Preview
