@@ -7,7 +7,7 @@
 - 主 `nixpkgs` 输入跟踪 `nixos-unstable`，具体锁定版本以 `flake.lock` 为准。
 - `apollo` 和 `generic` 显式固定到 **6.18 LTS**：`pkgs.linuxPackages_6_18`。2026-11-16
   Apollo 实际运行版本为 `6.18.63`，NVIDIA 模块为 `595.112.07`。
-- rEFInd 当前只保留最新 1 个 NixOS generation；内核升级测试前应临时调高（见下文“验证方式”）。
+- rEFInd 主菜单只显示最新 1 个 NixOS 图标，最近 5 代 generation 在 NixOS 图标的子菜单里（`boot.loader.refind.maxGenerations = 5`），内核升级前不用再临时调高。
 - `nixos-unstable` 更新移除了旧的 `services.kmscon.fonts` 和 `services.kmscon.extraConfig`
   选项；当前仓库已迁移到 `services.kmscon.config.font-name`、`font-size` 和 `hwaccel`。
 - `nixos-unstable` 更新移除了 `nodePackages`
@@ -94,11 +94,12 @@ uname -r
 ```
 
 `boot.loader.refind.maxGenerations`
-当前为 1，启动菜单里没有旧内核。需要回滚入口时，在内核测试前临时把它调高。
+当前为 5。rEFInd 主菜单仍只有一个 NixOS 图标，旧 generation 在它的子菜单里（F2 / Insert /
+Tab）；要保留更早的回滚入口时临时把它调高。
 
 ## 回滚方式
 
-如果新内核无法启动，在 rEFInd 菜单选择旧的 NixOS generation。
+如果新内核无法启动，在 rEFInd 的 NixOS 图标上按 F2 / Insert / Tab，选择旧的 NixOS generation。
 
 启动到旧 generation 后，将 `hosts/olympians-apollo/default.nix` 恢复为默认内核：
 

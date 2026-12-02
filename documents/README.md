@@ -16,7 +16,8 @@
 | [hestia（NixOS-WSL）](./hestia-wsl.md)                                     | WSL 终端主机的部署与使用                                |
 | [主机共享模块与仓库清理](./host-shared-modules.md)                         | 共享入口、死代码退役、应用收敛和维护验证边界            |
 | [LUKS + Btrfs 分区示例](./luks-btrfs-layout.md)                            | 需要整盘加密或 Btrfs 子卷时替换默认 ext4 分区步骤       |
-| [rEFInd 引导方案](./refind-boot.md)                                        | `apollo` 上 NixOS 与 Windows 双系统引导                 |
+| [rEFInd 引导方案](./refind-boot.md)                                        | `apollo` 上 NixOS、Windows、Arch 三系统引导与开机耗时   |
+| [梵想盘 Arch 玩具系统](./fanxiang-arch.md)                                 | `apollo` 梵想盘上的 Arch：内容、安装脚本与引导方式      |
 | [NixOS 内核策略](./nixos-kernel.md)                                        | 内核版本选择方式                                        |
 | [hermes（Ubuntu WSL）](./hermes-wsl.md)                                    | Ubuntu 24.04 独立 Home Manager、用户 secrets 与验证     |
 

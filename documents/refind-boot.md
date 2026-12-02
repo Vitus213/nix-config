@@ -1,36 +1,57 @@
 # rEFInd 引导方案
 
-本文记录 `apollo` 上用 rEFInd 管理 Intel NixOS 与 ZHITAI Windows 的配置。
+本文记录 `apollo`
+的引导链：rEFInd 装 Intel 盘的 ESP 上，管理 NixOS 本身的多代 generation，并链式启动 ZHITAI 盘上的 Windows 与梵想盘上的 Arch。梵想盘那套 Arch 的来历见[梵想盘 Arch 玩具系统](./fanxiang-arch.md)。
 
-## 实机引导位置（实施前检查）
+## 实机布局
 
-- NixOS 所在磁盘：`/dev/sda`，型号 `INTEL SSDSC2KB960G8`。
-- NixOS ESP：`/dev/sda1`，FAT32，UUID `C799-4063`，挂载到 `/boot`。
-- NixOS 根分区：`/dev/sda2`，ext4，UUID `83ef9088-b0fc-49f1-bf67-51f8d8bfc2cb`。
-- 切换前 NixOS 引导器：systemd-boot。
-- 当前 NixOS 引导文件：
-  - `/boot/EFI/systemd/systemd-bootx64.efi`
-  - `/boot/EFI/BOOT/BOOTX64.EFI`
-  - `/boot/loader/entries/nixos-generation-*.conf`
-  - `/boot/loader/loader.conf`
-- Windows 所在磁盘：`/dev/nvme1n1`，型号 `ZHITAI Ti600 1TB`。
-- Windows ESP：`/dev/nvme1n1p1`，FAT32，UUID `492E-6B51`，分区标签 `EFI system partition`。
-- Windows Boot Manager：
-  - `EFI/Microsoft/Boot/bootmgfw.efi`
-  - `EFI/Boot/bootx64.efi`
-- Secure Boot：当前为 disabled。
+| 磁盘                                       | 分区                                                             | 内容                       | 引导文件                                                             |
+| ------------------------------------------ | ---------------------------------------------------------------- | -------------------------- | -------------------------------------------------------------------- |
+| `INTEL SSDSC2KB960G8`（`/dev/sda`，SATA）  | `sda1` ESP，FAT32，UUID `C799-4063`，挂载到 `/boot`              | rEFInd、内核、initrd、主题 | `\EFI\refind\BOOTX64.EFI`（主入口），`\EFI\BOOT\BOOTX64.EFI`（兜底） |
+| 同上                                       | `sda2` ext4，UUID `83ef9088-…`                                   | NixOS 根分区               | —                                                                    |
+| `Fanxiang S500Pro 256GB`（`/dev/nvme0n1`） | `nvme0n1p1` ESP，PARTUUID `d622b8d9-1955-4025-b242-c9147a7fa67d` | Arch 的 GRUB               | `\EFI\arch\grubx64.efi`，`\EFI\BOOT\BOOTX64.EFI`                     |
+| 同上                                       | `nvme0n1p2` ext4                                                 | Arch 根分区                | —                                                                    |
+| `ZHITAI Ti600 1TB`（`/dev/nvme1n1`）       | `nvme1n1p1` ESP，PARTUUID `8de23719-2dee-4179-a6c4-033a2f39df32` | Windows Boot Manager       | `\EFI\Microsoft\Boot\bootmgfw.efi`                                   |
+
+只写 Intel ESP，不改 Windows 和 Arch 自己的 ESP。Secure Boot 关闭。Intel ESP 上只留 `\EFI\refind\`
+与
+`\EFI\BOOT\BOOTX64.EFI`；旧的 systemd-boot 文件（`\EFI\systemd`、`\EFI\nixos`、`\loader`）与一份链式引导用的
+`\EFI\BOOT\refind.conf` 已于 2026-12-03 清理，清理前的完整备份在
+`/persistent/var/backups/intel-esp-2026-12-03.tar.gz`。
 
 ## 当前方案
 
-- rEFInd 安装在 Intel/NixOS ESP，也就是当前 `/boot`。
-- 不改写 ZHITAI/Windows ESP，避免影响 Windows 自身引导与后续 Windows 更新。
-- NixOS 由 rEFInd 生成的最新 NixOS generation 菜单项启动，主菜单只保留 1 个 NixOS 项。
-- Windows 通过手动菜单项启动，直接指向 ZHITAI ESP 的 `\EFI\Microsoft\Boot\bootmgfw.efi`。
-- rEFInd 主题使用开源项目 `evanpurkhiser/rEFInd-minimal`。
-- rEFInd 主菜单只显示 NixOS 与 Windows 两个启动项，默认选择 NixOS；选中项下方显示文字标签。
-- 工具行只保留关机按钮；rEFInd 官方图标随包复制到 ESP，主题缺失的图标自动回退到官方图标。
-- NixOS 与 Windows 一样把硬件 RTC 视为本地时间，避免双系统切换后时间偏移。
-- 当前 NixOS 求值使用的 rEFInd 包版本是 `0.14.2`；rEFInd 官方配置文档当前也引用 `0.14.2`。
+- rEFInd 0.14.2 安装在 Intel ESP 的 `\EFI\refind\`，由 NixOS rEFInd 模块随每次 `switch` 重写。
+- 主菜单只有 3 个图标，顺序固定：`Windows`、`NixOS`、`Arch (Fanxiang)`；默认进 NixOS，菜单停 2 秒。
+- NixOS 图标回车启动最新一代 generation；按 `F2` / `Insert` / `Tab`
+  打开子菜单，里面是更旧的 generation（默认保留最近 5 代），可以回滚。最新一代与旧 generation 共用同一内核和 initrd 时，ESP 上只多存一份。
+- Windows、Arch 都是手工 stanza：按 ESP 的 PARTUUID 定位卷，直接链式加载对方的 boot loader。
+  `scanfor manual` 关闭自动扫描，既不出多余入口，也省掉扫描时间。
+- 主题沿用
+  `evanpurkhiser/rEFInd-minimal`，选中项下方显示文字；rEFInd 官方图标随包复制到 ESP，主题缺的图标回退到这里。
+- NVRAM 里 `rEFInd` 项排在 BootOrder 第一。固件丢失 NVRAM 项时，它自动生成的
+  `UEFI: INTEL …, Partition 1` 会走
+  `\EFI\BOOT\BOOTX64.EFI`，那里放的也是 rEFInd，同样能进 NixOS。rEFInd 先读自己所在目录的配置，所以
+  `\EFI\BOOT\` 里不能再放 `refind.conf`，否则兜底路径会多绕一层loader；它找不到本地配置时回落到
+  `\EFI\refind\refind.conf`，相对路径按配置文件所在目录解析。
+- NixOS、Arch 与 Windows 一样把硬件 RTC 视为本地时间，避免切换系统后时间偏移。
+
+## 开机耗时
+
+实测（2026-12-03，`systemd-analyze`，最近 7 次启动）：
+
+| 阶段      | 改前                                  | 说明                                                                            |
+| --------- | ------------------------------------- | ------------------------------------------------------------------------------- |
+| 固件 POST | 15–19 秒                              | MSI B550M，4 根内存。只能在 BIOS 里调，见下                                     |
+| rEFInd    | 11.8 秒（不按键）/ 2.5 秒（手动回车） | 原因是菜单超时 10 秒；rEFInd 自身约 1.8 秒                                      |
+| 内核      | 0.9 秒                                |                                                                                 |
+| initrd    | 4.8 秒                                | SATA 链路 0.8 秒、磁盘探测 1.3 秒、fsck 0.35 秒、挂载 0.6 秒、NixOS 激活 0.7 秒 |
+| 用户空间  | 8.2 秒（到 `graphical.target`）       | greetd 在 5.6 秒时就绪；`tailscaled` 等 `network-online` 的 2.5 秒不挡登录界面  |
+
+改后菜单超时 2 秒，rEFInd 阶段约 4 秒。initrd 和用户空间的耗时来自 SATA 根盘的固有延迟，这次没有改。
+
+BIOS 侧（只能手动）：AMD 为缩短内存训练提供了 `Memory Context Restore` 和
+`Power Down Enable`，两个都开可以明显缩短POST；`Fast Boot`、关闭 CSM 也可以再省一点。具体菜单名以 BIOS 界面为准。
 
 ## NixOS 配置
 
@@ -49,11 +70,13 @@ refind-minimal = {
 time.hardwareClockInLocalTime = true;
 
 boot.loader = {
+  timeout = 2;
   grub.enable = false;
   systemd-boot.enable = false;
   refind = {
     enable = true;
-    maxGenerations = 1;
+    maxGenerations = 5;
+    # 内联 rEFInd-minimal 的 theme.conf，去掉 hideui 里的 label 以显示选中项文字
     extraConfig = ''
       hideui singleuser,hints,arrows,badges
       icons_dir themes/rEFInd-minimal/icons
@@ -64,8 +87,6 @@ boot.loader = {
       showtools shutdown
       scanfor manual
 
-      # Keep this as the only manual boot entry before generated NixOS entries.
-      # The NixOS rEFInd module appends default_selection 2, so the second item is NixOS.
       menuentry "Windows" {
         icon /EFI/refind/themes/rEFInd-minimal/icons/os_win.png
         volume 8de23719-2dee-4179-a6c4-033a2f39df32
@@ -81,27 +102,68 @@ boot.loader = {
 };
 ```
 
-`scanfor manual`
-只启用手动菜单项和 NixOS 模块生成的 generation 菜单项，避免 rEFInd 自动扫描出额外 EFI
-loader。`maxGenerations = 1` 让 NixOS
-generation 在主菜单中只保留最新一项。代价是菜单里没有旧 generation 可回滚；内核升级等高风险变更前，可临时调高该值，确认稳定后再改回 1。
+- `timeout` 必须写在 `boot.loader.timeout`，模块会把它写进 `refind.conf`；写进 `extraConfig`
+  会被模块覆盖。
+- `extraConfig` 里 Windows 必须是唯一排在生成项前面的手工 stanza，NixOS 图标才能保持在第二位。
+- 主题配置没有 `include` 上游 `theme.conf`，而是内联到 `extraConfig`。上游 `theme.conf` 的 `hideui`
+  包含 `label`，会隐藏选中项下方的文字标签；当前内联版本去掉了 `label`，其余选项与上游一致。
+- 模块只安装 `refind_x64.efi`，不带 `icons/`。`refindStockIconFiles` 把 `pkgs.refind` 的
+  `share/refind/icons/` 复制到
+  `/boot/EFI/refind/icons/`，主题缺失的图标自动回退到这里；`os_linux.png` 被替换为
+  `os_nixos.png`，NixOS 图标因此显示 NixOS。
 
-NixOS rEFInd 模块会把 `extraConfig` 放在生成配置前面，并在后面追加自己的 `default_selection 2`。当前
-`extraConfig` 里只有 1 个手动 Windows 项，NixOS 生成项排在第 2 位，因此最终默认进入 NixOS。
+### 安装器包装：`hosts/olympians-apollo/refind.nix`
 
-主题配置没有 `include` 上游 `theme.conf`，而是内联到 `extraConfig`。上游 `theme.conf` 的 `hideui`
-包含 `label`，会隐藏选中项下方的文字标签；当前内联版本去掉了
-`label`，其余选项与上游一致。上游主题更新 `theme.conf` 时需要手动对照同步。
+nixpkgs 的 rEFInd 模块把每代 generation 都生成成一级图标，并按菜单位置选默认项，与"主菜单 3 个图标"冲突。
+`refind.nix` 用 `lib.mkForce` 接管
+`system.build.installBootLoader`，在模块自己的安装器之后做三件事：
 
-NixOS rEFInd 模块只把 `refind_x64.efi` 安装到 ESP，不会安装 rEFInd 自带的 `icons/`。主题只提供
-`func_exit`、`func_reset`、`func_shutdown` 三个功能图标，缺失的图标会显示异常。当前配置通过
-`refindStockIconFiles` 把 `pkgs.refind` 的 `share/refind/icons/` 复制到
-`/boot/efi/refind/icons/`；rEFInd在 `icons_dir` 找不到图标时会回退到这个默认目录。
+1. `refind-postprocess.py` 处理刚生成的 `refind.conf`：最新的 generation 改名为
+   `NixOS generation N`，其余 generation 改写成它内部的
+   `submenuentry "Generation N-1"`；`default_selection` 从位置序号改成按标题匹配
+   `NixOS generation`。解析不到 generation 或 `default_selection`
+   时脚本报错退出，ESP 上留着模块刚写的可用配置。
+2. 追加 `Arch (Fanxiang)` stanza：`volume` 是梵想 ESP 的 PARTUUID，`loader /EFI/arch/grubx64.efi`。
+3. 把 rEFInd 二进制复制到 `\EFI\BOOT\BOOTX64.EFI` 作为兜底，再 `sync -f /boot`。安装器由
+   `switch-to-configuration` 以空 `PATH` 运行，`mkdir`、`cp`、`sync`
+   必须写成 store 里的绝对路径；写成裸命令时模块已经写完配置才报 `command not found`，`switch`
+   以失败中断。
 
-主题通过 `boot.loader.refind.additionalFiles` 复制到
-`/boot/efi/refind/themes/rEFInd-minimal/`。不要在 ESP 上手工下载主题文件。NixOS 模块生成的 generation 项按 Linux
-EFI stub loader 处理，rEFInd 默认会查找 `os_linux.png`；当前配置把主题目录中的 `os_linux.png` 覆盖为
-`os_nixos.png`，因此 NixOS 菜单项显示 NixOS 图标。
+`refind.nix` 里的 `refindInstallConfig` 需与 nixpkgs
+`nixos/modules/system/boot/loader/refind/refind.nix` 的同名字段保持一致；上游增删字段时要同步，否则
+`switch` 时安装器报 `KeyError`，不会写坏 ESP。
+
+不进 NixOS 的干跑办法：把安装器里的 JSON 复制一份，改 `efiMountPoint`
+指向临时目录、`canTouchEfiVariables` 设为 `false`、`nixPath` 指向一个把
+`-p /nix/var/nix/profiles/system` 改写到用户可写副本的 `nix-env` 包装，再直接运行安装器与
+`refind-postprocess`，检查生成的 `refind.conf`。
+
+把生成的 `efi/` 目录做成 FAT 镜像（`mtools` 的 `mcopy` 即可），用 `qemu-system-x86_64` 加 nixpkgs 的
+`OVMF` 启动并截图，能在不重启的情况下检查菜单：OVMF 没有任何 NVRAM 项，走的正是
+`\EFI\BOOT\BOOTX64.EFI`
+兜底路径。2026-12-03 实测该路径下主题、三个图标和 F2 子菜单（`Generation 96`–`93`）都正常，说明 rEFInd 按配置文件所在目录解析相对路径。
+
+## 固件启动项
+
+| NVRAM 项                                                      | 指向                                          | 来源                                               |
+| ------------------------------------------------------------- | --------------------------------------------- | -------------------------------------------------- |
+| `rEFInd`                                                      | Intel ESP `\EFI\refind\BOOTX64.EFI`           | NixOS rEFInd 模块，每次 `switch` 重建并排到第一位  |
+| `Windows Boot Manager`                                        | ZHITAI ESP `\EFI\Microsoft\Boot\bootmgfw.efi` | Windows                                            |
+| `arch`                                                        | 梵想 ESP `\EFI\arch\grubx64.efi`              | Arch 的 `grub-install`                             |
+| `UEFI: INTEL …, Partition 1`、`UEFI: Fanxiang …, Partition 1` | 各 ESP 的 `\EFI\BOOT\BOOTX64.EFI`             | MSI 固件自动生成，分别是 rEFInd 与 Arch 的兜底路径 |
+
+模块创建 `rEFInd` 项依赖
+`efibootmgr -c`；这块主板的 NVRAM 项曾经丢失过，原因没有复现，所以保留了兜底路径。整理 NVRAM 用模块自带的
+`efibootmgr`（`/run/current-system/sw/bin` 里没有），编号以 `efibootmgr -v` 的实际输出为准：
+
+```bash
+efibootmgr -v
+sudo efibootmgr -b 0002 -B   # 删除指定的 Boot#### 项
+sudo efibootmgr -o 0001,0004,0000,0007,0003   # rEFInd、Intel 兜底、Windows、arch、梵想兜底
+```
+
+2026-12-03 已删掉悬空的
+`Linux Boot Manager`（旧 systemd-boot，所在分区已重装）和两个与固件自动项重复的 `UEFI OS`。
 
 ## 双系统时间校准
 
@@ -114,7 +176,7 @@ EFI stub loader 处理，rEFInd 默认会查找 `os_linux.png`；当前配置把
 sudo hwclock --systohc --localtime --noadjfile
 ```
 
-该命令把当前已由 NTP 同步的系统本地时间写入硬件时钟。NixOS 的 `/etc/adjtime` 来自只读的Nix
+该命令把当前已由 NTP 同步的系统本地时间写入硬件时钟。NixOS 的 `/etc/adjtime` 来自只读的 Nix
 store；`--noadjfile` 跳过该文件，而 `--localtime` 已在命令行明确指定 RTC 使用本地时间。随后执行：
 
 ```bash
@@ -126,65 +188,42 @@ sudo hwclock --show --localtime --noadjfile
 `yes`。重启到 Windows 后再使用“设置 > 时间和语言 > 日期和时间 > 立即同步”校验 Windows 时间。
 
 这是兼容 Windows 默认 RTC 行为的方案。systemd 会警告本地 RTC 模式不能完整处理时区和夏令时变化；当前时区固定为
-`Asia/Shanghai`，没有夏令时。如果以后让 Windows 通过 `RealTimeIsUniversal` 使用UTC，应同时删除
+`Asia/Shanghai`，没有夏令时。如果以后让 Windows 通过 `RealTimeIsUniversal` 使用 UTC，应同时删除
 `time.hardwareClockInLocalTime = true`，避免两边再次采用不同约定。
 
 ## 验证步骤
 
-实施前先做只读备份与记录：
-
-```bash
-lsblk -o NAME,PATH,MODEL,SIZE,TYPE,FSTYPE,LABEL,UUID,PARTUUID,PARTLABEL,MOUNTPOINTS
-bootctl status --no-pager
-sudo find /boot -maxdepth 5 \( -iname '*.efi' -o -iname '*.conf' -o -iname '*.cfg' \) -print
-```
-
-临时只读检查 Windows ESP：
-
-```bash
-sudo mkdir -p /tmp/zhitai-esp
-sudo mount -o ro /dev/nvme1n1p1 /tmp/zhitai-esp
-find /tmp/zhitai-esp -maxdepth 6 \( -iname '*.efi' -o -iname 'BCD' \) -print
-sudo umount /tmp/zhitai-esp
-```
-
 配置验证：
 
 ```bash
-nix eval .#nixosConfigurations.apollo.config.boot.loader.refind.enable
-nix eval .#nixosConfigurations.apollo.config.boot.loader.systemd-boot.enable
+nix eval .#nixosConfigurations.apollo.config.boot.loader.timeout
 nix eval .#nixosConfigurations.apollo.config.boot.loader.refind.maxGenerations
-nix eval --raw .#nixosConfigurations.apollo.config.boot.kernelPackages.kernel.version
-nix flake check --no-build
+nix build .#nixosConfigurations.apollo.config.system.build.toplevel
 ```
 
-切换后检查：
+切换后检查 ESP：
 
 ```bash
 sudo nixos-rebuild switch --flake .#apollo
-bootctl status --no-pager
-sudo find /boot/efi/refind -maxdepth 4 -type f -print
+efibootmgr -v | head
+grep -c submenuentry /boot/efi/refind/refind.conf   # 旧 generation 数量
+find /boot/efi -maxdepth 2 -iname '*.efi' -printf '%p %s\n'
 ```
 
 重启后验收：
 
-- rEFInd 菜单显示 NixOS。
-- rEFInd 菜单显示 Windows。
-- rEFInd 主菜单只有 NixOS 与 Windows 两个启动项。
-- rEFInd 默认选择 NixOS。
-- NixOS 使用 NixOS 图标。
-- NixOS 可正常启动。
-- Windows 可正常启动。
-- `rEFInd-minimal` 主题生效。
-- 选中项下方显示文字标签（`NixOS default profile Generation N` / `Windows`）。
-- 工具行图标显示正常。
+- rEFInd 主菜单只有 Windows、NixOS、Arch 三个图标，主题与文字标签正常，2 秒后自动进 NixOS。
+- NixOS 图标上按 `F2` / `Insert` / `Tab` 能看到旧 generation，选一个能启动。
+- Windows、Arch 都能从 rEFInd 启动；BIOS 启动菜单（F11）里 `rEFInd`、`Windows Boot Manager`、`arch`
+  以及两个 `UEFI: … Partition 1` 兜底项也都能启动。
+- `systemd-analyze` 的 loader 段约 4 秒。
 
 ## 回滚方式
 
-如果 rEFInd 启动异常，先从主板启动菜单选择原有 Intel ESP 的 systemd-boot fallback 或 Windows Boot
-Manager。
-
-NixOS 回滚配置时恢复：
+- 启动失败：在 rEFInd 的 NixOS 子菜单选旧 generation；或在 BIOS 启动菜单选 Windows、Arch 兜底项。
+- 放弃安装器包装：删除 `hosts/olympians-apollo/default.nix` 里的 `./refind.nix` 导入并
+  `switch`。菜单会变成每代 generation 一个图标，`maxGenerations` 调回 1 可恢复单图标。
+- 换回 systemd-boot：
 
 ```nix
 boot.loader.systemd-boot.enable = true;
@@ -193,16 +232,12 @@ boot.loader.efi.canTouchEfiVariables = true;
 boot.loader.efi.efiSysMountPoint = "/boot";
 ```
 
-然后执行：
-
-```bash
-sudo nixos-rebuild switch --flake .#apollo
-```
-
-如果 NVRAM 中仍保留 rEFInd 项，可在确认 systemd-boot 正常后再清理对应 EFI 启动项。
+然后执行 `sudo nixos-rebuild switch --flake .#apollo`。确认正常后再清理 NVRAM 里的 `rEFInd` 项。
 
 ## 参考资料
 
 - NixOS rEFInd options: <https://search.nixos.org/options?channel=unstable&query=refind>
-- rEFInd 官方配置文档: <https://www.rodsbooks.com/refind/configfile.html>
+- rEFInd 官方配置文档（`timeout`、`default_selection`、`submenuentry`、`dont_scan_*`）:
+  <https://www.rodsbooks.com/refind/configfile.html>
+- rEFInd 使用说明（快捷键、减少启动延迟）: <https://www.rodsbooks.com/refind/using.html>
 - rEFInd minimal 主题: <https://github.com/evanpurkhiser/rEFInd-minimal>

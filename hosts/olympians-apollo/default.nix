@@ -41,6 +41,8 @@ in
     ../../secrets/flclash.nix
 
     ../_shared/preservation.nix
+    # rEFInd 安装器包装：旧 generation 折进子菜单、追加 Arch 入口、兜底路径
+    ./refind.nix
   ];
 
   modules.desktop.flclash.tun.enable = true;
@@ -51,11 +53,14 @@ in
   time.hardwareClockInLocalTime = true;
 
   boot.loader = {
+    # 菜单只停 2 秒，默认进 NixOS
+    timeout = 2;
     grub.enable = false;
     systemd-boot.enable = false;
     refind = {
       enable = true;
-      maxGenerations = 1;
+      # 主菜单只留 1 个 NixOS 图标，这 5 代里更旧的由 ./refind.nix 折进子菜单
+      maxGenerations = 5;
       # 内联 rEFInd-minimal 的 theme.conf，去掉 hideui 里的 label 以显示选中项文字
       extraConfig = ''
         hideui singleuser,hints,arrows,badges
@@ -67,8 +72,8 @@ in
         showtools shutdown
         scanfor manual
 
-        # Keep this as the only manual boot entry before generated NixOS entries.
-        # The NixOS rEFInd module appends default_selection 2, so the second item is NixOS.
+        # Keep Windows as the only manual entry before the generated NixOS entries,
+        # so the NixOS icon stays second and Arch (appended by ./refind.nix) comes last.
         menuentry "Windows" {
           icon /EFI/refind/themes/rEFInd-minimal/icons/os_win.png
           volume 8de23719-2dee-4179-a6c4-033a2f39df32
