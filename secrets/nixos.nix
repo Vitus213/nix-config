@@ -80,6 +80,17 @@ in
         file = "${mysecrets}/wakatime-api-key.age";
       }
       // user_readable;
+
+      # BoxLite hosted API key 与生产 Backoffice 只读 key（单行），经 ~/.secrets 软链读取
+      "boxlite-api-key" = {
+        file = "${mysecrets}/boxlite-api-key.age";
+      }
+      // user_readable;
+
+      "boxlite-backoffice-api-key" = {
+        file = "${mysecrets}/boxlite-backoffice-api-key.age";
+      }
+      // user_readable;
     };
 
     system.activationScripts = mkIf cfg.preservation.enable {

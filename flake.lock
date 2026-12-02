@@ -248,11 +248,11 @@
     "mysecrets": {
       "flake": false,
       "locked": {
-        "lastModified": 1795536862,
-        "narHash": "sha256-eU9Veoet4ulSOpr4qZNp9LmfarPBege4GPmbfhAiufk=",
+        "lastModified": 1796236989,
+        "narHash": "sha256-Bq4dFkxtgRnWynLqLjzWE1XLN7TCoPq4i3jQlnzTFnM=",
         "ref": "refs/heads/main",
-        "rev": "17b28f38e81fc9edfbcf0e50ac1f61818a8d392f",
-        "revCount": 56,
+        "rev": "a50fa38546425c9c3944a532b1e4737d839f9a4f",
+        "revCount": 59,
         "type": "git",
         "url": "https://github.com/Vitus213/my-secrets.git"
       },

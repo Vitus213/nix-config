@@ -14,6 +14,8 @@ secrets 仓库里，并作为 flake input 传入本仓库。
 - NixOS 配置入口是 `secrets/nixos.nix`
 - Darwin 配置入口是 `secrets/darwin.nix`
 - 独立 home-manager 配置入口是 `secrets/home.nix`
+- 当前主机声明的每个 secret 在 `~/.secrets/<name>` 有一条指向运行时文件的软链（见下方「`~/.secrets`
+  软链」）
 - 本机 private secrets 仓库路径是 `/home/vitus/my-secrets`
 
 不要在 Nix 配置里写 `~/.ssh/id_ed25519`。`~` 是 shell 展开规则，Nix 模块里不会自动展开。
@@ -23,6 +25,39 @@ secrets 仓库里，并作为 flake input 传入本仓库。
 `secrets/flclash.nix` 为 Artemis、Athena 和 Apollo 声明
 `/run/agenix/flclash-subscriptions`。密文包含 J1900 的 `新增订阅` 和 `SELOM`
 两条地址。三台的现役 agenix identity 可解密，运行时文件归 `vitus`，权限为 `0400`。
+
+## `~/.secrets` 软链
+
+`home/base/core/secrets-links.nix` 把当前主机声明的每个 secret 映射成
+`~/.secrets/<name>`，它是指向 agenix 运行时文件的软链；明文仍只在运行时文件系统里，`~/.secrets`
+下不落盘明文。
+
+| 主机                        | `~/.secrets/<name>` 指向       |
+| --------------------------- | ------------------------------ |
+| Apollo、Athena（NixOS）     | `/run/agenix/<name>`           |
+| Artemis（Darwin）           | `/run/agenix/<name>`           |
+| hermes（独立 Home Manager） | `/run/user/1000/agenix/<name>` |
+
+- 软链在 Home Manager 激活时创建；agenix 解密完成前目标不存在，读取方要容忍文件缺失。
+- `~/.secrets/<name>` 已有手工放置的文件时，首次激活先挪成
+  `<name>.home-manager.backup`，确认后自行删除。
+- 未声明 secret 的主机（generic、hestia）不生成软链。
+
+## BoxLite API key
+
+`secrets/nixos.nix`、`secrets/darwin.nix` 与 `secrets/home.nix` 声明两条单行密文，运行时文件归
+`vitus`，权限 `0400`，经 `~/.secrets/` 读取：
+
+- `boxlite-api-key`：hosted API key（`api.boxlite.ai`，含 `box:exec`），对应 BoxLite CLI 的
+  `BOXLITE_API_KEY`。
+- `boxlite-backoffice-api-key`：生产 Backoffice 只读 key（`observability.logs.query`），目前只有软链，读取方未接入。
+
+`BOXLITE_API_KEY` 会覆盖 CLI 已存凭据，OIDC/OAuth 登录与 `AUTH=oidc`
+测试要求它为空，所以不写进 shell 启动文件，只在需要的 shell 里临时导出：
+
+```bash
+export BOXLITE_API_KEY="$(cat ~/.secrets/boxlite-api-key)"
+```
 
 ## NixOS 运行时文件与旧持久化迁移
 

@@ -7,6 +7,7 @@
 2026-12-03：
 
 - [重整 apollo 引导链：rEFInd 三图标、generation 子菜单与 2 秒超时](./changelog/2026-12.md#apollo-refind-boot-chain)
+- [全部 secret 软链到 ~/.secrets 并接入 BoxLite API key](./changelog/2026-12.md#secrets-links-boxlite)
 
 2026-12-01：
 
@@ -23,7 +24,7 @@
 
 | 月份                              | 记录日期       |
 | --------------------------------- | -------------- |
-| [2026-12](./changelog/2026-12.md) | 12-01、12-03   |
+| [2026-12](./changelog/2026-12.md) | 12-01 至 12-03 |
 | [2026-11](./changelog/2026-11.md) | 11-03 至 11-30 |
 | [2026-10](./changelog/2026-10.md) | 10-01 至 10-30 |
 | [2026-09](./changelog/2026-09.md) | 09-08 至 09-30 |

@@ -9,7 +9,8 @@ Ubuntu 24.04 WSL2 使用独立 Home Manager 配置 `homeConfigurations.hermes`�
 `~/nix-config`。私有 my-secrets 仓库的访问凭据需要预先配置。
 
 本机使用 `~/.ssh/hermes`
-作为 agenix 身份，权限为 0600。公钥加入 my-secrets 的共享 recipients 后重新加密共享 secrets，保留已有接收者。私钥只保存在本机，不提交仓库。受限设备凭据不向新身份开放。
+作为 agenix 身份，权限为 0600。公钥加入 my-secrets 的共享 recipients 后重新加密共享 secrets，保留已有接收者。私钥只保存在本机，不提交仓库。my-secrets 的全部密文现已在
+`systems` 中共享，hermes 可解密所有 `.age`；声明的 secret 同样出现在 `~/.secrets/<name>`。
 
 ```sh
 nix build .#homeConfigurations.hermes.activationPackage
