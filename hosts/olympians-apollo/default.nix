@@ -39,6 +39,7 @@ in
     ./hardware-configuration.nix
     ../_shared/nvidia.nix
     ../../secrets/flclash.nix
+    ../../secrets/apollo-sudo.nix
 
     ../_shared/preservation.nix
     # rEFInd 安装器包装：旧 generation 折进子菜单、追加 Arch 入口、兜底路径

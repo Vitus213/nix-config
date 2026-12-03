@@ -43,6 +43,21 @@ secrets 仓库里，并作为 flake input 传入本仓库。
   `<name>.home-manager.backup`，确认后自行删除。
 - 未声明 secret 的主机（generic、hestia）不生成软链。
 
+## Apollo sudo 密码
+
+`secrets/apollo-sudo.nix` 只在 apollo 声明 `apollo-sudo-password`（密文
+`apollo-sudo-password.age`，单行），运行时文件归 `vitus`、权限 `0400`，经
+`~/.secrets/apollo-sudo-password`
+读取。用途是让代理在 apollo 自行切换系统：`scripts/activate-apollo.sh` 以 vitus 构建 toplevel，再用
+`sudo -S` 从该文件读密码执行 `nix-env --set` 与 `switch-to-configuration switch`；人工部署仍用
+`just local`。密文尚未部署时的首次切换用 `APOLLO_SUDO_PASSWORD_FILE` 指向临时密码文件。
+
+风险（用户 2026-12-03 知情决定）：这把密码同时是 apollo 的登录与锁屏密码；任何以 `vitus`
+运行的进程都能读到它，等同该主机上的免密 sudo；密文按现行策略授权给 `secrets.nix`
+的全部 8 个 recipients。轮换时先改系统密码，再重新加密并推送 my-secrets。回滚：删除
+`secrets/apollo-sudo.nix` 的导入与 `scripts/activate-apollo.sh`，重新
+`just local`，并在 my-secrets 删除密文。
+
 ## BoxLite API key
 
 `secrets/nixos.nix`、`secrets/darwin.nix` 与 `secrets/home.nix` 声明两条单行密文，运行时文件归

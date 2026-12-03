@@ -67,12 +67,13 @@ peer closed connection without sending TLS close_notify
 
 ```bash
 nix eval --raw .#nixosConfigurations.apollo.pkgs.zed-editor.version # 1.28.1
-readlink ~/.config/zed/settings.json # 部署后指向 ~/nix-config/home/linux/gui/base/zed-settings.json
+readlink ~/.config/zed/settings.json # 指向 store 链接，readlink -f 得到仓库内 zed-settings.json
 # 用 zeditor 打开一个项目内的 JS/TS 文件后：
 grep -n 'vscode-eslint-language-server\|ESLint server running' ~/.local/share/zed/logs/Zed.log
 ```
 
-2026-12-03 apollo 实测（settings 先以普通文件写入，未 rebuild）：`Zed.log` 记录
+2026-12-03 apollo 实测：先用普通文件写入 settings 验证，随后随 generation 102 切换为 Home
+Manager 链接。`Zed.log` 记录
 `starting language server process. binary path: "/etc/profiles/per-user/vitus/bin/vscode-eslint-language-server", args: ["--stdio"]`，服务器输出
 `ESLint server running in node v24.22.2`，并对 boxlite 的 `config.ts` 上报 `eslint/status` 为
 `state: 1`（校验成功）。同一日志里 `package-version-server` 因 GitHub

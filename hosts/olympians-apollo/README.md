@@ -20,3 +20,10 @@
 - SSH host keys 以单个文件形式持久化到 `/persistent/etc/ssh`，没有整体挂载 `/etc/ssh`
 - agenix 直接读取 `/persistent/home/vitus/.ssh/id_ed25519`，避免 initrd activation 早于用户 `.ssh`
   挂载；详见 [Secrets 启动解密](../../secrets/README.md#启动解密与用户目录挂载)
+
+## sudo 密码
+
+代理在 apollo 自行切换系统时，`scripts/activate-apollo.sh` 从 agenix secret
+`apollo-sudo-password`（`~/.secrets/apollo-sudo-password`）读取 `vitus` 的密码完成
+`sudo`；人工部署仍用 `just local`。风险与轮换见
+[Secrets 管理](../../secrets/README.md#apollo-sudo-密码)。

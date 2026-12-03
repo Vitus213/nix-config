@@ -47,7 +47,10 @@
 - 涉及单个文件或文档的小改动，可只做静态检查并说明未跑完整验证。
 - `just local`、`just local-host ...`
   会构建并切换当前系统。用户已声明：代理可以自行 rebuild 并切换，不需要逐次确认；切换后必须验证结果，并在回复里写明切换到了哪个 generation。仅限当前主机；切换其他主机仍需用户明确要求。apollo 的
-  `sudo` 需要密码，由用户在会话中提供，不要把密码写进仓库或记忆。
+  `sudo` 密码是 agenix secret `apollo-sudo-password`（部署后位于
+  `~/.secrets/apollo-sudo-password`），代理在 apollo 切换时运行
+  `scripts/activate-apollo.sh`，由脚本读取该文件完成
+  `sudo`；密码明文不得出现在对话、nix-config、文档或记忆里。
 
 ## 5. Darwin / AeroSpace 相关
 

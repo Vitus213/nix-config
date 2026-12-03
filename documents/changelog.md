@@ -6,6 +6,7 @@
 
 2026-12-03：
 
+- [apollo 的 sudo 密码接入 agenix，代理改用 activate-apollo.sh 自行切换](./changelog/2026-12.md#apollo-sudo-password-secret)
 - [Niri 与 AeroSpace 的 3 号与 5 号工作区对调：代码编辑器到 3 号，文档到 5 号](./changelog/2026-12.md#niri-swap-code-docs)
 - [Zed 的 ESLint 语言服务器改用 nixpkgs 预编译包并托管 settings.json](./changelog/2026-12.md#zed-eslint-language-server)
 - [重整 apollo 引导链：rEFInd 三图标、generation 子菜单与 2 秒超时](./changelog/2026-12.md#apollo-refind-boot-chain)
