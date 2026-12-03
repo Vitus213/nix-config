@@ -1,0 +1,30 @@
+// Zed settings
+//
+// For information on how to configure Zed, see the Zed
+// documentation: https://zed.dev/docs/configuring-zed
+//
+// To see all of Zed's default settings without changing your
+// custom settings, run `zed: open default settings` from the
+// command palette (cmd-shift-p / ctrl-shift-p)
+{
+  "cli_default_open_behavior": "existing_window",
+  "base_keymap": "VSCode",
+  "ui_font_size": 16,
+  "buffer_font_size": 15,
+  "theme": {
+    "mode": "system",
+    "light": "One Light",
+    "dark": "One Dark"
+  },
+  "lsp": {
+    "eslint": {
+      "binary": {
+        // Zed 自带的下载器要从 GitHub 拉 vscode-eslint 源码再 npm 编译，网络不稳时失败；
+        // 改用 nixpkgs 预编译的服务器（editors.nix 加入 vscode-langservers-extracted）。
+        // 这是 Home Manager 用户 profile 的稳定路径；包装器是 `node eslintServer.js`，需显式 --stdio。
+        "path": "/etc/profiles/per-user/vitus/bin/vscode-eslint-language-server",
+        "arguments": ["--stdio"]
+      }
+    }
+  }
+}
