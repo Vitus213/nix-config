@@ -27,30 +27,30 @@ window-rule {
     open-maximized true
 }
 
-// Docs / notes applications - open in workspace 3
+// Docs / notes applications - open in workspace 5
 window-rule {
     match app-id="obsidian"
-    open-on-workspace "3docs"
+    open-on-workspace "5docs"
     open-maximized true
 }
 window-rule {
     match app-id="md.obsidian.Obsidian"
-    open-on-workspace "3docs"
+    open-on-workspace "5docs"
     open-maximized true
 }
 window-rule {
     match title="^Obsidian"
-    open-on-workspace "3docs"
+    open-on-workspace "5docs"
 }
 // Notion / Linear: Chrome web apps launched with --class (home/linux/gui/base/work-apps.nix)
 window-rule {
     match app-id="^notion$"
-    open-on-workspace "3docs"
+    open-on-workspace "5docs"
     open-maximized true
 }
 window-rule {
     match app-id="^linear$"
-    open-on-workspace "3docs"
+    open-on-workspace "5docs"
     open-maximized true
 }
 
@@ -71,30 +71,30 @@ window-rule {
     open-maximized true
 }
 
-// Code editors - open in workspace 5
+// Code editors - open in workspace 3
 window-rule {
     match app-id="code"
-    open-on-workspace "5code"
+    open-on-workspace "3code"
     open-maximized true
 }
 window-rule {
     match app-id="Code"
-    open-on-workspace "5code"
+    open-on-workspace "3code"
     open-maximized true
 }
 window-rule {
     match app-id="code-url-handler"
-    open-on-workspace "5code"
+    open-on-workspace "3code"
     open-maximized true
 }
 window-rule {
     match app-id="dev.zed.Zed"
-    open-on-workspace "5code"
+    open-on-workspace "3code"
     open-maximized true
 }
 window-rule {
     match title="^Zed"
-    open-on-workspace "5code"
+    open-on-workspace "3code"
     open-maximized true
 }
 window-rule {

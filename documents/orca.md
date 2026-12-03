@@ -6,7 +6,7 @@
 
 - `home/linux/gui/base/misc.nix` 不再包含 `stably-orca`。
 - `home/linux/gui/base/xdg/autostart.nix` 不再安装 `orca.desktop` 自启动项。
-- `home/linux/gui/niri/conf/windowrules.kdl` 不再包含 Orca 的 `5code` 工作区规则。
+- `home/linux/gui/niri/conf/windowrules.kdl` 不再包含 Orca 的工作区规则。
 - 专用的 `overlays/stably-orca/` 已删除，不再提供 `pkgs.stably-orca`。
 
 此次移除不涉及 nixpkgs 的 GNOME 屏幕阅读器

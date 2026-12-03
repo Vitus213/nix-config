@@ -8,17 +8,19 @@
 | ----------- | ------------ | --------------------------------------------- |
 | `1terminal` | 终端 / Agent | `kitty`、`Delta`、`Tern`                      |
 | `2browser`  | 浏览器       | `Zen`、`Chrome`                               |
-| `3docs`     | 文档笔记     | `Obsidian`、Notion、Linear                    |
+| `3code`     | 代码编辑器   | `VSCode`、`Cursor`、`Zed`                     |
 | `4codex`    | Codex GUI    | `ChatGPT`、`Codex`、`Claude` 等 AI 图形客户端 |
-| `5code`     | 代码编辑器   | `VSCode`、`Cursor`、`Zed`                     |
+| `5docs`     | 文档笔记     | `Obsidian`、Notion、Linear                    |
 | `6chat`     | 聊天沟通     | `Slack`、`Telegram`、飞书、微信               |
 | `7misc`     | 空白暂存     | 无固定分配，临时窗口随手放                    |
 | `8music`    | 音乐         | 手动放置音乐窗口，保留工作区与快捷键          |
 | `9file`     | 文件/阅读    | `Foliate`、`Dux Files`、`Sioyek`              |
 | `0other`    | 其他工具     | `FlClash`、`Zoom`、腾讯会议                   |
 
-Niri 工作区名称使用小写，语义和 macOS AeroSpace 的 `1Terminal`、`2Browser`、`3Docs`、`4Codex`、
-`5Code`、`6Chat`、`8Music`、`0Other` 对齐；`7misc` 是 Linux 端补充的空白暂存区，macOS
+Niri 工作区名称使用小写，语义和 macOS AeroSpace 的
+`1Terminal`、`2Browser`、`4Codex`、`6Chat`、`8Music`、 `0Other`
+对齐。2026-12-03 起 Linux 端把 3 号和 5 号对调：3 号是代码编辑器 `3code`，5 号是文档笔记
+`5docs`；macOS AeroSpace 仍是 `3Docs`、`5Code`。`7misc` 是 Linux 端补充的空白暂存区，macOS
 AeroSpace 暂无对应项。
 
 Niri 是动态工作区模型，工作区的显示顺序不是静态编号。`niri msg workspaces`
@@ -143,9 +145,9 @@ generation，随后重新登录，让图形会话使用该代的文件管理器�
 ```text
 Mod + 1    1terminal
 Mod + 2    2browser
-Mod + 3    3docs
+Mod + 3    3code
 Mod + 4    4codex
-Mod + 5    5code
+Mod + 5    5docs
 Mod + 6    6chat
 Mod + 7    7misc
 Mod + 8    8music
@@ -162,7 +164,7 @@ Mod + 0    0other
 使用 `Mod + Shift + 0` 重新整理当前 Niri 运行时工作区顺序:
 
 ```text
-1terminal, 2browser, 3docs, 4codex, 5code, 6chat, 7misc, 8music, 9file, 0other
+1terminal, 2browser, 3code, 4codex, 5docs, 6chat, 7misc, 8music, 9file, 0other
 ```
 
 脚本从大 index 往小依次调用 `move-workspace-to-index --reference`（先 `0other:10`，再
@@ -229,7 +231,7 @@ niri msg windows
 niri msg workspaces
 ```
 
-期望聊天应用进入 `6chat`，代码编辑器进入 `5code`，Clash、Zoom 和腾讯会议等工具进入
+期望聊天应用进入 `6chat`，代码编辑器进入 `3code`，Clash、Zoom 和腾讯会议等工具进入
 `0other`。QQ、QQ 音乐、网易云音乐 GUI 的旧规则已移除；终端播放器 `go-musicfox`
 保留，但不再为已卸载的音乐 GUI 声明落点。Notion 是 Chrome 网页 App，不安装同名的 Notion 窗口管理器包。
 

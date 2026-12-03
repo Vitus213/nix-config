@@ -101,9 +101,9 @@ binds {
     // Named workspaces keep shortcuts stable across dynamic workspace reordering.
     Mod+1 { focus-workspace "1terminal"; }
     Mod+2 { focus-workspace "2browser"; }
-    Mod+3 { focus-workspace "3docs"; }
+    Mod+3 { focus-workspace "3code"; }
     Mod+4 { focus-workspace "4codex"; }
-    Mod+5 { focus-workspace "5code"; }
+    Mod+5 { focus-workspace "5docs"; }
     Mod+6 { focus-workspace "6chat"; }
     Mod+7 { focus-workspace "7misc"; }
     Mod+8 { focus-workspace "8music"; }
@@ -111,9 +111,9 @@ binds {
     Mod+0 { focus-workspace "0other"; }
     Mod+Ctrl+1 { move-column-to-workspace "1terminal"; }
     Mod+Ctrl+2 { move-column-to-workspace "2browser"; }
-    Mod+Ctrl+3 { move-column-to-workspace "3docs"; }
+    Mod+Ctrl+3 { move-column-to-workspace "3code"; }
     Mod+Ctrl+4 { move-column-to-workspace "4codex"; }
-    Mod+Ctrl+5 { move-column-to-workspace "5code"; }
+    Mod+Ctrl+5 { move-column-to-workspace "5docs"; }
     Mod+Ctrl+6 { move-column-to-workspace "6chat"; }
     Mod+Ctrl+7 { move-column-to-workspace "7misc"; }
     Mod+Ctrl+8 { move-column-to-workspace "8music"; }

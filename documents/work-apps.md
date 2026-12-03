@@ -72,8 +72,8 @@ google-chrome-stable --user-data-dir=~/.local/share/webapps/notion --class=notio
 | 应用   | app-id                            | 工作区     |
 | ------ | --------------------------------- | ---------- |
 | Chrome | `google-chrome` / `Google-chrome` | `2browser` |
-| Notion | `notion`                          | `3docs`    |
-| Linear | `linear`                          | `3docs`    |
+| Notion | `notion`                          | `5docs`    |
+| Linear | `linear`                          | `5docs`    |
 | Slack  | `slack` / `Slack`                 | `6chat`    |
 
 ## 持久化
