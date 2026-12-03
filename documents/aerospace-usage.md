@@ -124,9 +124,9 @@ Option + Shift + =    放大当前窗口
 ```text
 Option + 1    切到 1Terminal
 Option + 2    切到 2Browser
-Option + 3    切到 3Docs
+Option + 3    切到 3Code
 Option + 4    切到 4Codex
-Option + 5    切到 5Code
+Option + 5    切到 5Docs
 Option + 6    切到 6Chat
 Option + 7    切到 7Mail
 Option + 8    切到 8Music
@@ -143,9 +143,9 @@ Option + b    切到 B
 ```text
 Option + Shift + 1    把当前窗口送到 1Terminal
 Option + Shift + 2    把当前窗口送到 2Browser
-Option + Shift + 3    把当前窗口送到 3Docs
+Option + Shift + 3    把当前窗口送到 3Code
 Option + Shift + 4    把当前窗口送到 4Codex
-Option + Shift + 5    把当前窗口送到 5Code
+Option + Shift + 5    把当前窗口送到 5Docs
 Option + Shift + 6    把当前窗口送到 6Chat
 Option + Shift + 7    把当前窗口送到 7Mail
 Option + Shift + 8    把当前窗口送到 8Music
@@ -286,9 +286,9 @@ Shift + 方向键下    静音
 | ----------- | -------------- | -------------------------------------------------------- | ----------- |
 | `1Terminal` | 终端区         | `Ghostty`                                                | `main`      |
 | `2Browser`  | 浏览器         | `Zen`、`Chrome`                                          | `main`      |
-| `3Docs`     | 文档笔记       | `Notion`、`Typora`、`Obsidian`                           | `main`      |
+| `3Code`     | 代码编辑器     | `VSCode`、`Zed`                                          | `main`      |
 | `4Codex`    | Codex GUI      | `ChatGPT`、`Claude` 等 AI 图形客户端                     | `main`      |
-| `5Code`     | 代码编辑器     | `VSCode`、`Zed`                                          | `main`      |
+| `5Docs`     | 文档笔记       | `Notion`、`Typora`、`Obsidian`                           | `main`      |
 | `6Chat`     | 聊天沟通       | `Telegram`、`微信`、`Lark`、`QQ`、`企业微信`、`Slack`    | `secondary` |
 | `7Mail`     | 邮件日历       | `Mail`、`Calendar`                                       | `secondary` |
 | `8Music`    | 音乐           | QQ 音乐、网易云音乐                                      | `secondary` |
@@ -301,7 +301,7 @@ Shift + 方向键下    静音
 
 - `9File` 里的很多应用被显式配置成浮动窗口
 - `ChatGPT`、`Claude` 等 AI 图形客户端会去 `4Codex`
-- `VSCode` 和 `Zed` 现在会去 `5Code`，并以平铺方式打开
+- `VSCode` 和 `Zed` 现在会去 `3Code`，并以平铺方式打开
 - `0Other` 里的 `Wireshark` 和 `LM Studio` 会被显式配置成浮动
 - `CC Switch`、`FlClash` 和 `Zoom` 会去 `0Other`，但没有强制浮动
 - `SecurityAgent` 和 `System Settings` 被设置成浮动，但不强制移动工作区

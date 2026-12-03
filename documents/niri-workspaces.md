@@ -19,8 +19,8 @@
 
 Niri 工作区名称使用小写，语义和 macOS AeroSpace 的
 `1Terminal`、`2Browser`、`4Codex`、`6Chat`、`8Music`、 `0Other`
-对齐。2026-12-03 起 Linux 端把 3 号和 5 号对调：3 号是代码编辑器 `3code`，5 号是文档笔记
-`5docs`；macOS AeroSpace 仍是 `3Docs`、`5Code`。`7misc` 是 Linux 端补充的空白暂存区，macOS
+对齐。2026-12-03 起两端把 3 号和 5 号对调：3 号是代码编辑器（Niri `3code`、AeroSpace
+`3Code`），5 号是文档笔记（`5docs`、`5Docs`）。`7misc` 是 Linux 端补充的空白暂存区，macOS
 AeroSpace 暂无对应项。
 
 Niri 是动态工作区模型，工作区的显示顺序不是静态编号。`niri msg workspaces`
