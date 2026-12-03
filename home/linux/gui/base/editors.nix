@@ -36,16 +36,31 @@ in
     pkgs.libreoffice # 开源办公套件，Wayland 原生，替代闭源 WPS
   ];
 
-  xdg.configFile."zed/settings.json".source = mkSymlink zedSettingsPath;
+  xdg.configFile."zed/settings.json" = {
+    source = mkSymlink zedSettingsPath;
+    force = true;
+  };
 
-  # 首次接管：本机原有的普通文件改名为 .pre-nixcfg.bak（不覆盖已有备份），
-  # 否则 Home Manager 会因目标已存在而拒绝链接；已是软链时不动。
-  home.activation.migrateZedSettings = lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''
-    zed_settings="${config.xdg.configHome}/zed/settings.json"
-    if [ -f "$zed_settings" ] && [ ! -L "$zed_settings" ]; then
-      run mv -n "$zed_settings" "$zed_settings.pre-nixcfg.bak"
-    fi
-  '';
+  # 首次接管：本机原有的非托管文件改名为 settings.json.home-manager.backup，做法与 npmrc 一致。
+  home.activation.backupExistingZedSettings =
+    lib.hm.dag.entryBetween [ "linkGeneration" ] [ "writeBoundary" ]
+      ''
+        target="${config.xdg.configHome}/zed/settings.json"
+        if [ -L "$target" ]; then
+          case "$(${pkgs.coreutils}/bin/readlink "$target")" in
+            /nix/store/*-home-manager-files/.config/zed/settings.json) target="" ;;
+          esac
+        fi
+        if [ -n "$target" ] && { [ -e "$target" ] || [ -L "$target" ]; }; then
+          backup="$target.home-manager.backup"
+          if [ -e "$backup" ] || [ -L "$backup" ]; then
+            echo "Refusing to replace existing Zed settings backup: $backup" >&2
+            false
+          else
+            run ${pkgs.coreutils}/bin/mv -- "$target" "$backup"
+          fi
+        fi
+      '';
 
   programs.vscode = {
     enable = true;

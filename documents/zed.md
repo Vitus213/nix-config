@@ -18,10 +18,11 @@
   Wiki 的 Zed 页面同样注明），所以沿用 niri、Noctalia、AeroSpace 的做法链接到仓库内的可写文件；Zed 写入后仓库会出现 diff，提交时由 Prettier
   hook 统一格式。
 - 该文件是 JSONC，允许 `//` 注释；为通过 Prettier 检查不保留尾随逗号。
-- 首次接管：`home.activation.migrateZedSettings` 在 Home Manager 的 `checkLinkTargets`
-  之前执行，若本机已有普通文件（非软链）就改名为
-  `settings.json.pre-nixcfg.bak`（已有备份时不覆盖），随后 Home
-  Manager 再建链接。athena、generic 首次部署同样走这一步，需要时自行把备份里的本机设置合并进仓库文件。
+- 首次接管沿用 npmrc 的做法：`xdg.configFile` 设
+  `force = true`，`home.activation.backupExistingZedSettings` 在 `writeBoundary` 与 `linkGeneration`
+  之间执行，本机已有非托管文件或软链时改名为
+  `settings.json.home-manager.backup`（已有备份则拒绝激活），已是 Home
+  Manager 链接时跳过。athena、generic 首次部署同样走这一步，需要时自行把备份里的本机设置合并进仓库文件。
 
 ## ESLint 语言服务器
 
@@ -79,9 +80,9 @@ API 未认证限流返回 403 启动失败，与 ESLint 无关，本文未处理
 
 ## 回滚
 
-删除 `editors.nix` 中的 `xdg.configFile."zed/settings.json"`、`migrateZedSettings` 与
+删除 `editors.nix` 中的 `xdg.configFile."zed/settings.json"`、`backupExistingZedSettings` 与
 `pkgs.vscode-langservers-extracted`，执行 `just local`；Home Manager 会移除链接，再把
-`~/.config/zed/settings.json.pre-nixcfg.bak` 改回 `settings.json`。
+`~/.config/zed/settings.json.home-manager.backup` 改回 `settings.json`。
 
 ## 参考
 
