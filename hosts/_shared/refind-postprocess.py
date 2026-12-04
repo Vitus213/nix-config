@@ -95,7 +95,7 @@ def main() -> None:
     with open(extra_path, encoding="utf-8") as f:
         extra = f.read().strip("\n")
     if extra:
-        marker = "# Extra entries appended by apollo's rEFInd wrapper\n"
+        marker = "# Extra entries appended by hosts/_shared/refind.nix\n"
         out = out.rstrip("\n") + "\n\n" + marker + extra + "\n"
 
     tmp = conf_path + ".tmp"

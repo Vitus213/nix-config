@@ -25,8 +25,9 @@ noctalia），需要时直接接显示器。
 
 ## 当前行为
 
-- 引导：systemd-boot，`canTouchEfiVariables = true`，装在 Windows 原有 ESP 上，菜单自动包含 Windows
-  Boot Manager。ESP 只有 300M（每代内核 + initrd 约 57M），`configurationLimit = 3`
+- 引导：rEFInd（`hosts/_shared/refind.nix`），装在 Windows 原有 ESP 上，`canTouchEfiVariables = true`，主菜单为 Windows、NixOS 两项，默认进 NixOS。ESP 只有 300M（每代内核 +
+  initrd 约 57M），`maxGenerations = 3`，旧 generation 在 NixOS 图标的子菜单里；详见
+  [rEFInd 引导方案](./refind-boot.md)
 - `time.hardwareClockInLocalTime = true`，与 Windows 的 RTC 本地时间一致
 - 内核 `linuxPackages_6_18`（LTS）；NVIDIA 走 `hosts/_shared/nvidia.nix`（开源内核模块）
 - 网络：NetworkManager 管理有线与 WiFi，`nmcli dev wifi connect <SSID> --ask`
@@ -288,9 +289,8 @@ Kuma 返回正常 302；系统及用户 failed unit 均为空。
 
 ## 回滚
 
-- 系统层：systemd-boot 菜单选上一代，或
-  `sudo nixos-rebuild switch --rollback`；安装盘的 GNOME 系统是第一代，在 `configurationLimit`
-  清理前也能选回
+- 系统层：rEFInd 的 NixOS 图标上按 `F2` / `Insert` / `Tab` 选上一代，或
+  `sudo nixos-rebuild switch --rollback`
 - secrets：my-secrets 回退提交 `4a10da3`（新增 athena recipient 并 rekey），再
   `nix flake update mysecrets`
 - 已迁走的 Vaultwarden /

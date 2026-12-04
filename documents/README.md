@@ -8,18 +8,18 @@
 
 ## 部署与主机
 
-| 文档                                                                       | 内容                                                    |
-| -------------------------------------------------------------------------- | ------------------------------------------------------- |
-| [全新 NixOS 部署并启用 preservation](./fresh-nixos-preservation-deploy.md) | 新机器从 ISO 到首次切换的完整流程，**新机必读**         |
-| [通用 NixOS 桌面 Host](./generic-nixos-host.md)                            | `generic`：不带个人 secrets / preservation 的桌面模板   |
-| [athena（开发机 + 家庭服务）](./athena-host.md)                            | 与 Windows 双系统的部署、secrets、服务清单与 j1900 迁移 |
-| [hestia（NixOS-WSL）](./hestia-wsl.md)                                     | WSL 终端主机的部署与使用                                |
-| [主机共享模块与仓库清理](./host-shared-modules.md)                         | 共享入口、死代码退役、应用收敛和维护验证边界            |
-| [LUKS + Btrfs 分区示例](./luks-btrfs-layout.md)                            | 需要整盘加密或 Btrfs 子卷时替换默认 ext4 分区步骤       |
-| [rEFInd 引导方案](./refind-boot.md)                                        | `apollo` 上 NixOS、Windows、Arch 三系统引导与开机耗时   |
-| [梵想盘 Arch 玩具系统](./fanxiang-arch.md)                                 | `apollo` 梵想盘上的 Arch：内容、安装脚本与引导方式      |
-| [NixOS 内核策略](./nixos-kernel.md)                                        | 内核版本选择方式                                        |
-| [hermes（Ubuntu WSL）](./hermes-wsl.md)                                    | Ubuntu 24.04 独立 Home Manager、用户 secrets 与验证     |
+| 文档                                                                       | 内容                                                                   |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| [全新 NixOS 部署并启用 preservation](./fresh-nixos-preservation-deploy.md) | 新机器从 ISO 到首次切换的完整流程，**新机必读**                        |
+| [通用 NixOS 桌面 Host](./generic-nixos-host.md)                            | `generic`：不带个人 secrets / preservation 的桌面模板                  |
+| [athena（开发机 + 家庭服务）](./athena-host.md)                            | 与 Windows 双系统的部署、secrets、服务清单与 j1900 迁移                |
+| [hestia（NixOS-WSL）](./hestia-wsl.md)                                     | WSL 终端主机的部署与使用                                               |
+| [主机共享模块与仓库清理](./host-shared-modules.md)                         | 共享入口、死代码退役、应用收敛和维护验证边界                           |
+| [LUKS + Btrfs 分区示例](./luks-btrfs-layout.md)                            | 需要整盘加密或 Btrfs 子卷时替换默认 ext4 分区步骤                      |
+| [rEFInd 引导方案](./refind-boot.md)                                        | `apollo`、`athena` 的 NixOS、Windows（apollo 另有 Arch）引导与开机耗时 |
+| [梵想盘 Arch 玩具系统](./fanxiang-arch.md)                                 | `apollo` 梵想盘上的 Arch：内容、安装脚本与引导方式                     |
+| [NixOS 内核策略](./nixos-kernel.md)                                        | 内核版本选择方式                                                       |
+| [hermes（Ubuntu WSL）](./hermes-wsl.md)                                    | Ubuntu 24.04 独立 Home Manager、用户 secrets 与验证                    |
 
 ## 系统维护
 

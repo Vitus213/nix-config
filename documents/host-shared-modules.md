@@ -4,15 +4,16 @@
 
 ## 当前主机边界
 
-| 配置                                       | 使用方                      | 当前行为                                                     |
-| ------------------------------------------ | --------------------------- | ------------------------------------------------------------ |
-| `hosts/_shared/desktop.nix`                | Apollo、Athena、Generic     | NixOS desktop/Nixpak、Wayland/Niri 与 HM GUI/Niri 的模块列表 |
-| `hosts/_shared/preservation.nix`           | Apollo                      | 将选定系统、用户目录映射到 `/persistent`                     |
-| `hosts/_shared/nvidia.nix`                 | Apollo、Athena              | NVIDIA 驱动、容器工具与 Sunshine 编码参数                    |
-| `modules/nixos/base/zram.nix`              | NixOS 基础模块              | 默认启用 zram，相关 sysctl 仅在 zram 开启时声明              |
-| `modules/nixos/desktop/virtualisation.nix` | 桌面主机                    | Podman、OCI backend 和一套完整 QEMU                          |
-| `secrets/nixos.nix`                        | 启用 desktop secrets 的主机 | agenix 运行时文件及 `/etc/agenix` 链接入口                   |
-| `vars/networking.nix`                      | `modules/base/users.nix`    | SSH alias、known-host 公钥和 Apollo IPv4                     |
+| 配置                                       | 使用方                      | 当前行为                                                                                                    |
+| ------------------------------------------ | --------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `hosts/_shared/desktop.nix`                | Apollo、Athena、Generic     | NixOS desktop/Nixpak、Wayland/Niri 与 HM GUI/Niri 的模块列表                                                |
+| `hosts/_shared/preservation.nix`           | Apollo                      | 将选定系统、用户目录映射到 `/persistent`                                                                    |
+| `hosts/_shared/nvidia.nix`                 | Apollo、Athena              | NVIDIA 驱动、容器工具与 Sunshine 编码参数                                                                   |
+| `hosts/_shared/refind.nix`                 | Apollo、Athena              | rEFInd-minimal 主题与安装器包装（旧 generation 子菜单、追加 stanza、兜底路径），并关闭 grub 与 systemd-boot |
+| `modules/nixos/base/zram.nix`              | NixOS 基础模块              | 默认启用 zram，相关 sysctl 仅在 zram 开启时声明                                                             |
+| `modules/nixos/desktop/virtualisation.nix` | 桌面主机                    | Podman、OCI backend 和一套完整 QEMU                                                                         |
+| `secrets/nixos.nix`                        | 启用 desktop secrets 的主机 | agenix 运行时文件及 `/etc/agenix` 链接入口                                                                  |
+| `vars/networking.nix`                      | `modules/base/users.nix`    | SSH alias、known-host 公钥和 Apollo IPv4                                                                    |
 
 Generic 默认不导入 NVIDIA、preservation，也不启用个人 secrets。Athena 使用自己的常驻系统与家庭服务配置，不导入 Apollo 的 preservation。
 

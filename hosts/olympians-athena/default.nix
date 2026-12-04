@@ -21,6 +21,8 @@ in
     ../../secrets/flclash.nix
     ./services.nix
     ./hindsight.nix
+    # rEFInd 引导链：主题、旧 generation 子菜单、兜底路径
+    ../_shared/refind.nix
   ];
 
   # 固定到 LTS 系列：非 LTS 内核 EOL 后会被 nixpkgs 直接删除，导致求值失败
@@ -29,14 +31,23 @@ in
   time.hardwareClockInLocalTime = true;
 
   boot.loader = {
-    grub.enable = false;
-    systemd-boot = {
-      enable = true;
-      # 与 Windows 共用的 ESP 只有 300M，限制保留的 generation 数，避免内核/initrd 写满
-      configurationLimit = 3;
+    # 菜单只停 2 秒，默认进 NixOS
+    timeout = 2;
+    refind = {
+      # 与 Windows 共用的 ESP 只有 300M：主菜单只留 1 个 NixOS 图标，最近 3 代之外的
+      # generation 不写入，内核、initrd 才不会写满
+      maxGenerations = 3;
+      # Windows 是排在生成项之前的唯一手工 stanza，NixOS 图标因此保持在第二位；
+      # volume 是本机 ESP（/dev/nvme0n1p1）的 PARTUUID，与 rEFInd 同一个分区
+      extraConfig = ''
+        menuentry "Windows" {
+          icon /EFI/refind/themes/rEFInd-minimal/icons/os_win.png
+          volume 5c42c1e7-9083-4bcb-9c93-1afc574f0744
+          loader /EFI/Microsoft/Boot/bootmgfw.efi
+        }
+      '';
     };
     efi = {
-      # systemd-boot 会自动把同一 ESP 上的 Windows Boot Manager 加进菜单
       canTouchEfiVariables = true;
       efiSysMountPoint = "/boot";
     };

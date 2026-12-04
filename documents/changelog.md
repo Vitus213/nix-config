@@ -4,6 +4,11 @@
 
 ## 最近变更
 
+2026-12-04：
+
+- [athena 改用 rEFInd，引导链公共部分抽到 hosts/_shared/refind.nix](./changelog/2026-12.md#athena-refind-boot-chain)
+- [去掉“sudo 密码明文不得出现在对话、文档或记忆”的代理规约](./changelog/2026-12.md#drop-sudo-password-plaintext-rule)
+
 2026-12-03：
 
 - [apollo 的 sudo 密码接入 agenix，代理改用 activate-apollo.sh 自行切换](./changelog/2026-12.md#apollo-sudo-password-secret)
