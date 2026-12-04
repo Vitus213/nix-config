@@ -197,6 +197,20 @@ sudo efibootmgr -o 0001,0004,0000,0007,0003   # rEFInd、Intel 兜底、Windows�
 2026-12-03 已删掉悬空的
 `Linux Boot Manager`（旧 systemd-boot，所在分区已重装）和两个与固件自动项重复的 `UEFI OS`。
 
+### athena
+
+| NVRAM 项                                            | 编号（2026-12-04）     | 指向                                   | 来源                                              |
+| --------------------------------------------------- | ---------------------- | -------------------------------------- | ------------------------------------------------- |
+| `rEFInd`                                            | `Boot0004`             | ESP `\EFI\refind\BOOTX64.EFI`          | NixOS rEFInd 模块，每次 `switch` 重建并排到第一位 |
+| `Linux Boot Manager`                                | `Boot0003`             | ESP `\EFI\systemd\systemd-bootx64.efi` | 旧 systemd-boot，rEFInd 验收后删除                |
+| `Windows Boot Manager`                              | `Boot0000`             | ESP `\EFI\Microsoft\Boot\bootmgfw.efi` | Windows                                           |
+| `Linux Boot Manager`、`Fallback Linux Boot Manager` | `Boot0001`、`Boot0002` | 设备路径为空的 `\EFI\systemd\…`        | 早于本次切换的遗留项，清理时一并删除              |
+
+2026-12-04 切换后 BootOrder 为
+`0004,0003,0000,0001,0002`。旧 systemd-boot 的文件与 NVRAM 项在 rEFInd 重启验收前保留：开机按 F11 选
+`Linux Boot Manager`（`Boot0003`）仍进旧菜单。验收后的清理步骤见
+[athena 的 ESP 空间](#athena-的-esp-空间)。
+
 ## 双系统时间校准
 
 `time.hardwareClockInLocalTime = true`
@@ -282,18 +296,20 @@ athena 的 ESP（300M）与 Windows 共用，切换到 rEFInd 前余量 156M。�
 | Windows 自己的文件（`\EFI\Microsoft\`）                                        | 32M                                 |
 
 2026-12-04 切换时，旧的 systemd-boot 文件还留在 ESP 上，作为 rEFInd 验收前的回退：`\EFI\nixos\`（111M）、
-`\loader\`、`\EFI\systemd\`，以及 NVRAM 项 `Linux Boot Manager`。切换前的完整 ESP 备份在
+`\loader\`、`\EFI\systemd\`，以及指向它们的 NVRAM 项（见[固件启动项](#固件启动项)）。切换前的完整 ESP 备份在
 `/var/backups/athena-esp-2026-12-04.tar.gz`。验收（重启看到 rEFInd 菜单并进入 NixOS）后清理：
 
 ```bash
 efibootmgr="$(nix build --no-link --print-out-paths nixpkgs#efibootmgr)/bin/efibootmgr"
-sudo "$efibootmgr" -v                        # 找到 Linux Boot Manager 的编号
-sudo "$efibootmgr" -b <编号> -B
+sudo "$efibootmgr" -v            # 先核对下面的编号
+sudo "$efibootmgr" -b 0003 -B    # Linux Boot Manager
+sudo "$efibootmgr" -b 0001 -B
+sudo "$efibootmgr" -b 0002 -B    # Fallback Linux Boot Manager
 sudo rm -r /boot/EFI/nixos /boot/EFI/systemd /boot/loader
 ```
 
-两套引导文件共存时 ESP 只剩约 43M 余量，放不下下一份 initrd（约 43M），所以清理之前不要在 athena 上 rebuild：安装器会在拷贝内核时写满 ESP 并中断
-`switch`。清理后余量约 154M。
+两套引导文件共存时 ESP 只剩约 44M 余量，一次内核升级（新内核加新 initrd 约 57M）就会写满，所以清理之前不要在 athena 上 rebuild：安装器会在拷贝内核时写满 ESP 并中断
+`switch`。清理后余量约 155M。
 
 ## 参考资料
 
