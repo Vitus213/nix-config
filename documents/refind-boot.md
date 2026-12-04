@@ -32,7 +32,7 @@
 | 同上                                   | `nvme0n1p5` ext4，UUID `fdba9ad4-…`                                                                             | NixOS 根分区                                     | —                                                                                                        |
 
 NixOS 与 Windows 共用这一个 ESP，Windows stanza 的 `volume` 就是它的 PARTUUID。Secure
-Boot 关闭。ESP 只有 300M，旧 systemd-boot 文件的保留与清理见
+Boot 关闭。ESP 只有 300M，旧 systemd-boot 文件已在 rEFInd 重启成功后清理，余量见
 [athena 的 ESP 空间](#athena-的-esp-空间)。
 
 ## 当前方案
@@ -199,17 +199,18 @@ sudo efibootmgr -o 0001,0004,0000,0007,0003   # rEFInd、Intel 兜底、Windows�
 
 ### athena
 
-| NVRAM 项                                            | 编号（2026-12-04）     | 指向                                   | 来源                                              |
-| --------------------------------------------------- | ---------------------- | -------------------------------------- | ------------------------------------------------- |
-| `rEFInd`                                            | `Boot0004`             | ESP `\EFI\refind\BOOTX64.EFI`          | NixOS rEFInd 模块，每次 `switch` 重建并排到第一位 |
-| `Linux Boot Manager`                                | `Boot0003`             | ESP `\EFI\systemd\systemd-bootx64.efi` | 旧 systemd-boot，rEFInd 验收后删除                |
-| `Windows Boot Manager`                              | `Boot0000`             | ESP `\EFI\Microsoft\Boot\bootmgfw.efi` | Windows                                           |
-| `Linux Boot Manager`、`Fallback Linux Boot Manager` | `Boot0001`、`Boot0002` | 设备路径为空的 `\EFI\systemd\…`        | 早于本次切换的遗留项，清理时一并删除              |
+| NVRAM 项               | 编号（2026-12-05） | 指向                                   | 来源                              |
+| ---------------------- | ------------------ | -------------------------------------- | --------------------------------- |
+| `rEFInd`               | `Boot0004`         | ESP `\EFI\refind\BOOTX64.EFI`          | NixOS rEFInd 模块，BootOrder 第一 |
+| `Windows Boot Manager` | `Boot0000`         | ESP `\EFI\Microsoft\Boot\bootmgfw.efi` | Windows                           |
 
-2026-12-04 切换后 BootOrder 为
-`0004,0003,0000,0001,0002`。旧 systemd-boot 的文件与 NVRAM 项在 rEFInd 重启验收前保留：开机按 F11 选
-`Linux Boot Manager`（`Boot0003`）仍进旧菜单。验收后的清理步骤见
-[athena 的 ESP 空间](#athena-的-esp-空间)。
+重启后实机 `BootCurrent: 0004`，已通过 rEFInd 进入 generation
+30（`3cvrnz03…`）。2026-12-05 删除旧 systemd-boot 的 `Boot0003` 后，BootOrder 为
+`0004,0000`；此前设备路径为空的 `Boot0001`、 `Boot0002` 在本次检查时已经不存在。
+
+内核为 `6.18.63`，NVIDIA 驱动为 `595.112.07`，`nvidia-container-toolkit-cdi-generator.service` 为
+`active`、`Result=success`，系统失败单元为 0。`systemd-analyze`
+显示引导器 2.400 秒，启动总耗时 22.782 秒。该检查确认实际启动链和运行状态；没有通过实机屏幕确认菜单外观，也未进入 Windows 验收。
 
 ## 双系统时间校准
 
@@ -267,8 +268,7 @@ find /boot/efi -maxdepth 2 -iname '*.efi' -printf '%p %s\n'
 
 ## 回滚方式
 
-- 启动失败：在 rEFInd 的 NixOS 子菜单选旧 generation；或在 BIOS 启动菜单选 Windows、Arch 兜底项。`athena`
-  在旧 systemd-boot 文件清理前，还可以从 BIOS 启动菜单选 `Linux Boot Manager` 进旧菜单。
+- 启动失败：在 rEFInd 的 NixOS 子菜单选旧 generation；或在 BIOS 启动菜单选择 Windows、Arch 入口。athena 的旧 systemd-boot 已删除；恢复旧引导文件需要下方记录的 ESP 备份或安装介质。
 - 放弃安装器包装：去掉 `hosts/_shared/refind.nix` 里 `system.build.installBootLoader` 那段并
   `switch`。菜单会变成每代 generation 一个图标，把主机的 `maxGenerations` 调回 1 可恢复单图标。
 - 换回 systemd-boot：删除主机 `default.nix` 里的 `../_shared/refind.nix`
@@ -295,21 +295,20 @@ athena 的 ESP（300M）与 Windows 共用，切换到 rEFInd 前余量 156M。�
 | rEFInd 二进制、主题、官方图标（`\EFI\refind\`、`\EFI\BOOT\BOOTX64.EFI`）       | 约 3M                               |
 | Windows 自己的文件（`\EFI\Microsoft\`）                                        | 32M                                 |
 
-2026-12-04 切换时，旧的 systemd-boot 文件还留在 ESP 上，作为 rEFInd 验收前的回退：`\EFI\nixos\`（111M）、
-`\loader\`、`\EFI\systemd\`，以及指向它们的 NVRAM 项（见[固件启动项](#固件启动项)）。切换前的完整 ESP 备份在
-`/var/backups/athena-esp-2026-12-04.tar.gz`。验收（重启看到 rEFInd 菜单并进入 NixOS）后清理：
+旧 systemd-boot 文件 `\EFI\nixos\`、`\EFI\systemd\`、`\loader\`
+已于 2026-12-05 清理。清理后 ESP 已用 146M、可用 155M（49%）；本次清理前可用 44M。
 
-```bash
-efibootmgr="$(nix build --no-link --print-out-paths nixpkgs#efibootmgr)/bin/efibootmgr"
-sudo "$efibootmgr" -v            # 先核对下面的编号
-sudo "$efibootmgr" -b 0003 -B    # Linux Boot Manager
-sudo "$efibootmgr" -b 0001 -B
-sudo "$efibootmgr" -b 0002 -B    # Fallback Linux Boot Manager
-sudo rm -r /boot/EFI/nixos /boot/EFI/systemd /boot/loader
-```
+清理前后 rEFInd 主程序与配置、兜底程序与配置，以及 Windows 的 `bootmgfw.efi`
+SHA256 一致；菜单引用的所有内核与 initrd 文件均存在。Windows 的 `\EFI\Microsoft\` 保留。
 
-两套引导文件共存时 ESP 只剩约 44M 余量，一次内核升级（新内核加新 initrd 约 57M）就会写满，所以清理之前不要在 athena 上 rebuild：安装器会在拷贝内核时写满 ESP 并中断
-`switch`。清理后余量约 155M。
+完整 ESP 备份保留两份：
+
+- 切换 rEFInd 前：`/var/backups/athena-esp-2026-12-04.tar.gz`。
+- 清理旧引导前：`/var/backups/athena-esp-before-cleanup-20261205-034721.tar.gz`。
+
+可以继续正常 rebuild。`maxGenerations = 3`
+限制菜单代数，同一内核与 initrd 会复用文件；若三代分别使用不同的内核与 initrd，占用仍会增加。内核升级或调高保留代数前应检查
+`df -h /boot`，确保能容纳新内核与 initrd。
 
 ## 参考资料
 

@@ -4,6 +4,10 @@
 
 ## 最近变更
 
+2026-12-05：
+
+- [athena 的 rEFInd 重启验收与旧 systemd-boot 清理](./changelog/2026-12.md#athena-refind-reboot-cleanup)
+
 2026-12-04：
 
 - [athena 改用 rEFInd，引导链公共部分抽到 hosts/_shared/refind.nix](./changelog/2026-12.md#athena-refind-boot-chain)
