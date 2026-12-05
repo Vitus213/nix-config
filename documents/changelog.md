@@ -6,6 +6,7 @@
 
 2026-12-05：
 
+- [athena 启用 FUSE userAllowOther 供 BoxLite 托管卷使用](./changelog/2026-12.md#athena-fuse-user-allow-other)
 - [athena 的 rEFInd 重启验收与旧 systemd-boot 清理](./changelog/2026-12.md#athena-refind-reboot-cleanup)
 
 2026-12-04：
