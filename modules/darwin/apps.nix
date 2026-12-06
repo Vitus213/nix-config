@@ -31,6 +31,13 @@ let
   ) "" homebrew_mirror_env;
 in
 {
+  # 固定官方二进制的 Darwin GUI 包，替代手工安装。
+  environment.systemPackages = with pkgs; [
+    qq
+    neteasemusic
+    type4me
+  ];
+
   environment.variables = {
     # Fix https://github.com/LnL7/nix-darwin/wiki/Terminfo-issues
     TERMINFO_DIRS = map (path: path + "/share/terminfo") config.environment.profiles ++ [
@@ -60,18 +67,22 @@ in
     enable = true;
 
     onActivation = {
-      autoUpdate = true; # Fetch the newest stable branch of Homebrew's git repo
-      upgrade = true; # Upgrade outdated casks, formulae, and App Store apps
-      # Leave unmanaged Homebrew packages alone during darwin activation.
-      # This avoids activation failures on manually installed formulae like `steipete/tap/bird`.
-      cleanup = "none";
+      # rebuild 时不联网更新或升级：下载失败会让整个激活失败。
+      # 更新已声明的软件用 `brew update && brew bundle upgrade`。
+      autoUpdate = false;
+      upgrade = false;
+      # 以声明为准卸载未声明的 formula、cask 和 tap，保留个人数据。
+      cleanup = "uninstall";
     };
+
+    global.brewfile = true;
 
     taps = [
       "nikitabobko/tap" # aerospace - an i3-like tiling window manager for macOS
     ];
 
     brews = [
+      "bash" # artemis 当前的 SSH 登录 shell：/opt/homebrew/bin/bash
       "wget" # download tool
       "curl" # no not install curl via nixpkgs, it's not working well on macOS!
       "aria2" # download tool
@@ -82,28 +93,26 @@ in
       "gnu-tar"
     ];
 
-    # `brew install --cask`
+    # FlClash 的 tap 和 trusted cask 由 artemis 主机声明，避免重复安装。
     casks = [
-      "squirrel-app" # input method for Chinese, rime-squirrel
-      "zen" # browser - Zen Browser (Gecko based)
+      "squirrel-app" # 中文输入法
+      "zen" # 浏览器
+      "google-chrome" # 浏览器
+      "zed" # 代码编辑器
+      "nikitabobko/tap/aerospace" # 窗口管理
+      "ghostty" # 终端
+      "tailscale-app" # 远程连接
+      "stats" # 菜单栏系统状态
+      "jordanbaird-ice" # 菜单栏管理
+      "cc-switch" # AI 编码代理的配置切换
+      "notion" # 笔记与文档
 
-      # code editor
-      "visual-studio-code"
-      "zed"
-      "nikitabobko/tap/aerospace" # an i3-like tiling window manager for macOS
-      "ghostty" # terminal emulator
-
-      "tailscale-app" # tailscale macos app (with gui)
-
-      "cc-switch" # configuration manager for AI coding agents
-
-      # IM & audio & remote desktop & meeting
-      "telegram"
-      "zoom" # meeting
-
-      "stats" # beautiful system status monitor in menu bar
-      "jordanbaird-ice" # Powerful menu bar manager for macOS
-
+      "wechat" # 微信
+      "tencent-meeting" # 腾讯会议
+      "iina" # 视频播放器
+      "ente-auth" # 两步验证
+      "typora" # Markdown 编辑器
+      "localsend" # 局域网传文件
     ];
   };
 }

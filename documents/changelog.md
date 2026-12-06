@@ -4,6 +4,10 @@
 
 ## 最近变更
 
+2026-12-06：
+
+- [artemis 精简软件并统一声明应用集合](./changelog/2026-12.md#artemis-app-cleanup)
+
 2026-12-05：
 
 - [athena 的 rEFInd 重启验收与旧 systemd-boot 清理](./changelog/2026-12.md#athena-refind-reboot-cleanup)

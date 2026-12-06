@@ -224,23 +224,11 @@ if.app-id = 'abnerworks.Typora'
 run = 'move-node-to-workspace 5Docs'
 
 [[on-window-detected]]
-if.app-id = 'md.obsidian'
-run = 'move-node-to-workspace 5Docs'
-
-[[on-window-detected]]
-if.app-id = 'ru.keepcoder.Telegram'
-run = 'move-node-to-workspace 6Chat'
-
-[[on-window-detected]]
 if.app-id = 'com.tencent.xinWeChat'
 run = 'move-node-to-workspace 6Chat'
 
 [[on-window-detected]]
 if.app-id = 'com.tencent.WeChat'
-run = 'move-node-to-workspace 6Chat'
-
-[[on-window-detected]]
-if.app-id = 'com.electron.lark'
 run = 'move-node-to-workspace 6Chat'
 
 [[on-window-detected]]
@@ -250,39 +238,6 @@ run = 'move-node-to-workspace 6Chat'
 [[on-window-detected]]
 if.app-id = 'com.tencent.QQ'
 run = 'move-node-to-workspace 6Chat'
-
-[[on-window-detected]]
-if.app-id = 'com.tencent.WeWorkMac'
-run = 'move-node-to-workspace 6Chat'
-
-[[on-window-detected]]
-# if.app-id = 'com.tencent.WeWorkMac'
-if.app-id = 'com.tinyspeck.slackmacgap'
-run = 'move-node-to-workspace 6Chat'
-
-[[on-window-detected]]
-if.app-id = 'com.openai.chat'
-run = ['layout tiling', 'move-node-to-workspace 4Codex']
-
-[[on-window-detected]]
-if.app-name-regex-substring = 'ChatGPT'
-run = ['layout tiling', 'move-node-to-workspace 4Codex']
-
-[[on-window-detected]]
-if.app-name-regex-substring = 'Codex'
-run = ['layout tiling', 'move-node-to-workspace 4Codex']
-
-[[on-window-detected]]
-if.app-id = 'com.anthropic.claudefordesktop'
-run = ['layout tiling', 'move-node-to-workspace 4Codex']
-
-[[on-window-detected]]
-if.app-name-regex-substring = 'Claude'
-run = ['layout tiling', 'move-node-to-workspace 4Codex']
-
-[[on-window-detected]]
-if.app-id = 'com.microsoft.VSCode'
-run = ['layout tiling', 'move-node-to-workspace 3Code']
 
 [[on-window-detected]]
 if.app-id = 'dev.zed.Zed'
@@ -302,10 +257,6 @@ if.app-id = 'com.apple.iCal'
 run = 'move-node-to-workspace 7Mail'
 
 [[on-window-detected]]
-if.app-id = 'com.tencent.QQMusicMac'
-run = 'move-node-to-workspace 8Music'
-
-[[on-window-detected]]
 if.app-id = 'com.netease.163music'
 run = 'move-node-to-workspace 8Music'
 
@@ -323,23 +274,7 @@ if.app-id = 'com.apple.Preview'
 run = ['layout floating', 'move-node-to-workspace 9File']
 
 [[on-window-detected]]
-if.app-id = 'org.wireshark.Wireshark'
-run = ['layout floating', 'move-node-to-workspace 0Other']
-
-[[on-window-detected]]
-if.app-id = 'ai.elementlabs.lmstudio'
-run = ['layout floating', 'move-node-to-workspace 0Other']
-
-[[on-window-detected]]
 if.app-id = 'com.ccswitch.desktop'
-run = 'move-node-to-workspace 0Other'
-
-[[on-window-detected]]
-if.app-id = 'com.follow.clash'
-run = 'move-node-to-workspace 0Other'
-
-[[on-window-detected]]
-if.app-id = 'us.zoom.xos'
 run = 'move-node-to-workspace 0Other'
 
 # Auth UI - do not move it

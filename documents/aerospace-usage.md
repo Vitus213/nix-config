@@ -24,11 +24,7 @@
 4. 你现在主要在两个模式里工作: `main` 和 `service`
 5. 不是所有窗口都会自动平铺，很多窗口会按规则被送去指定工作区，没命中规则的窗口默认浮动
 
-额外还有两个和体验直接相关的行为:
-
-- 当焦点切到另一块显示器时，鼠标会自动移动到那块显示器的中间附近
-- AeroSpace 尝试在启动时调用 `borders`
-  给焦点窗口画彩色边框；如果本机没有这个命令，通常只是没有彩色边框，不影响核心窗口管理
+当焦点切到另一块显示器时，鼠标会自动移动到那块显示器的中间附近。
 
 ## 2. 启动、确认它是否在工作
 
@@ -284,26 +280,25 @@ Shift + 方向键下    静音
 
 | 工作区      | 语义           | 自动进入的应用                                           | 显示器绑定  |
 | ----------- | -------------- | -------------------------------------------------------- | ----------- |
-| `1Terminal` | 终端区         | `Ghostty`                                                | `main`      |
+| `1Terminal` | 终端区         | `Ghostty`、`Tern`                                        | `main`      |
 | `2Browser`  | 浏览器         | `Zen`、`Chrome`                                          | `main`      |
-| `3Code`     | 代码编辑器     | `VSCode`、`Zed`                                          | `main`      |
-| `4Codex`    | Codex GUI      | `ChatGPT`、`Claude` 等 AI 图形客户端                     | `main`      |
-| `5Docs`     | 文档笔记       | `Notion`、`Typora`、`Obsidian`                           | `main`      |
-| `6Chat`     | 聊天沟通       | `Telegram`、`微信`、`Lark`、`QQ`、`企业微信`、`Slack`    | `secondary` |
+| `3Code`     | 代码编辑器     | `Zed`                                                    | `main`      |
+| `4Codex`    | 预留工作区     | 无自动分配                                               | `main`      |
+| `5Docs`     | 文档笔记       | `Notion`、`Typora`                                       | `main`      |
+| `6Chat`     | 聊天沟通       | `微信`、`QQ`                                             | `secondary` |
 | `7Mail`     | 邮件日历       | `Mail`、`Calendar`                                       | `secondary` |
-| `8Music`    | 音乐           | QQ 音乐、网易云音乐                                      | `secondary` |
+| `8Music`    | 音乐           | 网易云音乐                                               | `secondary` |
 | `9File`     | 文件/阅读/编辑 | `Finder`、`Books`、`Preview`                             | `secondary` |
-| `0Other`    | 其他工具       | `Wireshark`、`LM Studio`、`CC Switch`、`FlClash`、`Zoom` | `secondary` |
+| `0Other`    | 其他工具       | `CC Switch`                                              | `secondary` |
 | `A`         | 备用           | 无                                                       | `main`      |
 | `B`         | 备用           | 无                                                       | `main`      |
 
 这里有几个重要细节:
 
 - `9File` 里的很多应用被显式配置成浮动窗口
-- `ChatGPT`、`Claude` 等 AI 图形客户端会去 `4Codex`
-- `VSCode` 和 `Zed` 现在会去 `3Code`，并以平铺方式打开
-- `0Other` 里的 `Wireshark` 和 `LM Studio` 会被显式配置成浮动
-- `CC Switch`、`FlClash` 和 `Zoom` 会去 `0Other`，但没有强制浮动
+- `4Codex` 保留快捷键与显示器绑定，已卸载 AI 图形客户端的自动分配规则删除
+- `Zed` 去 `3Code`，`Tern` 去 `1Terminal`，均以平铺方式打开
+- `CC Switch` 去 `0Other`；未命中专用规则的其他应用按默认浮动处理
 - `SecurityAgent` 和 `System Settings` 被设置成浮动，但不强制移动工作区
 
 ## 6. 未命中规则的窗口会怎样
