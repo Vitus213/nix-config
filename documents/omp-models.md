@@ -134,7 +134,7 @@ J1900 上的单一 Magpie 实例独立管理上游、账号和路由；OMP 模�
 
 `@MAGPIE_BASE_URL@` 由 `omp-sync.py` 按 hostname 渲染：`j1900` 得
 `http://127.0.0.1:3425/v1`（网关所在机，回环免 key），Apollo、Athena、Artemis 等客户端得
-`http://192.168.100.3:3425/v1`。2026-11-08 从 Athena 迁移，Artemis 离线待部署。
+`http://192.168.100.3:3425/v1`。2026-11-08 从 Athena 迁移；artemis 的 `models.yml` 已指向该地址。
 
 `@MAGPIE_KEY@` 来自 `omp-keys.age` 的 `magpie:` 行，由 `omp-sync.py`
 注入，缺失时拒绝生成。Apollo、Artemis 共用同一把网关 key；各机 `.omp/agent/config.yml` 增量加入

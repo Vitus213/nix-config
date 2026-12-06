@@ -6,12 +6,13 @@
 ## 主机与安装内容
 
 Apollo、Athena 提供完整的四种环境。原来放在 `home/base/tui/editors/packages.nix`
-的 Python、Rust 已迁入开发工具文件，所有原有主机继续安装它们；Go、Java 和配套工具只在
-`osConfig.networking.hostName` 为 `apollo`、`athena` 时启用。
+的 Python、Rust 已迁入开发工具文件，所有原有主机继续安装它们；Go 和配套工具在
+`osConfig.networking.hostName` 为 `apollo`、`athena`、`artemis` 时启用，Java 仍只在
+`apollo`、`athena` 启用。
 
 | 语言   | 当前版本              | 安装内容                                                               |
 | ------ | --------------------- | ---------------------------------------------------------------------- |
-| Go     | `1.26.8`              | `go`、`gopls`、`gotools`、`delve`、`gomodifytags`、`iferr`、`impl`     |
+| Go     | `1.27.3`              | `go`、`gopls`、`gotools`、`delve`、`gomodifytags`、`iferr`、`impl`     |
 | Rust   | `rustc 1.98.1`        | `rustc`、`cargo`、`rust-analyzer`、`rustfmt`、`clippy`                 |
 | Java   | OpenJDK `21.0.12.1+1` | JDK 21 LTS、Maven `3.9.16`、Gradle `8.14.4`                            |
 | Python | `3.13.15`             | Python 3.13、uv `0.13.0`、Pyright、Ruff、Black、pipx、Jupyter、IPython |

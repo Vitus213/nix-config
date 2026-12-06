@@ -224,6 +224,10 @@ if.app-id = 'abnerworks.Typora'
 run = 'move-node-to-workspace 5Docs'
 
 [[on-window-detected]]
+if.app-id = 'md.obsidian'
+run = 'move-node-to-workspace 5Docs'
+
+[[on-window-detected]]
 if.app-id = 'com.tencent.xinWeChat'
 run = 'move-node-to-workspace 6Chat'
 
@@ -237,6 +241,10 @@ run = 'move-node-to-workspace 6Chat'
 
 [[on-window-detected]]
 if.app-id = 'com.tencent.QQ'
+run = 'move-node-to-workspace 6Chat'
+
+[[on-window-detected]]
+if.app-id = 'com.electron.lark'
 run = 'move-node-to-workspace 6Chat'
 
 [[on-window-detected]]

@@ -6,21 +6,28 @@ artemis 的 245 GB APFS 容器包含独立的 `/nix`
 
 ## 应用集合
 
-`modules/darwin/apps.nix` 与 `hosts/darwin-artemis/default.nix` 合并后声明 18 个 Homebrew
+`modules/darwin/apps.nix` 与 `hosts/darwin-artemis/default.nix` 合并后声明 23 个 Homebrew
 cask、7 个直接 formula 和 2 个 tap。
 
-| 用途             | Homebrew cask                                                                         |
-| ---------------- | ------------------------------------------------------------------------------------- |
-| 桌面与输入       | `squirrel-app`、`zen`、`google-chrome`、`zed`、`nikitabobko/tap/aerospace`、`ghostty` |
-| 网络             | `tailscale-app`、`chen08209/tap/flclash`                                              |
-| 菜单栏与代理配置 | `stats`、`jordanbaird-ice`、`cc-switch`                                               |
-| 沟通与文档       | `wechat`、`tencent-meeting`、`notion`、`typora`                                       |
-| 播放、认证与传输 | `iina`、`ente-auth`、`localsend`                                                      |
+| 用途             | Homebrew cask                                                                                   |
+| ---------------- | ----------------------------------------------------------------------------------------------- |
+| 桌面与输入       | `wetype`、`squirrel-app`、`zen`、`google-chrome`、`zed`、`nikitabobko/tap/aerospace`、`ghostty` |
+| 网络             | `tailscale-app`、`chen08209/tap/flclash`                                                        |
+| 菜单栏与代理配置 | `stats`、`jordanbaird-ice`、`cc-switch`                                                         |
+| 沟通与文档       | `wechat`、`feishu`、`tencent-meeting`、`notion`、`typora`、`obsidian`                           |
+| 播放、认证与传输 | `iina`、`ente-auth`、`localsend`                                                                |
+| 截图与剪贴板     | `shottr`、`maccy`                                                                               |
 
 FlClash 的 trusted
 cask 与作者 tap 由主机模块声明，共享模块不重复声明。Tailscale 和鼠须管是 pkg 型 cask，应用不在
 `/Applications` 的 cask 记录里，归属看 `pkgutil --pkgs` 的 `com.tailscale.ipn.macsys` 和
-`im.rime.inputmethod.Squirrel`。
+`im.rime.inputmethod.Squirrel`。微信输入法的 cask 把 `WeType.app` 装进
+`/Library/Input Methods`，同样不出现在
+`/Applications`；安装后需注销重登，并在“系统设置 → 键盘 → 输入法”里添加一次。
+
+鼠须管和微信输入法装进系统目录需要管理员权限，而激活时的 `brew bundle`
+以普通用户运行。新声明这类 cask 时，先在 artemis 的终端执行一次 `brew install --cask <名称>`
+并输入密码，再部署声明；否则激活会在安装这一步失败。
 
 7 个直接 formula 为
 `bash`、`wget`、`curl`、`aria2`、`m-cli`、`gnu-sed`、`gnu-tar`，另保留它们的依赖。`/opt/homebrew/bin/bash`
@@ -31,16 +38,20 @@ Homebrew 在激活时采用 `cleanup = "uninstall"`，按声明删除多余软�
 `brew bundle check --no-upgrade`；显式更新受管软件时使用
 `brew update`、`brew bundle upgrade`。Homebrew 的二进制版本不由 `flake.lock` 锁定。
 
-## 三个 Nix 应用
+## 四个 Nix 应用
 
 | 应用           | 固定版本           | 来源                                                 |
 | -------------- | ------------------ | ---------------------------------------------------- |
 | QQ             | `7.0.5-2026-12-02` | 腾讯官方签名接口换取固定 DMG 的临时下载地址          |
 | 网易云音乐     | `3.1.14.3459`      | 网易官方 Apple Silicon DMG；请求带浏览器标识与来源页 |
 | Type4Me 云端版 | `2.8.0`            | 官方 GitHub release                                  |
+| Magpie 桌面端  | `0.1.5458`         | 官方 GitHub release 的 Apple Silicon zip             |
 
 包定义在 `overlays/darwin-apps/`，只在 Darwin 生效。完整下载内容通过固定 SHA-256 校验；用 `_7zz`
 解包，不挂载 DMG，不执行修改 Mach-O 的 fixup，保留上游签名。网易云的 HFS+ 分区数据短于卷头声明的大小，先导出分区、补零到声明大小，再解出文件。
+
+Magpie 桌面端是 zip 包，用 `unzip` 解出 `magpie.app`；它是 J1900 网关的客户端，用法见
+[Magpie](./magpie.md)。
 
 系统激活把应用发布到 `/Applications/Nix Apps`。`/Applications` 下的
 `QQ.app`、`NeteaseMusic.app`、`Type4Me.app`
@@ -62,9 +73,9 @@ CLI 已移除；认证、会话和配置目录保留，需要时重新安装或�
 
 ## 系统级清理
 
-Office、OneDrive、旧 WeMeeting、Shottr、Zoom、macFUSE、Remote
+Office、OneDrive、旧 WeMeeting、Zoom、macFUSE、Remote
 Desktop 及其安装记录、更新任务和特权组件已移除。Docker Desktop、Clash
-Verge、向日葵留下的特权组件、坏入口和已移除会议软件的音频插件也已清理。独立 pkg 安装的 Pandoc 已移除，使用 Nix 提供的版本；未启用且未声明的 WeType 本体已移除，个人词典数据保留。
+Verge、向日葵留下的特权组件、坏入口和已移除会议软件的音频插件也已清理。独立 pkg 安装的 Pandoc 已移除，使用 Nix 提供的版本。手工安装的 Shottr 和 WeType 本体已移除，改由上面的 cask 提供；WeType 的个人词典数据保留。
 
 保留应用自带的组件不属于残留：腾讯会议的系统音频插件
 `/Library/Audio/Plug-Ins/HAL/WMAudioPlugin.driver` 随应用保留。

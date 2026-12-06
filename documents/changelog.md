@@ -4,6 +4,10 @@
 
 ## 最近变更
 
+2026-12-07：
+
+- [artemis 恢复常用应用，补 Go 工具链和 Magpie 桌面端](./changelog/2026-12.md#artemis-restore-apps)
+
 2026-12-06：
 
 - [artemis 精简软件并统一声明应用集合](./changelog/2026-12.md#artemis-app-cleanup)

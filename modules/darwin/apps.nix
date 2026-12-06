@@ -36,6 +36,7 @@ in
     qq
     neteasemusic
     type4me
+    magpie-desktop
   ];
 
   environment.variables = {
@@ -96,6 +97,7 @@ in
     # FlClash 的 tap 和 trusted cask 由 artemis 主机声明，避免重复安装。
     casks = [
       "squirrel-app" # 中文输入法
+      "wetype" # 微信输入法；装进 /Library/Input Methods，首次需在有管理员权限的终端手动装
       "zen" # 浏览器
       "google-chrome" # 浏览器
       "zed" # 代码编辑器
@@ -106,13 +108,17 @@ in
       "jordanbaird-ice" # 菜单栏管理
       "cc-switch" # AI 编码代理的配置切换
       "notion" # 笔记与文档
+      "obsidian" # 笔记
 
       "wechat" # 微信
+      "feishu" # 飞书
       "tencent-meeting" # 腾讯会议
       "iina" # 视频播放器
       "ente-auth" # 两步验证
       "typora" # Markdown 编辑器
       "localsend" # 局域网传文件
+      "shottr" # 截图与标注
+      "maccy" # 剪贴板历史
     ];
   };
 }

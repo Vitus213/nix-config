@@ -5,7 +5,7 @@
 全屋只维护一个 [yetone/magpie](https://github.com/yetone/magpie) 实例，2026-11-08 从 Athena 迁到
 **J1900（Debian 13 amd64，`192.168.100.3`）**，版本固定 `0.1.1846`。使用官方
 `magpie-cli-linux-amd64` headless 产物，保留 CLI、TUI 和浏览器管理，不安装 GTK /
-WebKit。Apollo、Athena、Artemis 均为客户端；Artemis 当前离线，尚未部署新地址。
+WebKit。Apollo、Athena、Artemis 均为客户端，artemis 的 OMP 已指向 J1900 的局域网地址。
 
 配置入口：
 
@@ -18,6 +18,7 @@ WebKit。Apollo、Athena、Artemis 均为客户端；Artemis 当前离线，尚�
 - Athena 原 `magpie.nix` 导入和服务声明已删除；旧数据仅作回滚点，不得与新实例双活。
 - 本仓库未被消费的 `overlays/magpie/` 已删除；不会卸载或修改 J1900 的官方产物、服务、状态或 OMP
   provider。
+- `overlays/darwin-apps/magpie.nix`：artemis 的桌面端包定义，见下文“artemis 桌面端”。
 
 | 项目     | 值                                                                               |
 | -------- | -------------------------------------------------------------------------------- |
@@ -29,6 +30,28 @@ WebKit。Apollo、Athena、Artemis 均为客户端；Artemis 当前离线，尚�
 服务以 `vitus` 用户级 systemd unit 运行，已 `enable` 且
 `linger=yes`，不依赖 SSH 或图形登录会话。`MAGPIE_ADDR=0.0.0.0:3425`
 开放 LAN 接入；管理页面不对外监听。
+
+## artemis 桌面端
+
+artemis 的菜单栏应用 `magpie.app` 由 `overlays/darwin-apps/magpie.nix` 提供，版本固定
+`0.1.5458`，随系统激活发布到 `/Applications/Nix Apps`。它作为 J1900 的 Remote
+magpie 客户端，本机只保存网关 key，不复制上游订阅登录。桌面端默认会启动本机回环转发网关；需要时可在菜单中 Pause
+gateway，J1900 的服务不受影响。
+
+`home/darwin/magpie.nix` 在首次启动前合并 `~/.config/magpie/settings.json` 的
+`noAccountDiscovery: true` 和
+`noAutoUpdate: true`，保持文件可写及其余偏好。前者禁止扫描和刷新本机其他 agent 的订阅登录，后者让应用更新跟随 Nix 包版本。
+
+首次使用时在 Providers 里选 Add provider → Remote magpie，地址填 `http://192.168.100.3:3425`，key 用
+`omp-keys.age` 里 `magpie:` 那一行的值。保持以下三项关闭：Advanced → Connect new agents to this
+remote、Add its MCP servers to the Library、Use its skills and
+prompts，避免自动连接本机 agent 或分发远端配置。模型和路由组从 J1900 读取，provider ID 设为 `j1900`
+时以 `j1900/` 开头。2026-12-07 同版本命令行在隔离目录添加后列出 26 个模型，含 `auto`、`group`
+路由组；额度卡片和 System One 未验证。
+
+管理 J1900 的上游和路由仍使用 `ssh -L 3430:127.0.0.1:3430 j1900` 打开远端管理页。
+
+OMP 继续直接连接 J1900，保持当前安装与 provider 配置。不要在 Magpie 的 Agents 页对 OMP 点 Connect、Reapply 或选择模型；手工维护且未被 Magpie 连接过的 OMP 不会被自动目录同步接管。更新桌面端时修改包定义里的版本、下载地址和 SHA-256 再部署；J1900 的版本不随桌面端变化。
 
 ## 使用
 
