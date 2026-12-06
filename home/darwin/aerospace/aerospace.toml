@@ -281,6 +281,10 @@ run = ['layout floating', 'move-node-to-workspace 9File']
 if.app-id = 'com.apple.Preview'
 run = ['layout floating', 'move-node-to-workspace 9File']
 
+[[on-window-detected]]
+if.app-id = 'com.follow.clash'
+run = 'move-node-to-workspace 0Other'
+
 # Auth UI - do not move it
 [[on-window-detected]]
 if.app-id = 'com.apple.SecurityAgent'

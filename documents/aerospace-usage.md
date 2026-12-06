@@ -13,6 +13,10 @@
 - 也就是说，改仓库里的这个文件，实际就是在改 AeroSpace 正在读取的配置文件
 - 只改键位、窗口规则、工作区规则时，通常执行一次 `aerospace reload-config` 就够了，不需要每次都重新
   `home-manager switch`
+- “仓库里的文件”指 artemis 上 `~/nix-config`
+  检出中的工作区文件，系统代际不保存它的副本。`scripts/deploy-artemis.sh` 用隔离检出构建，不会更新
+  `~/nix-config`；部署的提交改了这个文件时，部署后要把 `~/nix-config` 快进到该提交，再执行一次
+  `aerospace reload-config`。
 
 ## 1. 先理解这套配置的心智模型
 
@@ -289,7 +293,7 @@ Shift + 方向键下    静音
 | `7Mail`     | 邮件日历       | `Mail`、`Calendar`             | `secondary` |
 | `8Music`    | 音乐           | 网易云音乐                     | `secondary` |
 | `9File`     | 文件/阅读/编辑 | `Finder`、`Books`、`Preview`   | `secondary` |
-| `0Other`    | 其他工具       | 无                             | `secondary` |
+| `0Other`    | 其他工具       | `FlClash`                      | `secondary` |
 | `A`         | 备用           | 无                             | `main`      |
 | `B`         | 备用           | 无                             | `main`      |
 
@@ -298,7 +302,7 @@ Shift + 方向键下    静音
 - `9File` 里的很多应用被显式配置成浮动窗口
 - `4Codex` 保留快捷键与显示器绑定，已卸载 AI 图形客户端的自动分配规则删除
 - `Zed` 去 `3Code`，`Tern` 去 `1Terminal`，均以平铺方式打开
-- `0Other` 没有自动分配的应用；未命中专用规则的其他应用按默认浮动处理
+- `FlClash` 去 `0Other`；未命中专用规则的其他应用按默认浮动处理
 - `SecurityAgent` 和 `System Settings` 被设置成浮动，但不强制移动工作区
 
 ## 6. 未命中规则的窗口会怎样

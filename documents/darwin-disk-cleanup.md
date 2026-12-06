@@ -116,6 +116,10 @@ GiB）、旧 npm/uv 工具、Homebrew 缓存与回收站。
 的固定提交构建、激活，不能用落后的个人检出覆盖部署配置。声明外的 pkg 型 cask 必须先清掉特权组件和 brew 记录，否则
 `cleanup = "uninstall"` 会在激活中断。
 
+AeroSpace 不读系统代际里的配置：`~/.aerospace.toml` 解析到 `~/nix-config` 检出中的
+`home/darwin/aerospace/aerospace.toml`，部署脚本不更新这个检出。部署的提交改了该文件时，部署后在 artemis 上把
+`~/nix-config` 快进到该提交并执行 `aerospace reload-config`，否则窗口规则停留在检出所在的旧提交。
+
 恢复应用应先改对应的 `homebrew.casks` 或
 `environment.systemPackages`，再部署；不要直接把手工旧本体放回受管目录。系统回滚可用
 `sudo -H /run/current-system/sw/bin/darwin-rebuild --rollback`，个人数据由恢复后的应用读取。
