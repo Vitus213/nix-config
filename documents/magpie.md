@@ -3,14 +3,13 @@
 ## 当前配置
 
 全屋只维护一个 [yetone/magpie](https://github.com/yetone/magpie) 实例，2026-11-08 从 Athena 迁到
-**J1900（Debian 13 amd64，`192.168.100.3`）**，版本固定 `0.1.1846`。使用官方
-`magpie-cli-linux-amd64` headless 产物，保留 CLI、TUI 和浏览器管理，不安装 GTK /
-WebKit。Apollo、Athena、Artemis 均为客户端；Artemis 当前离线，尚未部署新地址。
+**J1900（Debian 13 amd64，`192.168.100.3`）**；2026-11-27 实测运行版本为
+`0.1.4492`。使用官方 headless CLI 产物，保留 CLI、TUI 和浏览器管理，不安装 GTK /
+WebKit。Apollo、Athena、Artemis 均为客户端，已统一使用 J1900 地址。
 
 配置入口：
 
-- J1900 `/usr/local/bin/magpie`：官方同版产物；SHA256
-  `e006a1101432a0f214a83343cdd3c34de36ace53a39247d4b1cbfa3b9442c005`。
+- J1900 `/usr/local/bin/magpie`：正在运行的官方 CLI 产物，版本以 `magpie status --json` 为准。
 - J1900
   `/home/vitus/.config/systemd/user/magpie.service`：用户服务、监听地址与启动环境；`linger=yes`。
 - J1900 `/home/vitus/.config/magpie`：唯一权威的上游、路由、调用方 key、订阅登录状态。
@@ -55,7 +54,7 @@ magpie:
 `auth: none`，与非回环鉴权冲突；原 Athena 的复现保留在本文末尾历史记录中。
 
 ```sh
-omp models refresh magpie           # 目录或路由变更后
+omp models refresh magpie          # 目录或路由变更后
 ssh j1900 magpie models             # 在唯一网关上查看目录
 ssh -L 3430:127.0.0.1:3430 j1900    # 管理页只经 SSH 访问
 ```
@@ -70,6 +69,24 @@ magpie providers
 magpie groups
 magpie gateway-key list
 ```
+
+Athena、Apollo、Artemis 的 OMP provider 统一名为 `magpie`，地址均为
+`192.168.100.3:3425/v1`；密钥包中的 `magpie:` 行映射到 `@MAGPIE_KEY@`。三台主用角色采用
+`magpie/auto/glm-5.4:high`，显示名为 **Coding Auto**；`task` 使用
+`magpie/codex/gpt-6.1-sol:high`。请求 ID 保持稳定，让已有 GLM Auto 会话也能使用当前路由。
+
+Coding Auto 只含两个绑定具体 key 的智谱账号，随后是 Codex 6.1
+Sol；NewAPI 不在链中。配置入口为 J1900 的 `providers.json`，通过官方 CLI 持久保存：
+
+```sh
+magpie group set auto-glm-5-4 name='Coding Auto' \
+  models='zhipu/glm-5.4#ed8c20a8fe,zhipu/glm-5.4#a03073572b,codex/gpt-6.1-sol' \
+  routing=order stays=turn context=500000
+```
+
+跨模型回退统一由网关负责；三台 OMP 清空 `retry.fallbackChains`，并设置
+`retry.modelFallback=false`，错误重试仍开启。具体语义见
+[OMP 角色与回退](./omp-models.md#本机自动模型-fallback)。以下验收小节保留当时的名称和地址快照。
 
 ### Apollo Auto 路由可见性与 LAN 验收（2026-10-29）
 

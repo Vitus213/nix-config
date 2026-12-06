@@ -1,6 +1,5 @@
 {
   config,
-  lib,
   pkgs,
   ...
 }:
@@ -14,18 +13,8 @@
   #
   # mainly used to install npm packages that updates frequently
   # such as gemini-cli, claude-code, etc.
-  home.activation.backupExistingNpmrc = lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''
-    target="${config.home.homeDirectory}/.npmrc"
-    if [ -e "$target" ] || [ -L "$target" ]; then
-      backup="$target.home-manager.backup"
-      if [ -e "$backup" ]; then
-        backup="$backup.$(date +%s)"
-      fi
-      mv "$target" "$backup"
-    fi
-  '';
-
-  home.file.".npmrc".text = ''
-    prefix=${config.home.homeDirectory}/.npm
-  '';
+  #
+  # The prefix is an environment variable, not a `~/.npmrc` in the store:
+  # `npm login` writes its token into `~/.npmrc`, which has to stay writable.
+  home.sessionVariables.NPM_CONFIG_PREFIX = "${config.home.homeDirectory}/.npm";
 }

@@ -5,7 +5,8 @@
 配置入口：
 
 - `home/base/core/npm.nix`：安装 `bun`（OMP 运行时，`cli.js` shebang 为 `#!/usr/bin/env bun`）与
-  `pnpm`，并配置 `npm install -g` 的用户级安装前缀为 `~/.npm`。
+  `pnpm`，并通过会话环境变量 `NPM_CONFIG_PREFIX` 把 `npm install -g` 的用户级安装前缀固定为
+  `~/.npm`。
 - **OMP（bun 全局安装）**：`bun install -g @oh-my-pi/pi-coding-agent`，更新用
   `bun update -g @oh-my-pi/pi-coding-agent`，与 nix-config 解耦。全局 bin 在
   `~/.cache/.bun/bin`（bun 1.3.x 默认位置）。
@@ -35,10 +36,10 @@ bun update -g @oh-my-pi/pi-coding-agent      # 更新
 `just local`。全局二进制位于 `~/.cache/.bun/bin/omp`，shell `PATH` 已含该目录（nushell `config.nu` /
 bash `default.nix`）。
 
-OpenCode 使用 npm 安装或更新（更新频繁，不通过 Nix 固定）：
+OpenCode 使用 npm 安装或更新（更新频繁，不通过 Nix 固定）。安装前缀由 `NPM_CONFIG_PREFIX`
+提供，不需要再执行 `npm config set prefix`：
 
 ```bash
-npm config set prefix "$HOME/.npm"
 npm install -g opencode-ai@latest
 ```
 
@@ -50,6 +51,18 @@ opencode --version
 ```
 
 当前常用入口是 `omp`；其可执行文件来自用户级 bun 全局安装，与 nix-config 解耦。
+
+## npm 登录与令牌
+
+`~/.npmrc` 不由 home-manager 托管，也不进只读 store。`npm login`
+把令牌写进这个本机文件，切换系统不会备份或覆盖它；在网页上创建的令牌可以用
+`npm config set //registry.npmjs.org/:_authToken=<token>` 写入。
+
+安装前缀不在该文件里，而在会话环境变量 `NPM_CONFIG_PREFIX` 中，所以删除 `~/.npmrc`
+只会丢失登录令牌，不影响
+`npm install -g`。该变量随登录进入会话环境，切换系统后要重新登录才会到达已经启动的终端。
+
+回滚：还原 `home/base/core/npm.nix` 中本次改动后重新切换系统。
 
 ## 当前 OMP 模型
 
@@ -151,6 +164,8 @@ oy run "帮我检查这个仓库"
 
 ```bash
 nixfmt --check home/base/core/npm.nix home/base/core/shells/default.nix home/base/tui/dev-tools.nix home/base/tui/shell/default.nix
+npm config get prefix # 应为 ~/.npm
+npm whoami # 登录后应输出 npm 用户名
 nu -c 'alias cy = codex --dangerously-bypass-approvals-and-sandbox; help aliases | where name == cy'
 nu -c 'def --wrapped oy [...rest] { with-env { OPENCODE_PERMISSION: "{\"*\":\"allow\"}" } { print $env.OPENCODE_PERMISSION; print $rest } }; oy test'
 omp --version

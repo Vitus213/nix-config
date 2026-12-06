@@ -1,8 +1,8 @@
 # Hindsight Agent 记忆后端
 
 本文记录 Hindsight（agent 长期记忆服务）的部署方式、LLM 配置，以及它作为 omp memory
-backend 的接入与使用。2026-10 起服务端常驻 **athena**（NixOS 容器服务），此前跑在
-artemis（macOS colima）。
+backend 的接入与使用。2026-10 起服务端常驻 **athena**（NixOS 容器服务），此前跑在 artemis（macOS
+colima）。
 
 ## 概述
 
@@ -19,44 +19,47 @@ artemis（macOS colima）。
 │        ├─ REST API  :8888   ← 局域网 omp memory backend               │
 │        ├─ Web UI    :9999                                              │
 │        └─ 嵌入式 PostgreSQL（pg0）→ podman 卷 hindsight-data           │
-│  LLM key：/var/lib/hindsight/hindsight.env（0600，bootstrap 自 agenix）│
+│  LLM key：/run/hindsight/llm.env（0600，启动时从 agenix 读取）       │
 └────────────────────────────────────────────────────────────────────────┘
         ▲                    ▲
    apollo（omp）          artemis（omp）
-   http://athena:8888    http://athena:8888
+   http://athena:8888    http://100.64.0.18:8888
 ```
 
 - 服务定义：`hosts/olympians-athena/hindsight.nix`（`hosts/olympians-athena/default.nix`
   导入）；容器后端 podman 由 `modules/nixos/desktop/virtualisation.nix` 统一提供。
-- 端口：8888（API）、9999（UI）已在 `networking.firewall.allowedTCPPorts` 声明（防火墙
-  当前默认关闭，先声明将来打开不用补）。
-- 数据持久化：podman 卷 `hindsight-data` 挂载容器内 `/home/hindsight/.pg0`。注意 athena
-  的 podman `autoPrune --all` 每周清理未被引用的资源——**卷被容器引用即安全**；导入数据
-  前先确保容器已创建并停机（见迁移一节）。
+- HTTP API 使用 `http://athena:8888`，MCP 使用 `http://athena:8888/mcp`，Web UI 使用
+  `http://athena:9999`。Athena 当前关闭防火墙，两个端口已在 `networking.firewall.allowedTCPPorts`
+  声明。
+- 客户端地址：apollo 与 athena 本机的 omp 用 `http://athena:8888`；artemis 的 `apiUrl` 是
+  `http://100.64.0.18:8888`（athena 的 Tailnet 地址）。
+- 数据持久化：podman 卷 `hindsight-data` 挂载容器内 `/home/hindsight/.pg0`。注意 athena 的 podman
+  `autoPrune --all`
+  每周清理未被引用的资源——**卷被容器引用即安全**；导入数据前先确保容器已创建并停机（见迁移一节）。
 
 ## LLM 与 Embedding 配置
 
-| 项                           | 值                                     | 说明                                                                                                          |
-| ---------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `HINDSIGHT_API_LLM_PROVIDER` | `openai`                               | OpenAI 兼容协议                                                                                               |
-| `HINDSIGHT_API_LLM_BASE_URL` | `https://newapi.samuka007.top/v1`      | 自建 newapi 中转（baseUrl 必须带 /v1；scitrace gpt 系 503 时切来）                                            |
-| `HINDSIGHT_API_LLM_MODEL`    | `deepseek-v4.1-flash`                  | 与 omp `~/.omp/agent/models.yml` 的 newapi provider 同款                                                       |
-| `HINDSIGHT_API_LLM_API_KEY`  | `/var/lib/hindsight/hindsight.env`     | 0600 文件；由服务 `preStart` 从 `/run/agenix/omp-keys` 的 `newapi:` 行自动 bootstrap，不进 Nix store           |
-| Embeddings                   | 默认 `local`                           | 镜像内建 ONNX 本地模型（BAAI/bge-small-en-v1.5），无外部 embedding API 依赖                                   |
+| 项                                      | 值                                | 说明                                      |
+| --------------------------------------- | --------------------------------- | ----------------------------------------- |
+| `HINDSIGHT_API_LLM_PROVIDER`            | `openai`                          | OpenAI 兼容协议                           |
+| `HINDSIGHT_API_LLM_BASE_URL`            | `http://192.168.100.3:3425/v1`    | J1900 Magpie 网关                         |
+| `HINDSIGHT_API_LLM_MODEL`               | `codex/gpt-6.2-sol`               | 写入提取等其余 LLM 操作                   |
+| `HINDSIGHT_API_CONSOLIDATION_LLM_MODEL` | `codex/gpt-5.6-sol`               | 归并专用模型，2026-12-01 起生效           |
+| `HINDSIGHT_API_LLM_API_KEY`             | `/run/hindsight/llm.env`          | 服务每次启动从 agenix 的 `magpie:` 行提取 |
+| Embeddings                              | `local`（BAAI/bge-small-en-v1.5） | 镜像内建 ONNX 模型                        |
 
-key bootstrap 逻辑：文件不存在或为空时，`preStart` 提取 omp-keys 的 `gemini:` 行写入
-`HINDSIGHT_API_LLM_API_KEY=...`；omp-keys 缺 gemini 行则写空文件让容器照常启动（LLM 操作
-降级，下次重启重试）。**gemini key 轮换后需删除该文件并重启服务**重新提取。
+服务将网关 key 写到权限为 `0600` 的运行时文件。轮换 `/run/agenix/omp-keys` 中的 `magpie:`
+key 后，重启 `podman-hindsight.service` 即可读取新值。 [J1900 Magpie 网关与认证](./magpie.md)
 
 ## 启动、停止与自启
 
-服务生命周期由 NixOS 声明，`nixos-rebuild switch` 后 `hindsight.service` 随系统自启：
+服务由 NixOS 声明的 `podman-hindsight.service` 管理，随 Athena 启动。
 
 ```bash
-systemctl status hindsight        # 状态
-sudo systemctl stop hindsight     # 停止（数据卷保留）
-sudo podman logs -f hindsight     # 容器日志（LLM 调用失败在此可见）
-sudo podman ps                    # 容器列表（athena 的 docker 命令是 podman 兼容别名）
+systemctl status podman-hindsight       # 状态
+sudo systemctl stop podman-hindsight    # 停止（数据卷保留）
+sudo podman logs -f hindsight           # 容器日志（LLM 调用失败在此可见）
+sudo podman ps                          # 容器列表（athena 的 docker 命令是 podman 兼容别名）
 ```
 
 ## omp 集成（per-project-tagged）
@@ -70,6 +73,8 @@ hindsight:
   apiUrl: http://athena:8888
   scoping: per-project-tagged
 ```
+
+artemis 的 `apiUrl` 是 `http://100.64.0.18:8888`（athena 的 Tailnet 地址），其余机器用上面的地址。
 
 `per-project-tagged` 是默认 scoping，行为：
 
@@ -100,7 +105,8 @@ UI（`http://athena:9999`）或 API。
 artemis（macOS colima）上的旧实例数据在 docker 卷 `hindsight-data`。迁移顺序：
 
 1. **停 artemis 侧写入**：卸载 launchd 的 `hindsight-compose` agent（其 300s 兜底会重新
-   `docker-compose up -d`），再 `cd modules/darwin && docker-compose -p hindsight -f hindsight-compose.yml stop`。
+   `docker-compose up -d`），再
+   `cd modules/darwin && docker-compose -p hindsight -f hindsight-compose.yml stop`。
 2. **导出卷**（容器停机后 tar，避免 PG 数据不一致）：
    ```bash
    docker run --rm -v hindsight-data:/data -v /tmp:/backup alpine \
@@ -111,7 +117,7 @@ artemis（macOS colima）上的旧实例数据在 docker 卷 `hindsight-data`。
    ```bash
    sudo podman run --rm -v hindsight-data:/data -v /tmp:/backup:ro alpine \
      sh -c 'tar xzf /tmp/backup/hindsight-data.tgz -C /data'
-   sudo systemctl start hindsight
+   sudo systemctl start podman-hindsight
    ```
 5. **切换客户端**：apollo / artemis 的 `~/.omp/agent/config.yml` 把 `hindsight.apiUrl` 改为
    `http://athena:8888`，重开 omp 会话。
@@ -123,6 +129,7 @@ artemis（macOS colima）上的旧实例数据在 docker 卷 `hindsight-data`。
 ```bash
 curl -s http://athena:8888/health        # 服务端就绪（status: healthy, database: connected）
 curl -s http://athena:8888/docs          # API 文档页（FastAPI）
+curl -s http://athena:8888/version       # API 版本与已启用功能
 ssh athena -- sudo podman logs hindsight
 ```
 
@@ -134,19 +141,101 @@ omp 每会话首轮自动召回（`hindsight.autoRecall`），每 3 轮用户消
 
 - 容器起不来 / API 无响应：`ssh athena -- sudo podman logs hindsight`
   看启动错误；首次启动会做 embedding 维度探测与 LLM 连通性校验，relay 不通会记 4xx/5xx 但服务仍启动（LLM 相关操作降级）。
-- LLM 4xx（如 400 model 不存在）：确认 `HINDSIGHT_API_LLM_MODEL` 是 relay 当前可用模型（以 omp
-  `~/.omp/agent/models.yml` 各 provider 列表为准），改 `hindsight.nix` 的 environment 后 rebuild。
-- key 丢失 / 401：检查 `/var/lib/hindsight/hindsight.env` 是否非空；`/run/agenix/omp-keys`
-  是否已解密（`modules.secrets.desktop.enable`）。修正后删除 env 文件并重启服务重新 bootstrap。
+- LLM 返回 400 时，核对 `HINDSIGHT_API_LLM_MODEL` 与 J1900 Magpie 的 `/v1/models` 目录。
+- LLM 返回 401 时，检查 agenix 解密的 `/run/agenix/omp-keys` 是否包含 `magpie:` key，然后重启
+  `podman-hindsight.service`。
 - 中转模型拒绝 `response_format` 时，可在 `hindsight.nix` 的 environment 加
   `HINDSIGHT_API_LLM_STRUCTURED_OUTPUT_FORCED_TOOL = "true";`（强制工具调用式结构化输出）。
 - 拉镜像慢/失败：athena 经软路由透明代理直连 ghcr.io 即可（历史 FlClash / 镜像站方案均已废弃）。
-- 卷被误清（`podman volume ls` 无 hindsight-data）：autoPrune 只清未引用资源，容器存在即不会
-  发生；若被手动删除，按上文迁移一节从 artemis 备份重新导入。
+- 卷被误清（`podman volume ls`
+  无 hindsight-data）：autoPrune 只清未引用资源，容器存在即不会发生；若被手动删除，按上文迁移一节从 artemis 备份重新导入。
+
+### 归并积压、停滞与额度停放
+
+所有机器、所有项目的 omp 写入同一个库 `omp`，每条记忆带 `project:<仓库名>` 标签。`retain`
+写入的原始记忆由后台归并作业整理成观察结论，每轮处理 100 条，完成后自动排下一轮。作业的完整语义见
+[Hindsight 作业文档](https://hindsight.vectorize.io/developer/api/operations)。
+
+```bash
+BANK=http://athena:8888/v1/default/banks/omp
+curl -s "$BANK/stats" | jq '{pending_consolidation, failed_consolidation, total_observations}'
+curl -s "$BANK/operations?type=consolidation&limit=5" \
+  | jq '.operations[] | {status, updated_at, next_retry_at, progress}'
+```
+
+Nix 配置将单次归并请求限时设为 240 秒，并把归并模型单独设为
+`codex/gpt-5.6-sol`。归并层默认每批尝试 3 次，对可拆分的错误改用更小批次。配置用
+`HINDSIGHT_API_CONSOLIDATION_LLM_TIMEOUT` 设置时限， `HINDSIGHT_API_CONSOLIDATION_LLM_MAX_RETRIES=0`
+关闭单次调用内部的重试。
+
+Athena 当前通过
+`/usr/local/lib/systemd/system/podman-hindsight.service.d/50-consolidation-model.conf`
+把这四项设置追加到运行时环境文件，容器重建或宿主重启后仍然生效。下次部署 Nix 配置时由
+`hindsight.nix` 接管，届时删除该覆盖文件。Athena 的 `/etc/systemd/system` 指向只读的 Nix
+store，覆盖文件不能放在那里。
+
+Athena 的 Nix 配置将 `HINDSIGHT_API_WORKER_ID` 固定为
+`athena-hindsight`。容器重建时会回收此前由该标识领取的未完成作业，见
+[Hindsight 作业恢复实现](https://github.com/vectorize-io/hindsight/blob/v1.1.0/hindsight-api-slim/hindsight_api/worker/poller.py#L1480)。按操作单独设置模型的依据见
+[Hindsight 模型文档](https://hindsight.vectorize.io/developer/models)。
+
+- `omp` 库的归并批次大小当前为 4（2026-11-25 为绕过 120 秒时限所设，重启后仍保留）。GPT-5.6
+  Sol 单批实测 21 到 51 秒，在 240 秒时限内，可按需调回默认的 8。
+
+  ```bash
+  curl -fsS -X PATCH -H 'Content-Type: application/json' \
+    -d '{"updates":{"consolidation_llm_batch_size":4}}' "$BANK/config" \
+    | jq '.config.consolidation_llm_batch_size'
+  ```
+
+  覆盖写入库配置，重启后仍然生效。撤销时向同一接口发送
+  `{"updates":{"consolidation_llm_batch_size":null}}`，确认响应的 `overrides`
+  中已移除该字段。[Hindsight 配置实现](https://github.com/vectorize-io/hindsight/blob/v1.1.0/hindsight-api-slim/hindsight_api/config_resolver.py#L145-L153)
+
+- 归并作业长时间停在 `processing`
+  时，先核对领取作业的 worker。确认旧 worker 已退出后，取消其作业让下一个接手。队列为空时可手动触发一轮。
+
+  ```bash
+  curl -s -X DELETE "$BANK/operations/<operation_id>"
+  curl -s -X POST -H 'Content-Type: application/json' -d '{}' "$BANK/consolidate"
+  ```
+
+- `failed_consolidation` 大于 0：这些源记忆已永久失败，重新入队：
+
+  ```bash
+  curl -s -X POST -H 'Content-Type: application/json' -d '{}' "$BANK/consolidation/recover"
+  ```
+
+- 日志出现 `DataError: different vector dimensions 384 and 0`，调用栈在
+  `insert_observation`：观察结论的 HNSW 索引（`idx_mu_emb_obsv_*`）损坏，表里的数据没问题。在 athena 上进入容器里的 psql 重建它，`CONCURRENTLY`
+  不阻塞读写：
+
+  ```bash
+  sudo podman exec -it hindsight /home/hindsight/.pg0/installation/18.1.0/bin/psql \
+    -h /tmp -p 5432 -U hindsight -d hindsight -W
+  REINDEX INDEX CONCURRENTLY public.idx_mu_emb_obsv_24d1a730d91c4c26;
+  ```
+
+  密码在容器内的 `/home/hindsight/.pg0/instances/hindsight/instance.json`，不要写进仓库。
+
+- 网关返回 429（Codex 周窗口用满）：Hindsight 把归并和写入提取作业都停放，`next_retry_at`
+  是额度重置时间，日志有 `deferred until provider quota resets`。在 J1900 执行 `magpie quota reset`
+  之后 Hindsight 不会自己恢复，要对每个停放作业清除等待时间：
+
+  ```bash
+  curl -s -X POST -H 'Content-Type: application/json' -d '{}' "$BANK/operations/<operation_id>/retry"
+  ```
+
+  2026-11-24 实测：归并每小时约处理 800 条记忆，每 100 条约消耗 47 万 token（输入、输出与缓存读取合计）。
 
 ## 回滚
 
-1. athena 侧：`sudo systemctl stop hindsight`（数据卷保留；彻底清除
+归并模型通过 `HINDSIGHT_API_CONSOLIDATION_LLM_MODEL` 单独设置，其他 LLM 操作仍用
+`HINDSIGHT_API_LLM_MODEL`。只回滚归并模型时，改回 `hindsight.nix`
+的上一版本，同步修改或删除上述覆盖文件，再重启 `podman-hindsight.service`。`codex/gpt-5.6-sol`
+只指向 Codex 订阅，订阅额度用完时归并会被停放，不会转到中转。
+
+1. athena 侧：`sudo systemctl stop podman-hindsight`（数据卷保留；彻底清除
    `sudo podman volume rm hindsight-data`）。
 2. 从 nix 移除：删除 `hosts/olympians-athena/hindsight.nix` 及 `default.nix` 的 import 后 rebuild。
 3. artemis 回退：重新启用 `modules/darwin/hindsight.nix` 并 `just local`，omp `apiUrl` 改回
@@ -156,7 +245,7 @@ omp 每会话首轮自动召回（`hindsight.autoRecall`），每 3 轮用户消
 
 ## 相关文件
 
-- `hosts/olympians-athena/hindsight.nix`：容器服务 + key bootstrap + 端口声明
+- `hosts/olympians-athena/hindsight.nix`：容器服务、运行时 key 文件与端口声明
 - `hosts/olympians-athena/default.nix`：import 上者
 - `modules/nixos/desktop/virtualisation.nix`：podman 后端（全桌面主机共用）
 - `modules/darwin/hindsight.nix`：artemis 旧部署（待退役后删除）

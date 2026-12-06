@@ -77,42 +77,46 @@ IDA、Hopper 未安装，JEB 缺调用者激活并启动的 MCP 服务；macOS �
 `mcp.json`、依赖及绝对路径仍非 Nix 托管，其他机器或重装后需按其本机路径重新初始化。回滚只移除
 `mcpServers.rea` 后重新加载，勿用完整旧备份覆盖后续其他配置。
 
-### 本机轻量角色（smol）
+### 三台客户端的模型角色
 
-`~/.omp/agent/config.yml` 的 `modelRoles.smol` 使用
-`newapi/deepseek-v4.1-flash:low`：通过已有 NewAPI 中转和网关 key 调用 DeepSeek
-Flash，采用低思考档，不再让轻任务使用 Opus 的最高思考档。
-[DeepSeek 官方思考参数说明](https://api-docs.deepseek.com/guides/thinking_mode) 支持
-`low`；中转是否兼容以 OMP 实际请求为准。
+Athena、Apollo、Artemis 的 `modelRoles`
+使用相同分工：default、smol、slow、plan、vision、advisor、judge、commit、widget、review、tiny、memory 均为
+`magpie/auto/glm-5.4:high`。主用角色走 J1900 的 **Coding Auto 路由组**，稳定请求 ID 为
+`auto/glm-5.4`，智谱耗尽后回退到 GPT 6.1 Sol。 `task` 独立使用
+`magpie/codex/gpt-6.1-sol:high`，子任务经同一网关直接调用 GPT 6.1 Sol。
 
-这次仅改 `smol`，保留用户当前的默认角色
-`newapi/deepseek-v4.1-flash:max`，以及其余角色、白名单、排序和 fallback。新开 OMP 会话会读取该设置；已运行会话不保证自动刷新角色。
-`config.yml` 不受 Nix 托管，本节是本机变更的仓库回填记录，其他机器仍需手动设置同一个
-`modelRoles.smol`，不会随 rebuild 自动同步。
+三台均设置 `enabledProviders: [magpie]`、`modelProviderOrder: [magpie]` 与
+`enabledModels: [magpie/**]`；选择器只展示共享网关目录。各机已有直连 provider 定义不作为默认角色入口。这些是各机可写的
+`config.yml` 设置，不随 Nix rebuild 分发；本节记录三机相同策略。
 
-验证：OMP 18.13.1 从保存的 `smol` 选择器及思考档发起真实请求，临时禁用 retry /
-modelFallback 后，响应的 provider / model 为 `newapi` / `deepseek-v4.1-flash`，返回
-`NEWAPI_SMOL_OK`；完整烟测进程耗时 11.42 秒，包含启动开销，不作为模型吞吐基准。临时配置已移除，未修改模板、密钥包或 flake，也未切换系统。
+三台 `models.yml` 与共享模板对 Coding Auto 使用相同的 `modelOverrides`：名称 Coding
+Auto、支持思考和工具、文字与图片输入、500K 上下文、128K 输出上限，并显式发送 OpenAI 格式的思考档。这是对旧版 OMP 目录解析差异的配置覆盖；不复制其余网关模型清单。
 
-回滚：仅将本机 `modelRoles.smol` 改回 `scitrace/claude-opus-5-5:max`，再新开会话；保留其余设置。
+2026-11-27 三机实测：使用保存的默认角色识别左右红蓝图片、实际执行 bash 工具并继续回复，均通过。J1900 对应六次请求均记录两个智谱账号已用 100%，只调用 Codex
+6.1 Sol，思考档 high、HTTP
+200，没有 NewAPI 尝试；三台角色配置的摘要一致。Athena 普通 TUI 显示 Coding Auto 与 500K。
+
+独立问题：Athena 的 `redteam-drill-omp` 插件在 OMP 19.2.1 启动时报告缺少 `truncateToWidth`
+导出；模型链路已通过，插件兼容性未在本次范围内修改。
 
 ### 本机自动模型 fallback
 
-`~/.omp/agent/config.yml` 设置 `retry.modelFallback: false`，并移除 `retry.fallbackChains`。此前
-`newapi/* → sci-openai/gpt-5.6-sol`
-的自动备选链已关闭：原模型调用失败时，不再自动换到其他模型或 provider。`retry.enabled: true` 与
-`retry.maxRetries: 10`
-保留，可重试错误仍在同一模型上重试；不可重试错误直接报出。默认角色、`smol`、白名单和所有 key 不变。
+跨模型 fallback 由 J1900 Magpie 负责，Coding Auto 采用 `routing=order`、`stays=turn`：
 
-这是本机手工配置，不属于 `models.yml`
-模板；其他机器需自行同步这两个变更，不会随 rebuild 自动分发。重开 OMP 会话确保读取新设置。
+1. `zhipu/glm-5.4#ed8c20a8fe`：智谱账号一。
+2. `zhipu/glm-5.4#a03073572b`：智谱账号二。
+3. `codex/gpt-6.1-sol`：Codex 订阅。
 
-验证：OMP 18.13.1 CLI 读取的有效开关为 false、备选链为空；受控本地 HTTP
-400 失败烟测中，即使临时测试配置保留一条可用备选链，禁用开关后也只请求原模型、返回原错误，不访问备选模型。同一测试开启开关时确实会调用备选模型成功，排除了备选链本身不可用造成的假通过。烟测不调用真实供应商，不使用真实 key，临时服务和文件均已清理。
+成员按具体 key ID 绑定，避免账号一的入口自动改用账号二而使顺序不明确。NewAPI 不在此组，独立的 `glm`
+provider 也不参与。账号无额度或无法回答时，网关选择下一成员；当前回复的工具往返保持 `stays=turn`
+亲和，下次用户发言重新按顺序选择。工作窗口统一为 500000 token。
 
-回滚：将 `retry.modelFallback`
-改回 true，并按需恢复明确的备选链，再重开会话；只打开开关而没有链不会恢复原来的 NewAPI →
-GPT 中转路由。语义依据：[OMP 18.13.1 重试策略](https://github.com/can1357/oh-my-pi/blob/v18.13.1/docs/non-compaction-retry-policy.md)。
+OMP 三台保持同样的错误重试：`enabled=true`、`maxRetries=10`、`baseDelayMs=500`、
+`maxDelayMs=300000`；`modelFallback=false`、`fallbackChains={}`，由网关唯一负责跨模型选择。因此 OMP 开关为 false 不会关闭网关的组内回退，也不存在客户端备选链遮住网关策略的问题。
+
+新开会话读取角色、白名单与刷新后的组名称。已有会话若请求
+`auto/glm-5.4`，网关立即按当前组路由；已有会话手动选中的其他具体型号保持其选择，需重新选 Coding
+Auto。实际后端以 J1900 路由审计为准。回滚时只调整此组的成员顺序或三台的角色选择，不覆盖各机其他配置。
 
 ## Magpie 共享网关
 
@@ -122,16 +126,15 @@ J1900 上的单一 Magpie 实例独立管理上游、账号和路由；OMP 模�
 
 `@MAGPIE_BASE_URL@` 由 `omp-sync.py` 按 hostname 渲染：`j1900` 得
 `http://127.0.0.1:3425/v1`（网关所在机，回环免 key），Apollo、Athena、Artemis 等客户端得
-`http://192.168.100.3:3425/v1`。2026-11-08 从 Athena 迁移，Artemis 离线待部署。
+`http://192.168.100.3:3425/v1`。Athena、Apollo、Artemis 均已连接 J1900。
 
 `@MAGPIE_KEY@` 来自 `omp-keys.age` 的 `magpie:` 行，由 `omp-sync.py`
 注入，缺失时拒绝生成。Apollo、Artemis 共用同一把网关 key；各机 `.omp/agent/config.yml` 增量加入
 `modelProviderOrder: [..., magpie]` 与
-`enabledModels: [..., magpie/**]`。原有 provider、OAuth 登录、默认角色和用户自己的 retry 调整保持不变。
+`enabledModels: [..., magpie/**]`。角色和备选链中的 provider 前缀也须一致。
 
-目录或路由变更后运行 `omp models refresh magpie`，选择器形如
-`magpie/newapi/deepseek-v4.1-flash`。回环 `127.0.0.1`
-只对网关所在机器有效；J1900 用回环，其他客户端必须用 J1900 的局域网地址。
+目录或路由变更后运行 `omp models refresh magpie`，选择器形如 `magpie/codex/gpt-6.1-sol`。回环
+`127.0.0.1` 只对网关所在机器有效；J1900 用回环，其他客户端必须用 J1900 的局域网地址。
 
 0.1.1846 在网关本机写自己的 LAN 地址时，会生成 `auth: none` +
 LAN 地址的无效组合，被网关以 401 拒绝；此约束随网关迁到 J1900。旧 Athena 的复现见
@@ -152,7 +155,8 @@ OAuth 分流、两仓库发布顺序、增量合并、候选生成、选择器�
   key 时修改。已有 key 可复用时，不重写密钥包、不无意义更新 flake。
 - 本机 `config.yml` 的白名单与排序需增量更新，保留旧 provider、默认角色和 fallback。
 - 模型 ID 内含 `/` 时用 `provider/**`，例如 Apollo 的 `magpie/**`；`magpie/*` 的 `*` 不跨
-  `/`，会漏掉 `magpie/auto/gpt-6.1-sol` 和 `magpie/group/sol-any`。修正后重开普通会话，具体证据见
+  `/`，会漏掉嵌套模型 ID。此处是 `enabledModels`
+  的 glob 规则，区别于 retry 的 provider 通配符；具体历史证据见
   [Magpie Auto 路由验收](./magpie.md#apollo-auto-路由可见性与-lan-验收2026-10-29)。
 - 验收必须包括普通新会话的 `/model`；目录列表和显式 `--model` 请求成功不能代替它。
 
@@ -251,8 +255,8 @@ Flash 的正式 API ID 是 `deepseek-flash`，当前对应 V4.1-Flash-1017。本
   `sci-openai`（key 行与占位符同步改名），`openai` 这个名字让给将来的官方直连（内置 provider）。
 
 回滚：仅移除模板 `newapi` 块、`omp-sync.py` 的 `@NEWAPI_KEY@`
-校验和本机对应选择器项，再安全生成。保留官方 `deepseek` 和 OAuth 通道；`newapi:`
-key 仍被 Hindsight 等服务使用，不随模型配置删除。
+校验和本机对应选择器项，再安全生成。保留官方 `deepseek` 和 OAuth 通道；athena 的 Hindsight 已改用
+`magpie:` key，删除 `newapi:` key 前先确认没有其他服务在用。
 
 ## openai-codex provider（ChatGPT 官方 OAuth，2026-10-28）
 

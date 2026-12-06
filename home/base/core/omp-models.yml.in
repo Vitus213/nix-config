@@ -550,7 +550,7 @@ providers:
         name: openai-codex · GPT-6.1 Terra
       gpt-daybreak-blue-latest:
         name: openai-codex · GPT Daybreak Blue
-  # Magpie 独立管理上游与路由；OMP 只读取网关当前目录。
+  # Magpie 管理目录与路由；显式声明 Coding Auto 能力，保持不同 OMP 版本行为一致。
   # 地址按本机 hostname 由 omp-sync.py 选择：J1900（网关所在机）用回环，其余客户端用 J1900 局域网地址。
   magpie:
     baseUrl: @MAGPIE_BASE_URL@
@@ -562,3 +562,14 @@ providers:
       promptCacheSessionHeader: x-session-affinity
     discovery:
       type: openai-models-list
+    modelOverrides:
+      auto/glm-5.4:
+        name: Coding Auto
+        reasoning: true
+        supportsTools: true
+        input: [text, image]
+        contextWindow: 500000
+        maxTokens: 128000
+        compat:
+          supportsReasoningEffort: true
+          thinkingFormat: openai
