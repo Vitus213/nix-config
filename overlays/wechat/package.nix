@@ -190,7 +190,6 @@ stdenvNoCC.mkDerivation {
       --set XLOCALEDIR "${libx11}/share/X11/locale" \
       --set QT_QPA_PLATFORM wayland \
       --set QT_IM_MODULE text-input-unstable-v3 \
-      --set NIXOS_OZONE_WL 1 \
       --set-default QT_AUTO_SCREEN_SCALE_FACTOR 1
   '';
 
@@ -206,13 +205,12 @@ stdenvNoCC.mkDerivation {
       "$out/opt/wechat/RadiumWMPF/runtime/libffmpeg.so" \
       "$out/opt/wechat/RadiumWMPF/runtime/WeChatAppEx"
 
+    # WeChatAppEx 4.1.13.26 never completes its WMPF handshake on native Wayland (the
+    # host relaunches it every 40 s: "FlueGlobalStorage, fail to get keys from db"), so
+    # it stays on X11 while the Qt main window stays on Wayland. Chromium keeps the last
+    # --ozone-platform, hence append after WeChat's own switch.
     wrapProgramShell "$out/opt/wechat/RadiumWMPF/runtime/WeChatAppEx" \
-      --run '
-        if [ -n "''${NIXOS_OZONE_WL:-}" ] && [ -n "''${WAYLAND_DISPLAY:-}" ]; then
-          export GDK_BACKEND=wayland
-          set -- --ozone-platform=wayland "$@"
-        fi
-      '
+      --run 'set -- "$@" --ozone-platform=x11'
   '';
 
   passthru = {

@@ -41,8 +41,9 @@
   原样保留，不自动迁移、合并或删除；普通家目录已有的微信数据不会被配置脚本覆盖。
 - 微信局部设置 `QT_QPA_PLATFORM=wayland`、`QT_IM_MODULE=text-input-unstable-v3`，保留
   `WAYLAND_DISPLAY`，不再强制 xcb/Fcitx 模块。
-- 微信局部设置 `NIXOS_OZONE_WL=1`，供上游 WeChatAppEx 子进程包装选择 Wayland；保留 GL/EGL 与 FFmpeg
-  ABI 修补。
+- 内置网页引擎 WeChatAppEx 被包装强制为 X11（XWayland）：在微信自己的参数之后追加
+  `--ozone-platform=x11`，覆盖微信按主窗口平台传入的
+  `--ozone-platform=wayland`；主窗口仍是原生 Wayland。保留 GL/EGL 与 FFmpeg ABI 修补。
 - NVIDIA 使用系统驱动与 EGL 配置；不再需要 FHS 层透传，也不用包内 Mesa 代替宿主驱动。
 - XDG autostart 使用 `pkgs.wechat` 的 `wechat.desktop`，登录桌面会话后自动启动微信。
 - Fcitx5/Rime 小鹤双拼保持不变，中文引擎不承担图片剪贴板格式转换。
@@ -65,6 +66,25 @@ QQ:
 - 实测无该参数时整屏缩略图为黑屏；加入参数后 portal 能返回实时 Niri 桌面画面。
 - 详细反馈环、OBS 与腾讯会议对照见 [Wayland 屏幕共享](./wayland-screen-sharing.md)。
 
+### 微信链接、位置卡片与内置网页
+
+- 微信内置网页引擎是
+  `RadiumWMPF/runtime/WeChatAppEx`：聊天里的 http(s) 链接、公众号文章、位置卡片地图、文件预览和小程序都由它渲染。
+- 现象：点击链接或卡片没有反应，也没有新窗口。
+- 原因：主窗口以 `QT_QPA_PLATFORM=wayland` 运行时，微信给 WeChatAppEx 传入
+  `--ozone-platform=wayland`； `4.1.13.26`
+  的 WeChatAppEx 在原生 Wayland 下无法完成初始化（只有 browser/zygote 进程，不启动 GPU 进程和 renderer）。主进程等待 40 秒后报
+  `FlueGlobalStorage, fail to get keys from db`，再拉起一个 WeChatAppEx；实测一次登录会话共拉起 11 个实例后停止重试，此后所有依赖内置网页的操作都无响应，每个残留实例空转约占 0.1 个核。
+- 处理：包装脚本追加
+  `--ozone-platform=x11`，Chromium 取最后一个值，WeChatAppEx 经 XWayland 运行；主窗口仍为原生 Wayland。
+- 排除项：默认浏览器与 `xdg-open → zen` 链路、文件类型关联（doc/docx → LibreOffice
+  Writer）均正常；对齐上游 [nixpkgs PR #589331](https://github.com/NixOS/nixpkgs/pull/589331)
+  的打包修正（去掉 Wayland 强制包装、补 `libsecret`/`pciutils`）后问题依旧，说明与打包依赖无关。
+- 替代办法（仅普通 http(s) 链接）：设置中打开“使用系统默认浏览器打开第三方网页”，链接改由 `xdg-open`
+  交给 Zen；位置卡片、公众号文章和小程序仍依赖 WeChatAppEx。
+- 验证方法（无需登录）：用临时 HOME 启动微信约 45 秒并把 stderr 写入文件。修复前每 40 秒出现一条上述报错并新增一个顶层 WeChatAppEx；修复后只启动一次，且出现
+  `--type=gpu-process`、`--type=utility` 子进程。
+
 ## 为什么这样选
 
 - 新版官方 Linux 微信支持原生 Wayland；局部回移已维护的 DEB 配方，避免为更新单个应用升级整个系统或另引一套 Nixpkgs 包集合。
@@ -81,6 +101,8 @@ QQ:
 - 仓库全局已设置
   `QT_QPA_PLATFORM=wayland`，会跳过新版上游启动器“变量为空时”的自动选择分支，因此微信启动器同时显式设置平台和输入法模块。
 - XIM 恢复服务继续服务 XWayland 应用；新版微信不再要求诊断结果为 `x11::0` 或 `fcitx4`。
+- WeChatAppEx 的原生 Wayland 初始化在 `4.1.13.26`
+  实测不可用，所以只把这个子进程固定到 X11，主窗口保持 Wayland 以保留 `text-input-v3` 输入。
 
 参考:
 
@@ -145,6 +167,9 @@ fcitx5-diagnose
 - 用 `niri msg --json windows` 检查微信主窗口的 PID 对应实际微信进程，而不是
   `xwayland-satellite`；不能只凭 app-id 判断协议。
 - 检查截图复制后的 Ctrl+V 与右键粘贴是否出现图片预览，再分别检查文件选择、保存和小程序。
+- 点击聊天里的链接、位置卡片和文件卡片应打开对应页面或应用；`pgrep -x wechat` 对应进程的子进程中，带
+  `--instance-index` 的顶层 WeChatAppEx 只有一个，且存在 `--type=gpu-process`、`--type=renderer`
+  的 WeChatAppEx 子进程。
 - XIM 健康检查仅验证其他 XWayland 应用的兼容路径，不作为新版微信原生 Wayland 输入验收。
 
 ## 回滚

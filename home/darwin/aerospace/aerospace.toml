@@ -9,11 +9,7 @@ after-login-command = []
 # 'after-startup-command' is run after 'after-login-command'
 # Available commands : https://nikitabobko.github.io/AeroSpace/commands
 after-startup-command = [
-  # Highlight focused windows with colored borders
-  #
-  # JankyBorders has a built-in detection of already running process,
-  # so it won't be run twice on AeroSpace restart
-  'exec-and-forget borders active_color=0xffe1e3e4 inactive_color=0xff494d64 width=5.0',
+  'exec-and-forget /usr/bin/open "$HOME/Applications/Tern.app"',
 ]
 
 # Start AeroSpace at login
@@ -120,9 +116,9 @@ alt-shift-equal = 'resize smart +50'
 # See: https://nikitabobko.github.io/AeroSpace/commands#workspace
 alt-1 = 'workspace 1Terminal'
 alt-2 = 'workspace 2Browser'
-alt-3 = 'workspace 3Docs'
+alt-3 = 'workspace 3Code'
 alt-4 = 'workspace 4Codex'
-alt-5 = 'workspace 5Code'
+alt-5 = 'workspace 5Docs'
 alt-6 = 'workspace 6Chat'
 alt-7 = 'workspace 7Mail'
 alt-8 = 'workspace 8Music'
@@ -136,9 +132,9 @@ alt-b = 'workspace B'
 # See: https://nikitabobko.github.io/AeroSpace/commands#move-node-to-workspace
 alt-shift-1 = 'move-node-to-workspace 1Terminal'
 alt-shift-2 = 'move-node-to-workspace 2Browser'
-alt-shift-3 = 'move-node-to-workspace 3Docs'
+alt-shift-3 = 'move-node-to-workspace 3Code'
 alt-shift-4 = 'move-node-to-workspace 4Codex'
-alt-shift-5 = 'move-node-to-workspace 5Code'
+alt-shift-5 = 'move-node-to-workspace 5Docs'
 alt-shift-6 = 'move-node-to-workspace 6Chat'
 alt-shift-7 = 'move-node-to-workspace 7Mail'
 alt-shift-8 = 'move-node-to-workspace 8Music'
@@ -204,12 +200,12 @@ PATH = '/opt/homebrew/bin:/opt/homebrew/sbin:${PATH}'
 # =================================================================
 
 [[on-window-detected]]
-if.app-id = 'com.mitchellh.ghostty'
+if.app-id = 'so.stencil.tern'
 run = ['layout tiling', 'move-node-to-workspace 1Terminal']
 
 [[on-window-detected]]
-if.app-id = 'org.alacritty'
-run = 'move-node-to-workspace 1Terminal'
+if.app-id = 'com.mitchellh.ghostty'
+run = ['layout tiling', 'move-node-to-workspace 1Terminal']
 
 [[on-window-detected]]
 if.app-id = 'com.google.Chrome'
@@ -221,19 +217,11 @@ run = 'move-node-to-workspace 2Browser'
 
 [[on-window-detected]]
 if.app-id = 'notion.id'
-run = 'move-node-to-workspace 3Docs'
+run = 'move-node-to-workspace 5Docs'
 
 [[on-window-detected]]
 if.app-id = 'abnerworks.Typora'
-run = 'move-node-to-workspace 3Docs'
-
-[[on-window-detected]]
-if.app-id = 'md.obsidian'
-run = 'move-node-to-workspace 3Docs'
-
-[[on-window-detected]]
-if.app-id = 'ru.keepcoder.Telegram'
-run = 'move-node-to-workspace 6Chat'
+run = 'move-node-to-workspace 5Docs'
 
 [[on-window-detected]]
 if.app-id = 'com.tencent.xinWeChat'
@@ -241,10 +229,6 @@ run = 'move-node-to-workspace 6Chat'
 
 [[on-window-detected]]
 if.app-id = 'com.tencent.WeChat'
-run = 'move-node-to-workspace 6Chat'
-
-[[on-window-detected]]
-if.app-id = 'com.electron.lark'
 run = 'move-node-to-workspace 6Chat'
 
 [[on-window-detected]]
@@ -256,49 +240,12 @@ if.app-id = 'com.tencent.QQ'
 run = 'move-node-to-workspace 6Chat'
 
 [[on-window-detected]]
-if.app-id = 'com.tencent.WeWorkMac'
-run = 'move-node-to-workspace 6Chat'
-
-[[on-window-detected]]
-# if.app-id = 'com.tencent.WeWorkMac'
-if.app-id = 'com.tinyspeck.slackmacgap'
-run = 'move-node-to-workspace 6Chat'
-
-[[on-window-detected]]
-if.app-id = 'com.openai.chat'
-run = ['layout tiling', 'move-node-to-workspace 4Codex']
-
-[[on-window-detected]]
-if.app-name-regex-substring = 'ChatGPT'
-run = ['layout tiling', 'move-node-to-workspace 4Codex']
-
-[[on-window-detected]]
-if.app-name-regex-substring = 'Codex'
-run = ['layout tiling', 'move-node-to-workspace 4Codex']
-
-[[on-window-detected]]
-if.app-id = 'com.anthropic.claudefordesktop'
-run = ['layout tiling', 'move-node-to-workspace 4Codex']
-
-[[on-window-detected]]
-if.app-name-regex-substring = 'Claude'
-run = ['layout tiling', 'move-node-to-workspace 4Codex']
-
-[[on-window-detected]]
-if.app-id = 'com.microsoft.VSCode'
-run = ['layout tiling', 'move-node-to-workspace 5Code']
-
-[[on-window-detected]]
 if.app-id = 'dev.zed.Zed'
-run = ['layout tiling', 'move-node-to-workspace 5Code']
+run = ['layout tiling', 'move-node-to-workspace 3Code']
 
 [[on-window-detected]]
 if.app-name-regex-substring = 'Zed'
-run = ['layout tiling', 'move-node-to-workspace 5Code']
-
-[[on-window-detected]]
-if.app-id = 'com.todesktop.230313mzl4w4u92' # Cursor AI Editor
-run = ['layout tiling', 'move-node-to-workspace 5Code']
+run = ['layout tiling', 'move-node-to-workspace 3Code']
 
 [[on-window-detected]]
 if.app-id = 'com.apple.mail'
@@ -308,10 +255,6 @@ run = 'move-node-to-workspace 7Mail'
 [[on-window-detected]]
 if.app-id = 'com.apple.iCal'
 run = 'move-node-to-workspace 7Mail'
-
-[[on-window-detected]]
-if.app-id = 'com.tencent.QQMusicMac'
-run = 'move-node-to-workspace 8Music'
 
 [[on-window-detected]]
 if.app-id = 'com.netease.163music'
@@ -325,29 +268,13 @@ run = ['layout floating', 'move-node-to-workspace 9File']
 if.app-id = 'com.apple.iBooksX'
 run = ['layout floating', 'move-node-to-workspace 9File']
 
-[[on-window-detected]]
-if.app-id = 'net.cozic.joplin-desktop'
-run = ['layout floating', 'move-node-to-workspace 9File']
-
 # Book/Picture Preview
 [[on-window-detected]]
 if.app-id = 'com.apple.Preview'
 run = ['layout floating', 'move-node-to-workspace 9File']
 
 [[on-window-detected]]
-if.app-id = 'org.wireshark.Wireshark'
-run = ['layout floating', 'move-node-to-workspace 0Other']
-
-[[on-window-detected]]
-if.app-id = 'ai.elementlabs.lmstudio'
-run = ['layout floating', 'move-node-to-workspace 0Other']
-
-[[on-window-detected]]
 if.app-id = 'com.ccswitch.desktop'
-run = 'move-node-to-workspace 0Other'
-
-[[on-window-detected]]
-if.app-id = 'us.zoom.xos'
 run = 'move-node-to-workspace 0Other'
 
 # Auth UI - do not move it
@@ -375,9 +302,9 @@ run = ['layout floating']
 [workspace-to-monitor-force-assignment]
 1Terminal = 'main'
 2Browser = 'main'
-3Docs = 'main'
+3Code = 'main'
 4Codex = 'main'
-5Code = 'main'
+5Docs = 'main'
 A = 'main'
 B = 'main'
 
