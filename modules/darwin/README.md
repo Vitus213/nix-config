@@ -27,7 +27,10 @@ profile；旧容器、镜像和卷已清空，Hindsight 服务由 Athena 提供�
 ## Artemis 的 FlClash
 
 Artemis 通过 Homebrew 的官方 `chen08209/tap/flclash` 安装到 `/Applications/FlClash.app`。J1900 的
-`新增订阅` 和 `SELOM` 地址由 agenix 解密到 `/run/agenix/flclash-subscriptions`，供 `vitus` 读取。
+`新增订阅` 和 `SELOM` 地址由 agenix 解密到 `/run/agenix/flclash-subscriptions`，供 `vitus`
+读取。两份订阅已导入 FlClash。0.9.4 把订阅列表保存在
+`~/Library/Application Support/com.follow.clash/` 的 `database.sqlite`，配置文件在
+`profiles/`；重装或升级应用不会丢，删除这个目录才需要重新导入。
 
 需要重新导入时，在 Artemis 运行以下命令，再在 FlClash 的「配置 → 添加 → 链接」切到批量模式并粘贴。
 

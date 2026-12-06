@@ -6,6 +6,7 @@
 
 2026-12-07：
 
+- [artemis 移除 CC Switch](./changelog/2026-12.md#artemis-drop-cc-switch)
 - [artemis 恢复常用应用，补 Go 工具链和 Magpie 桌面端](./changelog/2026-12.md#artemis-restore-apps)
 
 2026-12-06：

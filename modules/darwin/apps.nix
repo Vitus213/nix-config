@@ -106,7 +106,6 @@ in
       "tailscale-app" # 远程连接
       "stats" # 菜单栏系统状态
       "jordanbaird-ice" # 菜单栏管理
-      "cc-switch" # AI 编码代理的配置切换
       "notion" # 笔记与文档
       "obsidian" # 笔记
 

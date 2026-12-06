@@ -53,8 +53,8 @@ prompts 三项保持关闭，避免自动连接本机 agent 或分发远端配�
 
 OMP 继续直接连接 J1900，保持当前安装与 provider 配置。不要在 Magpie 的 Agents 页对 OMP 点 Connect、Reapply 或选择模型；手工维护且未被 Magpie 连接过的 OMP 不会被自动目录同步接管。更新桌面端时修改包定义里的版本、下载地址和 SHA-256 再部署；J1900 的版本不随桌面端变化。
 
-Codex 使用自定义 `model_provider`（例如 CC Switch 的 `custom`）时，Magpie 每次同步都会把它早期用
-`openai` 开始的会话改成当前 provider：原地改写会话记录文件首行和 `~/.codex/state_5.sqlite`
+Codex 使用自定义 `model_provider`（artemis 上是 `custom`）时，Magpie 每次同步都会把它早期用 `openai`
+开始的会话改成当前 provider：原地改写会话记录文件首行和 `~/.codex/state_5.sqlite`
 里的行，让 Codex 能在该 provider 下继续它们，并在自己的 `stash.json` 记下
 `codex.lent`。这发生在同步里，不以连接 Codex 为前提；对未连接的 Codex 执行断开也不会阻止它。
 

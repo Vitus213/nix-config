@@ -6,14 +6,14 @@ artemis 的 245 GB APFS 容器包含独立的 `/nix`
 
 ## 应用集合
 
-`modules/darwin/apps.nix` 与 `hosts/darwin-artemis/default.nix` 合并后声明 23 个 Homebrew
+`modules/darwin/apps.nix` 与 `hosts/darwin-artemis/default.nix` 合并后声明 22 个 Homebrew
 cask、7 个直接 formula 和 2 个 tap。
 
 | 用途             | Homebrew cask                                                                                   |
 | ---------------- | ----------------------------------------------------------------------------------------------- |
 | 桌面与输入       | `wetype`、`squirrel-app`、`zen`、`google-chrome`、`zed`、`nikitabobko/tap/aerospace`、`ghostty` |
 | 网络             | `tailscale-app`、`chen08209/tap/flclash`                                                        |
-| 菜单栏与代理配置 | `stats`、`jordanbaird-ice`、`cc-switch`                                                         |
+| 菜单栏           | `stats`、`jordanbaird-ice`                                                                      |
 | 沟通与文档       | `wechat`、`feishu`、`tencent-meeting`、`notion`、`typora`、`obsidian`                           |
 | 播放、认证与传输 | `iina`、`ente-auth`、`localsend`                                                                |
 | 截图与剪贴板     | `shottr`、`maccy`                                                                               |
