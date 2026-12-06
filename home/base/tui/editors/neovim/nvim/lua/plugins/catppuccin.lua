@@ -1,8 +1,8 @@
 return {
   "catppuccin/nvim",
-  name = "catppuccin",
+  name = require("theme").name,
   opts = function(_, opts)
-    opts.flavour = "mocha" -- latte, frappe, macchiato, mocha
+    opts.flavour = require("theme").flavor
     opts.transparent_background = true -- setting the background color.
   end,
 }

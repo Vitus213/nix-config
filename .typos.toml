@@ -52,3 +52,4 @@ ist = "ist"
 # SPA（PipeWire）buffer 真实字段名
 datas = "datas"
 n_datas = "n_datas"
+ratatui = "ratatui"

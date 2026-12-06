@@ -7,7 +7,6 @@
 let
   cfg = config.modules.desktop.workApps;
   webappsDir = "${config.home.homeDirectory}/.local/share/webapps";
-
   # Notion / Linear 没有官方 Linux 客户端，用 Chrome（browsers.nix 安装）的 --app 模式打开官方网页：
   # - 独立 user-data-dir：每个 App 单独进程与登录态，--class 才会生效；
   # - --class：设置窗口的 app-id，供 niri 窗口规则匹配（见 niri/conf/windowrules.kdl）。
@@ -33,7 +32,8 @@ in
 
   config = lib.mkIf cfg.enable {
     home.packages = [
-      pkgs.slack # 官方客户端；未设置 NIXOS_OZONE_WL 时默认走 X11
+      # 官方客户端；版本与 Wayland 剪贴板修补由 overlays/slack 管理。
+      pkgs.slack
     ];
 
     # 登录后自启动 Slack；与 xdg/autostart.nix 的条目列表合并

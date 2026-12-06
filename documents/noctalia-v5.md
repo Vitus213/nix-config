@@ -22,19 +22,22 @@ Athena 的 Niri 会话此前已锁定；停止旧 Shell 后合成器保留锁定
 `noctalia msg session lock` 后已接管锁屏，截图确认壁纸、时钟和密码输入框正常，IPC 返回
 `locked=true`，保持原有锁定边界。尚未在 Athena 输入错误/正确密码、验收解锁后桌面、重新登录或重启；Apollo 的验收不能代替这些检查。
 
-## 固定版本与两个补丁
+## 固定版本与本地覆盖
 
 - `flake.nix` 的 `noctalia` input 固定
-  `c2573248a89470383e41b8e1ac432424691cbc1f`（5.5.0），保留上游自己的 nixpkgs
-  `f9a75f41be3a74eab55d3a7679d34ad6cc0da977`，不 follows 主输入。
-- `noctalia-plugins` 是非 flake input，固定 community-plugins
-  `33d7ba696a6644016ae3c0706c0b5fcf066e42e8`。
-- `overlays/noctalia/default.nix` 从官方 `packages.<system>.default` 派生 `pkgs.noctalia`，只追加
-  `dedicated-pam.patch` 和
-  `workspace-states.patch`。仅支持 x86_64-linux/aarch64-linux，其他平台不求值此包。
-- PAM 补丁绑定
-  `noctalia-lock`；工作区补丁只改变 Regular 模式，采用主色焦点、占用低强调、独立 urgent 红点和 hover 描边。详见
-  [PAM](./lockscreen-pam.md)、[工作区状态](./noctalia-workspace-urgent.md)。
+  `6bcea5968d17b7750e27f19f1827dce1a31bbc98`（仍为 5.5.0），包含正式 PAM
+  helper，保留上游自己的 nixpkgs，不 follows 主输入。
+- `noctalia-plugins` 是非 flake input，继续固定 community-plugins
+  `33d7ba696a6644016ae3c0706c0b5fcf066e42e8`，本次不更新社区插件。
+- `overlays/noctalia/default.nix` 从官方 `packages.<system>.default` 派生 `pkgs.noctalia`，通过
+  `-Dpam_service=noctalia-lock` 选择专用 PAM 栈，删除旧 `dedicated-pam.patch`。
+- 唯一保留的 C++ 补丁是
+  `workspace-states.patch`，只改变 Regular 模式，保留主色焦点、占用低强调、独立 urgent 红点和 hover 描边。新旧固定提交之间工作区实现未变，不需要改写补丁。仅支持 x86_64-linux/aarch64-linux。
+- 2026-11-15 Apollo 已 switch 到
+  `96ns5xgjl1qwkv9nj9by3qln171m4dn1`，新 Noctalia 进程使用上述提交且 IPC 正常；本页先前密码验收属于 11 月 13 日旧提交，新 helper 尚待本人复测。2026-11-16 已确认当前内核与 NVIDIA 模块更新到位、CDI 服务执行成功，见
+  [部署记录](./host-shared-modules.md#维护与验证)。
+
+详见 [PAM](./lockscreen-pam.md)、[工作区状态](./noctalia-workspace-urgent.md)。
 
 旧 QML urgency 刷新 overlay 已移除；没有旧可执行命令、服务或插件 IPC 兼容别名。`noctalia-shell.kdl`
 文件名按原有 include 保留，其内容在切换时迁移。
@@ -72,7 +75,7 @@ Manager `Result=success`、`ExecMainStatus=0`。
 
 ## 保留的桌面行为与原生边界
 
-顶栏顺序保持：左侧 launcher、clock、CPU/load/RAM/RX/TX/disk、活动窗口、媒体；中间数字工作区；右侧通知、电池、音量、亮度、TOTP、番茄钟、托盘、控制中心。监控六项共用 capsule，磁盘路径
+顶栏左侧是启动器、时钟、CPU/load/RAM/RX/TX/disk、活动窗口和媒体，中间是数字工作区。右侧依次是番茄钟、托盘抽屉与固定的微信和 Slack 图标、通知、电池、音量、亮度、TOTP 和控制中心。微信和 Slack 使用各自的原生托盘状态图标，排在通知铃铛左侧。其他应用入口在抽屉内。监控六项共用 capsule，磁盘路径为
 `/`，详见 [系统监控](./noctalia-system-monitor.md)。
 
 壁纸目录仍为 `/home/vitus/Pictures/Wallpapers`，基础图片
@@ -80,7 +83,8 @@ Manager `Result=success`、`ExecMainStatus=0`。
 
 `noctalia.service` 使用
 `Type=notify`、`After=niri.service`、`Before=graphical-session.target`、`PartOf=graphical-session.target`、`WantedBy=niri.service`，前台运行。只显式设置
-`TERMINAL=kitty`，不能带 `-e`；全局 Qt / qt6ct 配置保留。`launch_apps_as_systemd_services=true`
+`TERMINAL=kitty`，不能带 `-e`；Qt 应用继续使用
+`QT_STYLE_OVERRIDE=kvantum`，qt6ct 已退役。`launch_apps_as_systemd_services=true`
 将启动器应用放入独立 transient user
 service。已实际启动 kitty 内的心跳任务，重启 Shell 后同一窗口与任务继续运行。
 
@@ -110,6 +114,11 @@ noctalia msg plugin vitus/desktop:totp focused switch
 source，关闭自动更新。work/short/long/sessions 为 25/5/15/4，不自动开始下一阶段。闹铃使用 Noctalia
 Sound API，bypass=false；首位通知过滤器禁止 Pomodoro 通知音，避免与闹铃叠加。manifest 要求的
 `ffplay` 由三台主机现有 `ffmpeg-full` 提供。
+
+顶栏闹钟图标待机时常驻，点击打开番茄面板，启动后在图标旁显示剩余时间。Apollo 验证了闹钟与聊天图标的顶栏位置、托盘抽屉打开、番茄面板打开及实际倒计时从
+`25:00` 走到 `24:58`，随后恢复待机。布局通过活动配置链接和 `noctalia msg config-reload`
+生效。恢复旧布局时还原 `[bar.main].end`、`[widget.tray].pinned` 与 `[widget.pomodoro]`
+两项字形设置，再重载。
 
 ```bash
 noctalia msg panel-toggle thepunkoff/pomodoro:panel
@@ -161,6 +170,29 @@ nixos-rebuild switch --no-reexec --sudo --store-path /nix/store/nm4gfibf5dis6zkx
 本机 `nixos-rebuild-ng` 会在使用 `--store-path` 前尝试构建并重执行自身；首次尝试因此在缺少
 `nixos-config` 时失败。使用 `--no-reexec` 后已成功完成本轮 `test`
 激活，后续切换和回滚同样保留该参数。
+
+## 蓝牙扫描列表仅显示地址
+
+2026-11-16 在 Apollo（Noctalia 5.5.0 `6bcea59`、BlueZ 5.87）执行 30 秒短扫，每 5 秒读取 BlueZ
+D-Bus。两个发现的设备均为随机地址，始终没有 `Name`，`Alias`
+为地址，未配对、未连接。扫描正常开始与结束，结束时
+`Discovering=false`；CLI 与普通服务日志未记录扫描或名称解析失败。用户确认问题发生在扫描列表中的陌生设备，没有指定已配对目标外设。
+
+BlueZ 无远端名称时以地址作为 `Alias`；Noctalia 优先显示
+`Alias`，并监听属性更新。因此本次地址显示来自 BlueZ 的原始数据，没有证据表明界面丢弃了已有名称。陌生设备未提供名称时可以只显示地址，不据此修改配置或清除配对记录。依据：[BlueZ 回退](https://github.com/bluez/bluez/blob/5.87/src/device.c#L1019-L1058)、
+[Noctalia 名称映射](https://github.com/noctalia-dev/noctalia/blob/6bcea5968d17b7750e27f19f1827dce1a31bbc98/src/dbus/bluetooth/bluetooth_service.cpp#L178-L237)、
+[属性更新](https://github.com/noctalia-dev/noctalia/blob/6bcea5968d17b7750e27f19f1827dce1a31bbc98/src/dbus/bluetooth/bluetooth_service.cpp#L385-L400)。
+
+未发现与近期优化的确定关联：`/var/lib/bluetooth`
+在启动后约 6.920 秒挂载，bluetoothd 约 9.547 秒启动，服务具有挂载依赖；新旧 nixpkgs 均为 BlueZ
+5.87，最近两个 Noctalia 固定提交间没有蓝牙源码变更。v4 打开面板后持续扫描，v5 点击刷新扫描 10 秒；本次延长到 30 秒仍无名称，不能把此交互差异判为根因。依据：[旧 BlueZ](https://github.com/NixOS/nixpkgs/blob/55bfb4d7437bd4e09ab7cba58a43bd68eb310044/pkgs/by-name/bl/bluez-headers/package.nix#L12-L21)、
+[当前 BlueZ](https://github.com/NixOS/nixpkgs/blob/d5cc6833999746cffdfe0598f7bc801a57b887a9/pkgs/by-name/bl/bluez-headers/package.nix#L12-L21)、
+[Noctalia 比较](https://github.com/noctalia-dev/noctalia/compare/c2573248a89470383e41b8e1ac432424691cbc1f...6bcea5968d17b7750e27f19f1827dce1a31bbc98)、
+[v4 扫描](https://github.com/noctalia-dev/noctalia/blob/3abfa1fc09b62dc4cdeeb7b787886f075696f0b7/Modules/Panels/Settings/Tabs/Connections/BluetoothSubTab.qml#L104-L133)、
+[v5 扫描窗口](https://github.com/noctalia-dev/noctalia/blob/6bcea5968d17b7750e27f19f1827dce1a31bbc98/src/shell/control_center/tabs/bluetooth_tab.cpp#L27-L29)。
+
+若指定耳机、鼠标等外设也无名称，应让该设备进入可发现／配对模式后，比较其 BlueZ `Name`、 `Alias`
+与面板显示；本次没有连接或配对目标设备，不能据此验收连接功能。
 
 ## 已执行验证与尚未实测
 

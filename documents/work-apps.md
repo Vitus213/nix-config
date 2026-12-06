@@ -28,6 +28,28 @@
 Slack 默认随登录自启动：模块把 `slack.desktop` 加入 `xdg.autostart.entries`（与
 `home/linux/gui/base/xdg/autostart.nix` 的列表合并）。Notion / Linear 不自启动。
 
+Slack 版本由 `overlays/slack` 固定到 4.53.287（Electron
+45.2.3）。锁定的 nixpkgs 仍是 4.51.180（Electron
+43.1.1）：主窗口 240 秒内没加载出来时，Slack 会用这个从未显示的窗口弹出加载超时对话框；隐藏窗口没有
+`xdg_toplevel` 角色，Chromium 导出它时 niri 返回
+`exported surface had an invalid role`，整个进程 SIGTRAP。修复见 Chromium 576731833，Electron
+45.2.2 起包含。本机的触发条件曾是 greetd 自动登录不经过 PAM 认证，登录 keyring 没有密码可解锁，Slack 启动时卡在 Secret
+Service 密码框上，主窗口一直不显示，两次崩溃都发生在登录后 4 分钟。Apollo 当前声明关闭自动登录，开机先显示 Noctalia
+Greeter 1.7.0 的全屏壁纸、时钟和密码输入界面，认证并解锁 keyring 后才进入 niri 及启动 Slack，见
+[登录与钥匙环](./greetd-login-keyring.md)。先解锁 keyring 消除这一已知等待触发条件，加载超时崩溃本身仍由 overlay 修复，不保证消除其他崩溃。nixpkgs 更新到 ≥4.53.287 后仍需保留下面的剪贴板补丁，直至同一路径验证上游已修复。
+
+`overlays/slack` 同时修补
+`app.asar`：niri 只接受持有键盘焦点的客户端设置剪贴板，Chromium 却在请求被丢弃后仍认定自己是所有者，之后不再读取任何外部复制；Slack 主进程的显式复制（Copy
+link、Copy image
+URL、`WRITE_STRING_TO_CLIPBOARD`、`WRITE_IMAGE_TO_CLIPBOARD`）因此在无焦点时写入就会锁死。构建期由
+`overlays/slack/patch-clipboard.py` 把这些写入改走
+`wl-copy`（`ext_data_control_v1`，不需要焦点），Chromium 不再成为 selection
+owner。preload 同时将网页 `navigator.clipboard.write`/`writeText`
+接到上述桥接，覆盖消息右键菜单的 Copy image。点击 **Copy image**
+后等待图片写入完成，再去外部支持图片的输入框 Ctrl+V；本机样本约 4～7 秒，但耗时不固定。**Copy link**
+只复制链接。原生 WebContents 的 Copy/Cut、`copyImageAt` 不在这些替换点内；机制、复现与验证见
+[Slack 剪贴板锁死调研](./slack-clipboard-research.md)。升级 Slack 版本时必须同步核对补丁脚本的入口、Electron 绑定与替换次数断言，构建会在布局变化时失败而不是静默跳过。
+
 Notion / Linear 的启动器由 Home Manager `xdg.desktopEntries` 生成 `notion.desktop` /
 `linear.desktop`，可在应用启动器中搜索打开。
 
@@ -50,13 +72,14 @@ google-chrome-stable --user-data-dir=~/.local/share/webapps/notion --class=notio
 | 应用   | app-id                            | 工作区     |
 | ------ | --------------------------------- | ---------- |
 | Chrome | `google-chrome` / `Google-chrome` | `2browser` |
-| Notion | `notion`                          | `3docs`    |
-| Linear | `linear`                          | `3docs`    |
+| Notion | `notion`                          | `5docs`    |
+| Linear | `linear`                          | `5docs`    |
 | Slack  | `slack` / `Slack`                 | `6chat`    |
 
 ## 持久化
 
-apollo 的家目录在重启时清空，以下目录已加入 `hosts/_shared/preservation.nix`，保留登录态：
+apollo 当前使用普通 ext4 根分区，没有重启清空家目录的逻辑；以下目录通过
+`hosts/_shared/preservation.nix` 映射到 `/persistent/home/vitus/`，保留登录态：
 
 - `~/.config/google-chrome`：Chrome 主配置
 - `~/.local/share/webapps`：Notion / Linear 网页 App 的独立配置
@@ -66,11 +89,19 @@ apollo 的家目录在重启时清空，以下目录已加入 `hosts/_shared/pre
 
 ```bash
 nix eval .#nixosConfigurations.apollo.config.home-manager.users.vitus.xdg.desktopEntries.notion.exec
+nix eval .#nixosConfigurations.apollo.pkgs.slack.version
 ```
 
 部署后打开应用，用 `niri msg windows`
 确认 app-id 与工作区。若 app-id 与规则不符（例如 XWayland 下大小写不同），按实际值调整
 `windowrules.kdl`。
+
+Slack 崩溃时看 `~/.config/Slack/logs/default/browser.log`：末尾是
+`detectWebContentsLoadTimeOutEpic: timeout detected in WebContents Id: 1`
+即为上述路径，同时 journal 里有
+`libwayland: zxdg_exporter_v2 ... exported surface had an invalid role`。部署图形登录后，应确认输入登录密码即解锁 keyring，Slack 自启动时没有额外密码框；若仍出现，按
+[登录与钥匙环](./greetd-login-keyring.md#验证与部署边界) 检查 greetd/PAM 日志与 login 集合的
+`Locked` 状态，不能仅凭界面已进入桌面判断解锁成功。
 
 ## 待办
 

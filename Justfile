@@ -21,18 +21,19 @@ default:
 # Run eval tests
 [group('nix')]
 test:
-  nix eval .#evalTests --show-trace --print-build-logs --verbose
+  bash scripts/check-nixpkgs-policy.sh
+  nix eval .#evalTests --apply 'passed: assert passed; passed' --show-trace --print-build-logs --verbose
 
 # Update all the flake inputs
 [group('nix')]
 up:
-  nix flake update --commit-lock-file
+  nix flake update
 
 # Update specific input
 # Usage: just upp nixpkgs
 [group('nix')]
 upp input:
-  nix flake update {{input}} --commit-lock-file
+  nix flake update {{input}}
 
 # List all generations of the system profile
 [group('nix')]
@@ -66,7 +67,7 @@ gc:
 [linux]
 [group('nix')]
 shell:
-  nix shell nixpkgs#git nixpkgs#neovim nixpkgs#colmena
+  nix shell nixpkgs#git nixpkgs#neovim
 
 # Enter a shell session which has all the necessary tools for this flake
 [macos]
@@ -100,12 +101,12 @@ repair-store *paths:
 # Update all Nixpkgs inputs
 [group('nix')]
 up-nix:
-  nix flake update --commit-lock-file nixpkgs nixpkgs-darwin
+  nix flake update nixpkgs nixpkgs-darwin
 
 # override nixpkgs's commit hash
 [group('nix')]
 override-pkgs hash:
-  nix flake update --commit-lock-file nixpkgs --override-input nixpkgs github:NixOS/nixpkgs/{{hash}}
+  nix flake update nixpkgs --override-input nixpkgs github:NixOS/nixpkgs/{{hash}}
 
 ############################################################################
 #
@@ -121,7 +122,7 @@ local mode="default":
   use {{utils_nu}} *;
   local-switch (current-local-host) {{mode}}
 
-# Deploy to a remote NixOS host: sync a worktree on the target, rebuild there.
+# Sync a deployment worktree on the target and rebuild there.
 # 前提（目标机，见 hosts/olympians-athena/default.nix）：vitus 对
 # /nix/store/*/bin/nixos-rebuild switch 免密。首次需手动跑一次带密码的
 # sudo nixos-rebuild switch 装上该规则。
@@ -130,6 +131,26 @@ local mode="default":
 remote-host host mode="switch":
     #!/usr/bin/env bash
     set -euo pipefail
+    if [[ {{quote(host)}} == artemis ]]; then
+      mode={{quote(mode)}}
+      case "$mode" in
+        sync|build) terminal=(-T) ;;
+        switch|debug) terminal=(-t) ;;
+        *) echo 'Artemis mode must be sync, build, switch, or debug' >&2; exit 1 ;;
+      esac
+      exec ssh "${terminal[@]}" -o BatchMode=yes artemis '
+        set -eu
+        umask 077
+        repo=$HOME/nix-config
+        main=refs/remotes/origin/main
+        /usr/bin/git -C "$repo" fetch --quiet origin "refs/heads/main:$main"
+        revision=$(/usr/bin/git -C "$repo" rev-parse --verify "$main^{commit}")
+        driver=$(/usr/bin/mktemp /tmp/deploy-artemis.XXXXXXXX)
+        trap "rm -f \"\$driver\"" EXIT
+        /usr/bin/git -C "$repo" show "$revision:scripts/deploy-artemis.sh" >"$driver"
+        /usr/bin/caffeinate -is /bin/sh "$driver" '"$mode"' "$revision"
+      '
+    fi
     remote="vitus@{{host}}"
     ssh -o BatchMode=yes "$remote" '
       set -e
@@ -153,27 +174,24 @@ remote-host host mode="switch":
 [macos]
 [group('desktop')]
 darwin-rollback:
-  #!/usr/bin/env nu
-  use {{utils_nu}} *;
-  darwin-rollback
+  sudo -H /run/current-system/sw/bin/darwin-rebuild --rollback
 
-# Deploy the darwinConfiguration by hostname match
+# Deploy Artemis from origin/main.
 [macos]
 [group('desktop')]
-local mode="default": 
-  #!/usr/bin/env nu
-  use {{utils_nu}} *;
-  darwin-build (hostname) {{mode}};
-  darwin-switch (hostname) {{mode}}
+local mode="default":
+  /usr/bin/caffeinate -is /bin/sh scripts/deploy-artemis.sh {{quote(mode)}}
 
-# Deploy a specific darwinConfiguration explicitly
+# Deploy Artemis when the host is provided explicitly.
 [macos]
 [group('desktop')]
 local-host host mode="default":
-  #!/usr/bin/env nu
-  use {{utils_nu}} *;
-  darwin-build {{host}} {{mode}};
-  darwin-switch {{host}} {{mode}}
+  #!/bin/sh
+  if [ {{quote(host)}} != artemis ]; then
+    printf 'The Darwin configuration is artemis\n' >&2
+    exit 1
+  fi
+  exec /usr/bin/caffeinate -is /bin/sh scripts/deploy-artemis.sh {{quote(mode)}}
 
 
 # Reset launchpad to force it to reindex Applications
@@ -213,10 +231,6 @@ ggc:
 game:
   git commit --amend -a --no-edit
 
-# Delete all failed pods
-[group('k8s')]
-del-failed:
-  kubectl delete pod --all-namespaces --field-selector="status.phase==Failed"
 
 [linux]
 [group('services')]

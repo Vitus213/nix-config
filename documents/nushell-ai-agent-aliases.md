@@ -1,6 +1,6 @@
 # Nushell AI Agent 快捷命令
 
-当前配置通过用户级包管理器安装更新频繁的 AI Agent CLI，并在 Nushell 启动配置里提供全权限快捷命令。
+AI Agent 统一使用 `omp`，通过用户级 bun 安装与更新。
 
 配置入口：
 
@@ -12,15 +12,15 @@
   `~/.cache/.bun/bin`（bun 1.3.x 默认位置）。
 - `home/base/core/shells/default.nix` 和 `home/base/core/shells/config.nu`：把 `~/.npm/bin`、
   `~/.cache/.bun/bin`、`~/.local/bin` 加入 shell `PATH`。
-- `home/base/tui/shell/default.nix`：定义 Nushell 快捷命令。
+- `home/base/tui/shell/default.nix`：加载 Nushell 补全、别名与模块。
 - `~/.omp/agent/models.yml`：OMP 模型 catalog。由 nix-config 模板 `home/base/core/omp-models.yml.in`
   生成并软链接（key 经 my-secrets/agenix 注入；直接编辑可即时覆盖，`omp-sync-models`
-  重置为模板版）。provider 以模板为准：`openai`、`scitrace`（Claude 系列）、`sci-plus`、`sci-pro-special`、`gemini`
-  （均走 scitrace 中转）、`glm`（GLM Coding Plan）与官方 `deepseek`，详见
-  [omp 模型配置](./omp-models.md)。
+  重置为模板版）。API-key provider 以模板为准：`sci-openai`、`scitrace`（Claude 系列）、`sci-plus`、
+  `sci-pro-special`、`gemini`、`glm`、官方 `deepseek` 与 `newapi`；另有共享网关 `magpie`
+  和官方 OAuth 显示名覆盖，详见 [omp 模型配置](./omp-models.md)。
 - `~/.omp/agent/config.yml`：OMP 用户级角色配置（可写普通文件，曾由 home-manager `programs.omp`
-  声明式接管，因 store 只读导致 omp 写 `.lock` 失败已解绑）。`enabledModels` 与 `modelProviderOrder`
-  覆盖上述 7 个模板 provider；`deepseek/*` 的 fallback 链为 `openai/gpt-5.6-sol`。
+  声明式接管，因 store 只读导致 omp 写 `.lock` 失败已解绑）。角色、`enabledModels` 与
+  `modelProviderOrder` 由本机维护；当前已关闭 OMP 跨模型 fallback，网关路由独立管理。
 
 ## 安装和更新
 
@@ -36,18 +36,10 @@ bun update -g @oh-my-pi/pi-coding-agent      # 更新
 `just local`。全局二进制位于 `~/.cache/.bun/bin/omp`，shell `PATH` 已含该目录（nushell `config.nu` /
 bash `default.nix`）。
 
-OpenCode 使用 npm 安装或更新（更新频繁，不通过 Nix 固定）。安装前缀由 `NPM_CONFIG_PREFIX`
-提供，不需要再执行 `npm config set prefix`：
-
-```bash
-npm install -g opencode-ai@latest
-```
-
 安装后应能看到：
 
 ```bash
 omp --version
-opencode --version
 ```
 
 当前常用入口是 `omp`；其可执行文件来自用户级 bun 全局安装，与 nix-config 解耦。
@@ -66,22 +58,20 @@ opencode --version
 
 ## 当前 OMP 模型
 
-| 角色                 | 当前模型                        |
-| -------------------- | ------------------------------- |
-| `default`            | `openai/gpt-5.6-sol:max`        |
-| `slow` / `plan`      | `deepseek/deepseek-v4-pro:max`  |
-| `advisor` / `review` | `anthropic/claude-opus-5-5:max` |
-| `smol`               | `deepseek/deepseek-flash:max`   |
+| 角色      | 本机配置记录                     |
+| --------- | -------------------------------- |
+| `default` | `newapi/deepseek-v4.1-flash:max` |
+| `smol`    | `newapi/deepseek-v4.1-flash:low` |
 
-角色配置在
-`~/.omp/agent/config.yml`，只引用模板（`home/base/core/omp-models.yml.in`）中存在的 provider；2026-10-20 前的手写版（bailian
-/ scitrace / ccsci 等）备份为 `config.yml.bak-20261020-manual` 与
-`models.yml.bak-20261020-manual`。模型元数据以生成的 `~/.omp/agent/models.yml` 为准。
+角色配置在可写的 `~/.omp/agent/config.yml`，不随 Nix
+rebuild 分发。上述为本机 NewAPI 配置记录；2026-11-27 三机 Coding Auto 验收快照、思考档与回退策略见
+[omp 模型配置](./omp-models.md#本机轻量角色smol)。其他角色以各机实际配置为准，模板中的
+`modelOverrides` 只覆盖模型能力与显示名。
 
 ## Gemini provider（scitrace 中转）
 
 `gemini` provider 指向 `https://sub.scitrace.cc`，`api` 为 `openai-responses`，用独立 API key（与
-`openai`/`scitrace`/`sci-plus` 各自的 key 不同）。未绑定任何 `modelRoles`，按需用
+`sci-openai`/`scitrace`/`sci-plus` 各自的 key 不同）。未绑定任何 `modelRoles`，按需用
 `--model gemini/<id>` 显式调用。
 
 中转 `/v1/models` 列出 18 个 gemini id，实测只有 10 个通道可用，已全部写入 catalog：
@@ -129,22 +119,12 @@ tokens 的输入逐个打过，每个模型都返回 400 并点名同一个数�
 
 ## 当前命令
 
-| 命令 | 展开行为                                                 |
-| ---- | -------------------------------------------------------- |
-| `cy` | `codex --dangerously-bypass-approvals-and-sandbox`       |
-| `oy` | 带 `OPENCODE_PERMISSION='{"*":"allow"}'` 运行 `opencode` |
-
-`cy` 对应 Codex 的跳过审批和沙箱模式。`oy`
-对应 OpenCode 的全允许权限配置，并会继续转发后面的参数，例如：
+直接运行 `omp`，也可传入任务：
 
 ```nu
-cy
-cy "帮我检查这个仓库"
-oy
-oy run "帮我检查这个仓库"
+omp
+omp -p "帮我检查这个仓库"
 ```
-
-这两个命令都适合只在可信工作区使用。
 
 ## AI 通道环境变量（alias-for-work.nushell）
 
@@ -152,7 +132,7 @@ oy run "帮我检查这个仓库"
 `my-secrets/alias-for-work.nushell.age`，经 agenix 解密），向 shell 注入默认的 AI 通道环境变量：
 
 - `OPENAI_API_KEY` / `OPENAI_BASE_URL`：scitrace 中转（`https://sub.scitrace.cc`），key 与
-  `~/.omp/agent/models.yml` 的 openai provider 一致。
+  `~/.omp/agent/models.yml` 的 `sci-openai` provider 一致。
 - 不设置任何 `ANTHROPIC_*` / `CLAUDE_CODE_*` 变量，也没有中转通道切换函数：这些变量会让 Claude
   Code 优先走 API key 认证并禁用 claude.ai connectors。Claude Code 只使用 `claude /login`
   的 claude.ai 账号。
@@ -166,8 +146,6 @@ oy run "帮我检查这个仓库"
 nixfmt --check home/base/core/npm.nix home/base/core/shells/default.nix home/base/tui/dev-tools.nix home/base/tui/shell/default.nix
 npm config get prefix # 应为 ~/.npm
 npm whoami # 登录后应输出 npm 用户名
-nu -c 'alias cy = codex --dangerously-bypass-approvals-and-sandbox; help aliases | where name == cy'
-nu -c 'def --wrapped oy [...rest] { with-env { OPENCODE_PERMISSION: "{\"*\":\"allow\"}" } { print $env.OPENCODE_PERMISSION; print $rest } }; oy test'
 omp --version
 omp models deepseek
 omp config get modelRoles --json

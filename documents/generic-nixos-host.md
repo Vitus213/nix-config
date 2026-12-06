@@ -14,7 +14,8 @@
 - 不导入 `secrets/nixos.nix`
 - 不启用 `modules.secrets.desktop.enable`
 - 不导入 `preservation.nix`
-- 使用 `systemd-boot`，不使用 Apollo 的 rEFInd/Windows 手动启动项
+- 使用 `systemd-boot`，不导入
+  `hosts/_shared/refind.nix`（apollo、athena 的 rEFInd），也没有 Windows 手工启动项
 - 默认关闭 NVIDIA 和 force-X11-compat 主机选项
 - 不加载 `/etc/agenix/alias-for-work.nushell`
 - 不生成依赖 `/etc/agenix/github_token` 的 GitHub CLI auth

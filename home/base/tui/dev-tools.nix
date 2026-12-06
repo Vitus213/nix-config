@@ -13,6 +13,9 @@ let
       "athena"
     ];
 
+  # artemis 只加 Go 工具链，Java（maven、gradle、JDK）仍限开发主机。
+  goHost = developmentHost || (osConfig != null && (osConfig.networking.hostName or "") == "artemis");
+
   # herdr 配置不再以只读 symlink 部署：herdr-radar 插件与 herdr 自身都会改写
   # config.toml。这里只声明基础内容，由下方 activation 合并插件的托管块。
   # 约束：[ui] 必须是最后一个表——radar 的 tab-bar 块是 [ui] 下的裸键。
@@ -59,7 +62,6 @@ in
     with pkgs;
     [
       just
-      colmena # nixos's remote deployment tool
       google-cloud-sdk
       # herdr 使用官方用户级安装，配置由下方 activation 管理。
       tokei
@@ -93,7 +95,7 @@ in
       rustfmt
       clippy
     ]
-    ++ lib.optionals developmentHost [
+    ++ lib.optionals goHost [
       # Go：沿用 ryan4yin 的工具组合。
       gopls
       gomodifytags
@@ -101,16 +103,16 @@ in
       impl
       gotools
       delve
-
+    ]
+    ++ lib.optionals developmentHost [
       # Gradle 8 的运行 JVM 最高支持 Java 24，默认使用 JDK 21 LTS。
       maven
       gradle_8
     ];
 
-  # Nushell 不保证继承 Bash 的 PATH，补齐 go/cargo install 的用户命令目录。
+  # Java's home is host-specific; user command paths are shared in core/shells.
   programs.nushell.extraEnv = lib.mkIf developmentHost ''
     $env.JAVA_HOME = "${config.programs.java.package.home}"
-    $env.PATH = ($env.PATH | append ["${config.home.homeDirectory}/go/bin" "${config.home.homeDirectory}/.cargo/bin"] | uniq)
   '';
 
   # 写入可写的 config.toml：基础内容 + 保留现有文件中 herdr-radar 的托管块
@@ -158,7 +160,7 @@ in
 
   programs = {
     go = {
-      enable = developmentHost;
+      enable = goHost;
       package = pkgs.go;
       env.GOPATH = "${config.home.homeDirectory}/go";
     };

@@ -1,0 +1,5 @@
+{ ... }:
+{
+  passwordAuthentication = [ "yes" ];
+  keyboardInteractiveAuthentication = [ "no" ];
+}

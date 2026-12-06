@@ -9,7 +9,8 @@ Ubuntu 24.04 WSL2 使用独立 Home Manager 配置 `homeConfigurations.hermes`�
 `~/nix-config`。私有 my-secrets 仓库的访问凭据需要预先配置。
 
 本机使用 `~/.ssh/hermes`
-作为 agenix 身份，权限为 0600。公钥加入 my-secrets 的共享 recipients 后重新加密共享 secrets，保留已有接收者。私钥只保存在本机，不提交仓库。受限设备凭据不向新身份开放。
+作为 agenix 身份，权限为 0600。公钥加入 my-secrets 的共享 recipients 后重新加密共享 secrets，保留已有接收者。私钥只保存在本机，不提交仓库。my-secrets 的全部密文现已在
+`systems` 中共享，hermes 可解密所有 `.age`；声明的 secret 同样出现在 `~/.secrets/<name>`。
 
 ```sh
 nix build .#homeConfigurations.hermes.activationPackage
@@ -26,7 +27,7 @@ agenix 提供的路径读取 secret；NixOS 保留原有路径。首次激活时
 
 确认 Nix daemon 和用户 systemd 可用，检查 `systemctl --user status agenix.service`
 的退出结果；只检查 secrets 是否存在和权限正确，不打印内容。随后检查
-`omp-sync-models`、Nushell、Helix 与 Zellij 是否可运行。
+`omp-sync-models`、Nushell 与 Neovim 是否可运行。
 
 hermes 默认不启用 agent-usage-report 自动发布定时器。WakaTime 使用 agenix 的 secret 路径。若要回滚，可通过
 `home-manager generations` 找到旧 generation 并执行其

@@ -1,3 +1,6 @@
+# Shared fonts load from Home Manager's 00-fonts.toml before this live file.
+# Explicit fonts added here, and GUI settings.toml, still override that base.
+
 [bar.main]
 position = "top"
 thickness = 37
@@ -19,7 +22,7 @@ capsule_fill = "surface_container"
 capsule_opacity = 1.0
 start = ["launcher", "clock", "cpu", "load", "ram", "net_rx", "net_tx", "disk", "active_window", "media"]
 center = ["workspaces"]
-end = ["notifications", "battery", "volume", "brightness", "totp", "pomodoro", "tray", "control-center"]
+end = ["pomodoro", "tray", "notifications", "battery", "volume", "brightness", "totp", "control-center"]
 
 [[bar.main.capsule_group]]
 id = "system-monitor"
@@ -50,18 +53,17 @@ show_glyph = true
 label_show_units = true
 label_min_width = 0
 peek = false
-font_family = "Maple Mono NF CN"
 show_cpu_cores = false
 
 [widget.cpu.actions]
-right = "exec resources || missioncenter || jdsystemmonitor || corestats || system-monitoring-center || gnome-system-monitor || plasma-systemmonitor || mate-system-monitor || ukui-system-monitor || deepin-system-monitor || pantheon-system-monitor"
+right = "panel-toggle control-center system"
 
 [widget.load]
 type = "vitus/desktop:load"
 
 [widget.load.actions]
 left = "panel-toggle control-center system"
-right = "exec resources || missioncenter || jdsystemmonitor || corestats || system-monitoring-center || gnome-system-monitor || plasma-systemmonitor || mate-system-monitor || ukui-system-monitor || deepin-system-monitor || pantheon-system-monitor"
+right = "panel-toggle control-center system"
 
 [widget.ram]
 type = "sysmon"
@@ -72,10 +74,9 @@ show_glyph = true
 label_show_units = true
 label_min_width = 0
 peek = false
-font_family = "Maple Mono NF CN"
 
 [widget.ram.actions]
-right = "exec resources || missioncenter || jdsystemmonitor || corestats || system-monitoring-center || gnome-system-monitor || plasma-systemmonitor || mate-system-monitor || ukui-system-monitor || deepin-system-monitor || pantheon-system-monitor"
+right = "panel-toggle control-center system"
 
 [widget.net_rx]
 type = "sysmon"
@@ -86,12 +87,11 @@ show_glyph = true
 label_show_units = true
 label_min_width = 0
 peek = false
-font_family = "Maple Mono NF CN"
 network_speed_unit = "auto"
 network_speed_compact = false
 
 [widget.net_rx.actions]
-right = "exec resources || missioncenter || jdsystemmonitor || corestats || system-monitoring-center || gnome-system-monitor || plasma-systemmonitor || mate-system-monitor || ukui-system-monitor || deepin-system-monitor || pantheon-system-monitor"
+right = "panel-toggle control-center system"
 
 [widget.net_tx]
 type = "sysmon"
@@ -102,12 +102,11 @@ show_glyph = true
 label_show_units = true
 label_min_width = 0
 peek = false
-font_family = "Maple Mono NF CN"
 network_speed_unit = "auto"
 network_speed_compact = false
 
 [widget.net_tx.actions]
-right = "exec resources || missioncenter || jdsystemmonitor || corestats || system-monitoring-center || gnome-system-monitor || plasma-systemmonitor || mate-system-monitor || ukui-system-monitor || deepin-system-monitor || pantheon-system-monitor"
+right = "panel-toggle control-center system"
 
 [widget.disk]
 type = "sysmon"
@@ -119,10 +118,9 @@ show_glyph = true
 label_show_units = true
 label_min_width = 0
 peek = false
-font_family = "Maple Mono NF CN"
 
 [widget.disk.actions]
-right = "exec resources || missioncenter || jdsystemmonitor || corestats || system-monitoring-center || gnome-system-monitor || plasma-systemmonitor || mate-system-monitor || ukui-system-monitor || deepin-system-monitor || pantheon-system-monitor"
+right = "panel-toggle control-center system"
 
 [widget.active_window]
 display = "icon_and_text"
@@ -182,7 +180,7 @@ show_label = true
 peek = false
 
 [widget.volume.actions]
-middle = "exec pwvucontrol || pavucontrol"
+middle = "exec pavucontrol"
 scroll_up = "volume-up 1"
 scroll_down = "volume-down 1"
 
@@ -200,11 +198,13 @@ type = "vitus/desktop:totp"
 
 [widget.pomodoro]
 type = "thepunkoff/pomodoro:widget"
+widget-glyph-main = "alarm"
+widget-glyph-work = "alarm"
 
 [widget.tray]
 drawer = true
 hidden = []
-pinned = []
+pinned = ["wechat", "slack"]
 hide_passive = false
 colorize_icons = false
 
@@ -212,7 +212,6 @@ colorize_icons = false
 type = "control-center"
 
 [shell]
-font_family = "Maple Mono NF CN"
 avatar_path = "~/.face"
 telemetry_enabled = false
 setup_wizard_enabled = false
@@ -405,7 +404,7 @@ volume = true
 volume_output = true
 volume_input = true
 brightness = false
-lock_keys = true
+lock_keys = false
 keyboard_layout = true
 media = false
 media_volume = false
@@ -510,7 +509,6 @@ clock_style = "digital"
 format = "{:%H}\n{:%M}"
 background = false
 color = "on_surface"
-font_family = "Maple Mono NF CN"
 
 [desktop_widgets]
 enabled = true
@@ -534,7 +532,6 @@ background = true
 background_color = "surface"
 background_opacity = 0.8
 background_radius = 12
-font_family = "Maple Mono NF CN"
 clock_style = "digital"
 format = "{:%H:%M}\n{:%-d %B %Y}"
 
@@ -552,7 +549,6 @@ background = true
 background_color = "surface"
 background_opacity = 0.8
 background_radius = 12
-font_family = "Maple Mono NF CN"
 layout = "horizontal"
 audio_visualizer = true
 hide_when_no_media = false
@@ -572,7 +568,6 @@ background = true
 background_color = "surface"
 background_opacity = 0.8
 background_radius = 12
-font_family = "Maple Mono NF CN"
 color = "on_surface"
 show_forecast = false
 

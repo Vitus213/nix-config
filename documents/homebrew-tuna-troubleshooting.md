@@ -1,6 +1,7 @@
 # Homebrew TUNA 镜像排障
 
-这份记录用于排查 Homebrew 已经切到 TUNA 镜像后，升级时仍然尝试从 `ghcr.io` 下载 bottle 的问题。
+这份记录保留曾切到 TUNA 后仍从 `ghcr.io` 下载 bottle 的排障过程；当前仓库已改用 NJU，以下配置示例与
+`modules/darwin/apps.nix` 保持一致。本次仅核对声明，未实测镜像可用性。
 
 ## 现象
 
@@ -19,17 +20,21 @@ Error: No such file or directory @ rb_sysopen -
 /Users/vitus/Library/Caches/Homebrew/downloads/...--libnghttp2--1.69.0.arm64_tahoe.bottle.tar.gz
 ```
 
-## 根因
+## 历史事件根因
 
-当前交互 shell 已经有 TUNA 环境变量，但 `nix-darwin` Homebrew
+当时交互 shell 已经有 TUNA 环境变量，但 `nix-darwin` Homebrew
 activation 环境里仍然导出了旧镜像配置。
 
-这会导致 activation 触发的 `brew bundle` 或 `brew upgrade` 没有拿到期望的
-`HOMEBREW_BOTTLE_DOMAIN`，于是回退到默认 bottle 源:
+activation 触发的 `brew bundle` 或 `brew upgrade` 若没有拿到期望的
+`HOMEBREW_BOTTLE_DOMAIN`，会使用默认 bottle 源：
 
 ```text
 https://ghcr.io/v2/homebrew/core
 ```
+
+即使变量已设置，镜像缺少对应 bottle 或 manifest 时也可能回退到默认源；见
+[Homebrew 环境变量说明](https://docs.brew.sh/Manpage#environment)。仅凭出现 `ghcr.io`
+不能断定环境变量未生效。
 
 需要同时检查两个来源:
 
@@ -38,20 +43,20 @@ https://ghcr.io/v2/homebrew/core
 
 两边的 Homebrew 环境变量必须一致。
 
-## 期望的 TUNA 配置
+## 当前仓库的 NJU 配置
 
 ```sh
-export HOMEBREW_API_DOMAIN="https://mirrors.tuna.tsinghua.edu.cn/homebrew-bottles/api"
-export HOMEBREW_BOTTLE_DOMAIN="https://mirrors.tuna.tsinghua.edu.cn/homebrew-bottles"
-export HOMEBREW_BREW_GIT_REMOTE="https://mirrors.tuna.tsinghua.edu.cn/git/homebrew/brew.git"
-export HOMEBREW_CORE_GIT_REMOTE="https://mirrors.tuna.tsinghua.edu.cn/git/homebrew/homebrew-core.git"
-export HOMEBREW_PIP_INDEX_URL="https://pypi.tuna.tsinghua.edu.cn/simple"
+export HOMEBREW_API_DOMAIN="https://mirror.nju.edu.cn/homebrew-bottles/api"
+export HOMEBREW_BOTTLE_DOMAIN="https://mirror.nju.edu.cn/homebrew-bottles"
+export HOMEBREW_BREW_GIT_REMOTE="https://mirror.nju.edu.cn/git/homebrew/brew.git"
+export HOMEBREW_CORE_GIT_REMOTE="https://mirror.nju.edu.cn/git/homebrew/homebrew-core.git"
+export HOMEBREW_PIP_INDEX_URL="https://mirror.nju.edu.cn/pypi/web/simple"
 ```
 
-Homebrew 仓库 remote 也应指向 TUNA:
+Homebrew 仓库 remote 也应与当前 NJU 声明一致：
 
 ```sh
-git -C /opt/homebrew remote set-url origin https://mirrors.tuna.tsinghua.edu.cn/git/homebrew/brew.git
+git -C /opt/homebrew remote set-url origin https://mirror.nju.edu.cn/git/homebrew/brew.git
 ```
 
 ## 排查命令
@@ -71,17 +76,17 @@ zsh -lc 'brew config'
 重点字段:
 
 ```text
-ORIGIN: https://mirrors.tuna.tsinghua.edu.cn/git/homebrew/brew.git
-HOMEBREW_API_DOMAIN: https://mirrors.tuna.tsinghua.edu.cn/homebrew-bottles/api
-HOMEBREW_BOTTLE_DOMAIN: https://mirrors.tuna.tsinghua.edu.cn/homebrew-bottles
-HOMEBREW_BREW_GIT_REMOTE: https://mirrors.tuna.tsinghua.edu.cn/git/homebrew/brew.git
-HOMEBREW_CORE_GIT_REMOTE: https://mirrors.tuna.tsinghua.edu.cn/git/homebrew/homebrew-core.git
+ORIGIN: https://mirror.nju.edu.cn/git/homebrew/brew.git
+HOMEBREW_API_DOMAIN: https://mirror.nju.edu.cn/homebrew-bottles/api
+HOMEBREW_BOTTLE_DOMAIN: https://mirror.nju.edu.cn/homebrew-bottles
+HOMEBREW_BREW_GIT_REMOTE: https://mirror.nju.edu.cn/git/homebrew/brew.git
+HOMEBREW_CORE_GIT_REMOTE: https://mirror.nju.edu.cn/git/homebrew/homebrew-core.git
 ```
 
 查找仓库里的旧镜像配置:
 
 ```sh
-rg -n 'bfsu|ustc|aliyun|HOMEBREW_(API_DOMAIN|BOTTLE_DOMAIN|BREW_GIT_REMOTE|CORE_GIT_REMOTE|PIP_INDEX_URL)' ~/nix-config
+rg -n 'tuna|bfsu|ustc|aliyun|HOMEBREW_(API_DOMAIN|BOTTLE_DOMAIN|BREW_GIT_REMOTE|CORE_GIT_REMOTE|PIP_INDEX_URL)' ~/nix-config
 ```
 
 查看 Homebrew 期望的缓存路径:
@@ -116,12 +121,12 @@ zsh -lc 'brew upgrade curl'
 darwin-rebuild switch --flake ~/nix-config
 ```
 
-如果 `brew update` 显示 TUNA git mirror 排队，说明已经走到 TUNA
-remote。那是镜像侧队列，不是本地配置问题。
+历史事件中 `brew update` 曾显示 TUNA git mirror 排队，这表明当次请求到达了 TUNA
+remote；当前应按 NJU 配置检查实际下载地址与错误，不能据此认定镜像可用。
 
-## 本次事件验证
+## 历史事件验证
 
-修复后，之前失败的 bottle 能正常下载并校验:
+以下为当时记录的结果，不代表本次重新验证了 TUNA 或 NJU。历史修复后，之前失败的 bottle 能正常下载并校验：
 
 ```text
 Bottle libnghttp2 (1.69.0)

@@ -1,7 +1,8 @@
 {
   lib,
   pkgs,
-  refind-minimal,
+  myvars,
+  wallpapers,
   ...
 }:
 #############################################################
@@ -11,35 +12,21 @@
 #############################################################
 let
   hostName = "apollo"; # Define your hostname.
-  refindMinimalTheme = refind-minimal;
-  refindMinimalFiles = lib.filesystem.listFilesRecursive refindMinimalTheme;
-  refindMinimalThemeFiles =
-    (builtins.listToAttrs (
-      map (path: {
-        name = builtins.unsafeDiscardStringContext (
-          "themes/rEFInd-minimal/${lib.removePrefix "${refindMinimalTheme}/" (toString path)}"
-        );
-        value = path;
-      }) refindMinimalFiles
-    ))
-    // {
-      "themes/rEFInd-minimal/icons/os_linux.png" = refindMinimalTheme + "/icons/os_nixos.png";
-    };
-  # NixOS 模块只安装 refind_x64.efi；补上官方 icons/，主题缺的图标会回退到这里
-  refindStockIcons = pkgs.refind + "/share/refind/icons";
-  refindStockIconFiles = lib.mapAttrs' (
-    name: _: lib.nameValuePair "icons/${name}" (refindStockIcons + "/${name}")
-  ) (builtins.readDir refindStockIcons);
 in
 {
   imports = [
-    ../_shared/netdev-mount.nix
     # Include the results of the hardware scan.
     ./hardware-configuration.nix
     ../_shared/nvidia.nix
+    ../../secrets/flclash.nix
+    ../../secrets/apollo-sudo.nix
 
     ../_shared/preservation.nix
+    # rEFInd 引导链：主题、旧 generation 子菜单、兜底路径；Arch 入口在下方 extraEntries
+    ../_shared/refind.nix
   ];
+
+  modules.desktop.flclash.tun.enable = true;
 
   # 固定到 LTS 系列：非 LTS 内核 EOL 后会被 nixpkgs 直接删除，导致求值失败
   boot.kernelPackages = pkgs.linuxPackages_6_18;
@@ -47,37 +34,35 @@ in
   time.hardwareClockInLocalTime = true;
 
   boot.loader = {
-    grub.enable = false;
-    systemd-boot.enable = false;
+    # 菜单只停 2 秒，默认进 NixOS
+    timeout = 2;
     refind = {
-      enable = true;
-      maxGenerations = 1;
-      # 内联 rEFInd-minimal 的 theme.conf，去掉 hideui 里的 label 以显示选中项文字
+      # 主菜单只留 1 个 NixOS 图标，更旧的 generation 由 ../_shared/refind.nix 折进子菜单
+      maxGenerations = 5;
+      # Windows 是排在生成项之前的唯一手工 stanza，NixOS 图标因此保持在第二位；
+      # Arch 由 ../_shared/refind.nix 追加在最后
       extraConfig = ''
-        hideui singleuser,hints,arrows,badges
-        icons_dir themes/rEFInd-minimal/icons
-        banner themes/rEFInd-minimal/background.png
-        banner_scale fillscreen
-        selection_big themes/rEFInd-minimal/selection_big.png
-        selection_small themes/rEFInd-minimal/selection_small.png
-        showtools shutdown
-        scanfor manual
-
-        # Keep this as the only manual boot entry before generated NixOS entries.
-        # The NixOS rEFInd module appends default_selection 2, so the second item is NixOS.
         menuentry "Windows" {
           icon /EFI/refind/themes/rEFInd-minimal/icons/os_win.png
           volume 8de23719-2dee-4179-a6c4-033a2f39df32
           loader /EFI/Microsoft/Boot/bootmgfw.efi
         }
       '';
-      additionalFiles = refindStockIconFiles // refindMinimalThemeFiles;
     };
     efi = {
       canTouchEfiVariables = true;
       efiSysMountPoint = "/boot";
     };
   };
+
+  # 梵想盘 ESP（/dev/nvme0n1p1）的 PARTUUID；Arch 的 GRUB 装在 \EFI\arch\grubx64.efi。
+  modules.boot.refind.extraEntries = ''
+    menuentry "Arch (Fanxiang)" {
+      icon /EFI/refind/themes/rEFInd-minimal/icons/os_arch.png
+      volume d622b8d9-1955-4025-b242-c9147a7fa67d
+      loader /EFI/arch/grubx64.efi
+    }
+  '';
 
   # Zram consumes physical memory for compression, which can cause a deadlock and system hang if the model size approaches the physical memory limit.
   zramSwap.enable = false;
@@ -87,6 +72,26 @@ in
 
   services.sunshine.enable = true;
   services.tuned.ppdSettings.main.default = "performance";
+
+  # 开机先认证并解锁钥匙环，再启动 niri 与自启动应用。
+  services.displayManager.noctalia-greeter = {
+    enable = true;
+    settings = {
+      user.default = myvars.username;
+      session.default = "niri";
+      appearance.wallpaper = {
+        path = "${wallpapers}/jpg/dome.jpg";
+        fill_mode = "crop";
+      };
+      clock = {
+        enabled = true;
+        position = "above-panel";
+        time_format = "{:%H:%M}";
+      };
+      output.scale = 1.24;
+      auth.allow_empty_password = false;
+    };
+  };
 
   networking = {
     inherit hostName;

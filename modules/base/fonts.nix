@@ -22,9 +22,7 @@ in
       # nerdfonts
       # https://github.com/NixOS/nixpkgs/blob/nixos-unstable-small/pkgs/data/fonts/nerd-fonts/manifests/fonts.json
       nerd-fonts.symbols-only # symbols icon only
-      nerd-fonts.fira-code
       nerd-fonts.jetbrains-mono
-      nerd-fonts.iosevka
 
       # Noto 是 Google 开发的开源字体家族
       # 名字的含义是「没有豆腐」（no tofu），因为缺字时显示的方框或者方框被叫作 tofu

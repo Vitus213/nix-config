@@ -3,8 +3,9 @@
 ## 当前配置
 
 全屋只维护一个 [yetone/magpie](https://github.com/yetone/magpie) 实例，2026-11-08 从 Athena 迁到
-**J1900（Debian 13 amd64，`192.168.100.3`）**；2026-11-27 实测运行版本为
-`0.1.4492`。使用官方 headless CLI 产物，保留 CLI、TUI 和浏览器管理，不安装 GTK /
+**J1900（Debian 13 amd64，`192.168.100.3`）**；迁移时固定版本为 `0.1.1846`，2026-11-27实测运行版本为
+`0.1.4492`，当前版本以 `magpie status --json` 为准。使用官方 `magpie-cli-linux-amd64`
+headless 产物，保留 CLI、TUI 和浏览器管理，不安装 GTK /
 WebKit。Apollo、Athena、Artemis 均为客户端，已统一使用 J1900 地址。
 
 配置入口：
@@ -15,6 +16,9 @@ WebKit。Apollo、Athena、Artemis 均为客户端，已统一使用 J1900 地�
 - J1900 `/home/vitus/.config/magpie`：唯一权威的上游、路由、调用方 key、订阅登录状态。
 - `home/base/core/omp-sync.py`、`omp-models.yml.in`：客户端地址选择与动态目录声明。
 - Athena 原 `magpie.nix` 导入和服务声明已删除；旧数据仅作回滚点，不得与新实例双活。
+- 本仓库未被消费的 `overlays/magpie/` 已删除；不会卸载或修改 J1900 的官方产物、服务、状态或 OMP
+  provider。
+- `overlays/darwin-apps/magpie.nix`：artemis 的桌面端包定义，见下文“artemis 桌面端”。
 
 | 项目     | 值                                                                               |
 | -------- | -------------------------------------------------------------------------------- |
@@ -26,6 +30,37 @@ WebKit。Apollo、Athena、Artemis 均为客户端，已统一使用 J1900 地�
 服务以 `vitus` 用户级 systemd unit 运行，已 `enable` 且
 `linger=yes`，不依赖 SSH 或图形登录会话。`MAGPIE_ADDR=0.0.0.0:3425`
 开放 LAN 接入；管理页面不对外监听。
+
+## artemis 桌面端
+
+artemis 的菜单栏应用 `magpie.app` 由 `overlays/darwin-apps/magpie.nix` 提供，版本固定
+`0.1.5458`，随系统激活发布到 `/Applications/Nix Apps`。它作为 J1900 的 Remote
+magpie 客户端，本机只保存网关 key，不复制上游订阅登录。桌面端默认会启动本机回环转发网关；需要时可在菜单中 Pause
+gateway，J1900 的服务不受影响。
+
+`home/darwin/magpie.nix` 在首次启动前合并 `~/.config/magpie/settings.json` 的
+`noAccountDiscovery: true` 和
+`noAutoUpdate: true`，保持文件可写及其余偏好。前者禁止扫描和刷新本机其他 agent 的订阅登录，后者让应用更新跟随 Nix 包版本。
+
+artemis 上已用同版本命令行添加 Remote
+magpie：`magpie provider add remote-magpie <key> url=http://192.168.100.3:3425 id=j1900`，key 取
+`omp-keys.age` 里 `magpie:` 那一行的值，添加后列出 26 个模型，含 `auto`、`group`
+路由组；额度卡片和 System One 未验证。在别的机器上添加后，检查 Remote provider 编辑器里 Advanced →
+Connect new agents to this remote、Add its MCP servers to the Library、Use its skills and
+prompts 三项保持关闭，避免自动连接本机 agent 或分发远端配置；artemis 添加后本机 Library 为空，没有从 J1900 导入内容。
+
+管理 J1900 的上游和路由仍使用 `ssh -L 3430:127.0.0.1:3430 j1900` 打开远端管理页。
+
+OMP 继续直接连接 J1900，保持当前安装与 provider 配置。不要在 Magpie 的 Agents 页对 OMP 点 Connect、Reapply 或选择模型；手工维护且未被 Magpie 连接过的 OMP 不会被自动目录同步接管。更新桌面端时修改包定义里的版本、下载地址和 SHA-256 再部署；J1900 的版本不随桌面端变化。
+
+Codex 使用自定义 `model_provider`（artemis 上是 `custom`）时，Magpie 每次同步都会把它早期用 `openai`
+开始的会话改成当前 provider：原地改写会话记录文件首行和 `~/.codex/state_5.sqlite`
+里的行，让 Codex 能在该 provider 下继续它们，并在自己的 `stash.json` 记下
+`codex.lent`。这发生在同步里，不以连接 Codex 为前提；对未连接的 Codex 执行断开也不会阻止它。
+
+artemis 首次添加远端时，Magpie 这样改了 21 个会话，已按它记下的 ID 全部还原。之后在桌面端退出的状态下，向
+`~/.config/magpie/stash.json` 写入 `"codex.disconnected": "1"` 并删除
+`codex.lent`，重启后多次同步未再改动。在新机器或清空 Magpie 状态后，先做这一步再添加远端；在 Agents 页连接 Codex 会清掉该标记。
 
 ## 使用
 
@@ -70,13 +105,15 @@ magpie groups
 magpie gateway-key list
 ```
 
-Athena、Apollo、Artemis 的 OMP provider 统一名为 `magpie`，地址均为
-`192.168.100.3:3425/v1`；密钥包中的 `magpie:` 行映射到 `@MAGPIE_KEY@`。三台主用角色采用
-`magpie/auto/glm-5.4:high`，显示名为 **Coding Auto**；`task` 使用
-`magpie/codex/gpt-6.1-sol:high`。请求 ID 保持稳定，让已有 GLM Auto 会话也能使用当前路由。
+### 三机 Coding Auto 配置与验收快照（2026-11-27）
 
-Coding Auto 只含两个绑定具体 key 的智谱账号，随后是 Codex 6.1
-Sol；NewAPI 不在链中。配置入口为 J1900 的 `providers.json`，通过官方 CLI 持久保存：
+2026-11-27，Athena、Apollo、Artemis 的 OMP provider 统一名为 `magpie`，地址均为
+`192.168.100.3:3425/v1`；密钥包中的 `magpie:` 行映射到 `@MAGPIE_KEY@`。当时三台主用角色采用
+`magpie/auto/glm-5.4:high`，显示名为 **Coding Auto**；`task` 使用
+`magpie/codex/gpt-6.1-sol:high`。请求 ID 保持稳定，让已有 GLM Auto 会话也能使用该路由。
+
+该次 Coding Auto 配置只含两个绑定具体 key 的智谱账号，随后是 Codex 6.1
+Sol；NewAPI 不在链中。配置入口为 J1900 的 `providers.json`，使用的官方 CLI 命令为：
 
 ```sh
 magpie group set auto-glm-5-4 name='Coding Auto' \
@@ -84,9 +121,10 @@ magpie group set auto-glm-5-4 name='Coding Auto' \
   routing=order stays=turn context=500000
 ```
 
-跨模型回退统一由网关负责；三台 OMP 清空 `retry.fallbackChains`，并设置
-`retry.modelFallback=false`，错误重试仍开启。具体语义见
-[OMP 角色与回退](./omp-models.md#本机自动模型-fallback)。以下验收小节保留当时的名称和地址快照。
+该次跨模型回退统一由网关负责；三台 OMP 清空 `retry.fallbackChains`，并设置
+`retry.modelFallback=false`，错误重试仍开启。模板保留 Coding
+Auto 的能力覆盖，但不分发本机角色配置；本机 NewAPI 角色记录见
+[OMP 模型角色](./omp-models.md#本机轻量角色smol)。以下验收小节保留当时的名称和地址快照。
 
 ### Apollo Auto 路由可见性与 LAN 验收（2026-10-29）
 

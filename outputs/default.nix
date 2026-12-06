@@ -1,5 +1,4 @@
 {
-  self,
   nixpkgs,
   pre-commit-hooks,
   ...
@@ -9,21 +8,8 @@ let
   mylib = import ../lib { inherit lib; };
   myvars = import ../vars { inherit lib; };
 
-  # Add my custom lib, vars, nixpkgs instance, and all the inputs to specialArgs,
-  # so that I can use them in all my nixos/home-manager/darwin modules.
-  genSpecialArgs =
-    system:
-    inputs
-    // {
-      inherit mylib myvars;
-
-      pkgs-x64 = import nixpkgs {
-        system = "x86_64-linux";
-
-        # To use chrome, we need to allow the installation of non-free software
-        config.allowUnfree = true;
-      };
-    };
+  # Make shared variables and flake inputs available to all module constructors.
+  genSpecialArgs = _system: inputs // { inherit mylib myvars; };
 
   # This is the args for all the haumea modules in this folder.
   args = {
@@ -51,6 +37,41 @@ let
 
   # Helper function to generate a set of attributes for each system
   forAllSystems = func: (nixpkgs.lib.genAttrs allSystemNames func);
+
+  mkPreCommit =
+    system: write:
+    let
+      pkgs = nixpkgs.legacyPackages.${system};
+    in
+    pre-commit-hooks.lib.${system}.run {
+      src = mylib.relativeToRoot ".";
+      hooks = {
+        nixfmt = {
+          enable = true;
+          settings.width = 100;
+          entry = lib.mkIf (!write) "${pkgs.nixfmt}/bin/nixfmt --check --width=100";
+        };
+        typos = {
+          enable = true;
+          settings = {
+            inherit write;
+            configPath = ".typos.toml";
+            exclude = "rime-data/";
+          };
+        };
+        prettier = {
+          enable = true;
+          package = pkgs.prettier;
+          settings = {
+            inherit write;
+            check = !write;
+            # prettier 3 拒绝同时传 --check 与 --list-different
+            list-different = write;
+            configPath = ".prettierrc.yaml";
+          };
+        };
+      };
+    };
 in
 {
   # Add attribute sets into outputs, for debugging
@@ -83,7 +104,9 @@ in
     system:
     (allSystems.${system}.packages or { })
     // lib.optionalAttrs (system == "x86_64-linux") {
-      cuda-dev = self.nixosConfigurations.athena.pkgs.callPackage ../home/base/tui/cuda/package.nix { };
+      cuda-dev =
+        inputs.self.nixosConfigurations.athena.pkgs.callPackage ../home/base/tui/cuda/package.nix
+          { };
     }
   );
 
@@ -106,34 +129,7 @@ in
         touch "$out"
       '';
 
-      pre-commit-check = pre-commit-hooks.lib.${system}.run {
-        src = mylib.relativeToRoot ".";
-        hooks = {
-          nixfmt = {
-            enable = true;
-            settings.width = 100;
-          };
-          # Source code spell checker
-          typos = {
-            enable = true;
-            settings = {
-              write = true; # Automatically fix typos
-              configPath = ".typos.toml"; # relative to the flake root
-              exclude = "rime-data/";
-            };
-          };
-          prettier = {
-            enable = true;
-            package = pkgs.prettier;
-            settings = {
-              write = true; # Automatically format files
-              configPath = ".prettierrc.yaml"; # relative to the flake root
-            };
-          };
-          # deadnix.enable = true; # detect unused variable bindings in `*.nix`
-          # statix.enable = true; # lints and suggestions for Nix code(auto suggestions)
-        };
-      };
+      pre-commit-check = mkPreCommit system false;
     }
   );
 
@@ -160,7 +156,7 @@ in
           prettier
         ];
         name = "dots";
-        inherit (self.checks.${system}.pre-commit-check) shellHook;
+        inherit (mkPreCommit system true) shellHook;
       };
     }
   );

@@ -1,10 +1,6 @@
-{ config, lib, ... }:
-let
-  hostName = "artemis";
-in
+{ lib, pkgs, ... }:
 {
-  # programs.ssh.matchBlocks."github.com".identityFile =
-  #   "${config.home.homeDirectory}/.ssh/${hostName}";
+  home.packages = [ pkgs.delta-zed ];
 
   programs.nushell.extraConfig = lib.mkBefore ''
     source /run/agenix/alias-for-work.nushell

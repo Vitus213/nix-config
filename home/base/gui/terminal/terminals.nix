@@ -2,18 +2,20 @@
   config,
   lib,
   pkgs,
+  myvars,
   ...
 }:
 ###########################################################
 #
 # 当前保留的终端模拟器：
 #   - Linux:  kitty（所有终端入口统一）
-#   - macOS:  ghostty（Homebrew cask 安装） + alacritty
+#   - macOS:  ghostty（Homebrew cask 安装）
 #
-# Linux kitty 保持直接进入 Nushell，按需手动运行 Zellij 或 herdr。
+# Linux kitty 保持直接进入 Nushell，按需手动运行 herdr。
 #
 ###########################################################
 let
+  theme = myvars.theme;
   # ghostty 配置的渲染逻辑；darwin 上由 Homebrew 安装应用，
   # Home Manager 只负责写配置文件，因此不走 programs.ghostty.enable。
   formatValue =
@@ -50,8 +52,8 @@ in
 
     # https://sw.kovidgoyal.net/kitty/conf.html
     settings = {
-      font_family = "Maple Mono NF CN";
-      font_size = "13.0";
+      font_family = theme.terminalFont.family;
+      font_size = toString theme.terminalFont.size;
       scrollback_lines = 20000;
       # Spawn a nushell in login mode via `bash`
       shell = "${pkgs.bash}/bin/bash --login -c 'nu --login --interactive'";
@@ -64,9 +66,9 @@ in
   programs.ghostty = {
     enable = false;
     settings = {
-      font-family = "Maple Mono NF CN";
+      font-family = theme.terminalFont.family;
       # mkDefault: darwin 的 terminal.nix 会用 mkForce 覆盖为 15
-      font-size = lib.mkDefault 13;
+      font-size = lib.mkDefault theme.terminalFont.size;
 
       background-opacity = 0.93;
       # only supported on macOS;

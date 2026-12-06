@@ -4,4 +4,6 @@ prev.lib.optionalAttrs prev.stdenv.hostPlatform.isDarwin {
   qq = final.callPackage ./qq.nix { };
   neteasemusic = final.callPackage ./neteasemusic.nix { };
   type4me = final.callPackage ./type4me.nix { };
+  # Magpie 桌面端只有 Apple Silicon 包，版本随发布页的 SHA-256 固定。
+  magpie-desktop = final.callPackage ./magpie.nix { };
 }

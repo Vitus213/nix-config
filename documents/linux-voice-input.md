@@ -3,7 +3,7 @@
 本文记录 NixOS + Niri Wayland 桌面的语音输入方案。配置位于 Linux GUI Home
 Manager 基础模块，也会进入使用该模块的同类桌面会话。
 
-## 当前结论
+## 常驻识别与快捷键
 
 Voiceless 是 Niri 唯一的全局语音输入入口，二进制不再由 Nix 构建。
 
@@ -32,7 +32,8 @@ voiceless --version
 `qwen3-asr-0.6b-int8`、`sense-voice-int8`）。`qwen3-asr-1.7b-gguf` 需要 voiceless
 flake 的 CUDA 构建，当前配置不再提供。
 
-## 当前行为
+Niri 不提供按键松开动作，因此 ScrollLock 的按住说话由 daemon 处理，不在 Niri 重复绑定。快捷键配置位于
+`home/linux/gui/niri/conf/keybindings.kdl`。
 
 Home Manager 声明三个随 Wayland 会话启动的用户服务。单元只依赖 `~/.cache/.bun/bin/voiceless`
 这个稳定路径，升级 voiceless 不需要重建系统：
@@ -43,10 +44,16 @@ Home Manager 声明三个随 Wayland 会话启动的用户服务。单元只依�
 - `voiceless-overlay.service`：Python 脚本订阅 `voiceless ctl watch`，驱动屏幕底部的 pill
 
 浮层文件是 voiceless 仓库 `contrib/eww-overlay` 的副本，位于
-`home/linux/gui/base/voice-input/overlay/`，发布到 `~/.config/eww-voiceless`。
+`home/linux/gui/base/voice-input/overlay/`，发布到 `~/.config/eww-voiceless`。设置
+`[audio] overlay = false` 后，浮层关闭并忽略该会话的识别文本和结束事件。
 
 Niri 的 `Mod+Shift+D` 执行 `voiceless ctl toggle`（`~/.cache/.bun/bin` 已在会话 `PATH`
 中）。ScrollLock 按住说话由 daemon 直接读 evdev，需要 `input` 组。
+
+Noctalia 在 `home/linux/gui/base/noctalia/config/config.toml` 的 `[osd.kinds]` 中设置
+`lock_keys = false`，关闭 Caps Lock、Num Lock 和 Scroll Lock 的屏幕提示。Voiceless 仍从 evdev 读取
+`KEY_SCROLLLOCK`；音量与键盘布局提示使用各自的开关。需要恢复锁键提示时设为 `true`，再执行
+`noctalia msg config-reload`。
 
 ## 配置与模型
 

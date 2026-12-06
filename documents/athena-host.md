@@ -25,8 +25,9 @@ noctalia），需要时直接接显示器。
 
 ## 当前行为
 
-- 引导：systemd-boot，`canTouchEfiVariables = true`，装在 Windows 原有 ESP 上，菜单自动包含 Windows
-  Boot Manager。ESP 只有 300M（每代内核 + initrd 约 57M），`configurationLimit = 3`
+- 引导：rEFInd（`hosts/_shared/refind.nix`），装在 Windows 原有 ESP 上，`canTouchEfiVariables = true`，主菜单为 Windows、NixOS 两项，默认进 NixOS。ESP 只有 300M（每代内核 +
+  initrd 约 57M），`maxGenerations = 3`，旧 generation 在 NixOS 图标的子菜单里；详见
+  [rEFInd 引导方案](./refind-boot.md)
 - `time.hardwareClockInLocalTime = true`，与 Windows 的 RTC 本地时间一致
 - 内核 `linuxPackages_6_18`（LTS）；NVIDIA 走 `hosts/_shared/nvidia.nix`（开源内核模块）
 - 网络：NetworkManager 管理有线与 WiFi，`nmcli dev wifi connect <SSID> --ask`
@@ -46,7 +47,9 @@ noctalia），需要时直接接显示器。
   发魔术包，需在同一局域网），关机状态约 35 秒后可 ping 通
 - 蓝牙：`modules/nixos/desktop/peripherals.nix` 的 `hardware.bluetooth` + blueman
 - 禁止睡眠：`systemd.targets.{sleep,suspend,hibernate,hybrid-sleep}.enable = false`。原装的 GNOME/GDM 空闲约 20 分钟会自动挂起，导致 SSH 断开
-- 桌面：greetd 自动登录 `vitus` 进入 niri；不接显示器时 niri 无输出照常运行
+- 桌面：`modules.desktop.autoLogin.enable = true` 让 greetd 自动登录 `vitus`
+  进入 niri；不接显示器时 niri 无输出照常运行。自动登录不经过 PAM 认证，login
+  keyring 需手动解锁一次，见 [登录与钥匙环](./greetd-login-keyring.md)
 - secrets：agenix identity 为
   `/etc/ssh/ssh_host_ed25519_key`（`root@nixos`，安装时生成），已加入 my-secrets 的 `athena`
   recipient；`/etc/agenix/*` 与 apollo 相同
@@ -274,11 +277,20 @@ Kuma 返回正常 302；系统及用户 failed unit 均为空。
 旧 Niri 会话已锁定，新 Shell 已接管密码界面，保持锁定。Athena 的本人密码解锁、解锁后桌面和重启尚未验收，见
 [Noctalia v5](./noctalia-v5.md)。
 
+### 2026-11-24 授权钥匙部署记录
+
+15:54 以免密的 `nixos-rebuild switch --no-reexec --store-path` 切到 system-26（`6qwbqvhr…`），只带上
+`ca0740bf` 的授权钥匙变更。来源是本机 `~/nix-config` 工作区当时的快照，加上远端的
+`vars/default.nix`。切换前用 `nix path-info -r` 比过闭包：与 system-25 只差 `vitus`、`root`
+的授权文件、`etc` 和系统入口四个路径。切换后两把退役钥匙从 athena 的 `vitus`、`root`
+生效清单消失，system 与 user 的 failed unit 均为空，没有服务被重启。
+
+`~/nix-config` 工作区的 `vars/default.nix` 仍是旧清单，从它部署会把退役钥匙带回，需先同步远端。
+
 ## 回滚
 
-- 系统层：systemd-boot 菜单选上一代，或
-  `sudo nixos-rebuild switch --rollback`；安装盘的 GNOME 系统是第一代，在 `configurationLimit`
-  清理前也能选回
+- 系统层：rEFInd 的 NixOS 图标上按 `F2` / `Insert` / `Tab` 选上一代，或
+  `sudo nixos-rebuild switch --rollback`
 - secrets：my-secrets 回退提交 `4a10da3`（新增 athena recipient 并 rekey），再
   `nix flake update mysecrets`
 - 已迁走的 Vaultwarden /

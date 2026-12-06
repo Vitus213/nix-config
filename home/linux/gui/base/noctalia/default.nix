@@ -2,30 +2,53 @@
   lib,
   config,
   pkgs,
+  myvars,
   wallpapers,
   noctalia-plugins,
   ...
 }:
 
 let
+  theme = myvars.theme;
+  font = {
+    font_family = theme.terminalFont.family;
+  };
   package = pkgs.noctalia;
   mkSymlink = config.lib.file.mkOutOfStoreSymlink;
   confPath = "${config.home.homeDirectory}/nix-config/home/linux/gui/base/noctalia";
   tomlFormat = pkgs.formats.toml { };
 in
 {
+  imports = [ ./notification-alerts.nix ];
 
-  home.packages = [
-    package
-    pkgs.qt6Packages.qt6ct # for icon theme
-    pkgs.app2unit # Launch Desktop Entries (or arbitrary commands) as Systemd user units
-  ]
-  ++ (lib.optionals pkgs.stdenv.hostPlatform.isx86_64 [
-    pkgs.gpu-screen-recorder # recoding screen
-  ]);
+  home.packages = [ package ];
 
   home.file."Pictures/Wallpapers".source = wallpapers + "/jpg";
   xdg.configFile = {
+    # Sorted before the live config; GUI state remains the final override layer.
+    "noctalia/00-fonts.toml".source = tomlFormat.generate "noctalia-fonts.toml" {
+      shell = font;
+      widget = lib.genAttrs [
+        "cpu"
+        "load"
+        "ram"
+        "net_rx"
+        "net_tx"
+        "disk"
+        "totp"
+      ] (_: font);
+      lockscreen_widgets.widget.clock_main.settings = font;
+      desktop_widgets.widget =
+        lib.genAttrs
+          [
+            "edp1_clock"
+            "edp1_media"
+            "edp1_weather"
+          ]
+          (_: {
+            settings = font;
+          });
+    };
     "noctalia/config.toml".source = mkSymlink "${confPath}/config/config.toml";
     "noctalia/scripts/totp".source = mkSymlink "${confPath}/config/scripts/totp";
     "noctalia/plugins.toml".source = tomlFormat.generate "noctalia-plugins.toml" {
@@ -45,7 +68,6 @@ in
         ];
       };
     };
-    "qt6ct/qt6ct.conf".source = mkSymlink "${confPath}/qt6ct.conf";
     "totp/secrets.conf" = {
       source = mkSymlink "/etc/agenix/totp-secrets.conf";
       force = true;

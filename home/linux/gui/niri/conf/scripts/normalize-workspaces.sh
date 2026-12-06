@@ -9,9 +9,9 @@ workspace_order=(
   "8music:8"
   "7misc:7"
   "6chat:6"
-  "5code:5"
+  "5docs:5"
   "4codex:4"
-  "3docs:3"
+  "3code:3"
   "2browser:2"
   "1terminal:1"
 )

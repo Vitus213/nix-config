@@ -13,7 +13,6 @@ let
 in
 {
   imports = [
-    ../_shared/netdev-mount.nix
     # Include the results of the hardware scan.
     ./hardware-configuration.nix
     # 可选能力（默认关闭），按需解开注释：
@@ -53,6 +52,9 @@ in
   };
 
   networking.useNetworkd = false;
+
+  # 通用桌面模板保持开机直接进入 niri；自动登录不经过 PAM 认证，login keyring 需手动解锁
+  modules.desktop.autoLogin.enable = true;
 
   # This value determines the NixOS release from which the default
   # settings for stateful data, like file locations and database versions

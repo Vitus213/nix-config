@@ -5,9 +5,11 @@
 ## 当前方案
 
 - 主 `nixpkgs` 输入跟踪 `nixos-unstable`，具体锁定版本以 `flake.lock` 为准。
-- `apollo` 和 `generic` 显式固定到 **6.18 LTS**：`pkgs.linuxPackages_6_18`。2026-10-19 求值版本为
-  `6.18.56`，NVIDIA 驱动 `595.104.02`。
-- rEFInd 当前只保留最新 1 个 NixOS generation；内核升级测试前应临时调高（见下文“验证方式”）。
+- `apollo` 和 `generic` 显式固定到 **6.18 LTS**：`pkgs.linuxPackages_6_18`。2026-11-16
+  Apollo 实际运行版本为 `6.18.63`，NVIDIA 模块为 `595.112.07`。
+- rEFInd 主菜单只显示最新 1 个 NixOS 图标，旧 generation 在 NixOS 图标的子菜单里：`apollo`
+  保留最近 5 代（`boot.loader.refind.maxGenerations = 5`），内核升级前不用再临时调高；`athena`
+  的 ESP 只有 300M，保留 3 代。
 - `nixos-unstable` 更新移除了旧的 `services.kmscon.fonts` 和 `services.kmscon.extraConfig`
   选项；当前仓库已迁移到 `services.kmscon.config.font-name`、`font-size` 和 `hwaccel`。
 - `nixos-unstable` 更新移除了 `nodePackages`
@@ -41,6 +43,9 @@ boot.kernelPackages = pkgs.linuxPackages_6_18;
 
 NixOS 的 `boot.kernelPackages` 会同时切换内核以及依赖当前内核构建的包。`hosts/_shared/nvidia.nix`
 里的 NVIDIA 驱动保持跟随 `config.boot.kernelPackages`，不单独指定驱动包。
+
+`outputs/x86_64-linux/tests/kernel` 断言每台 NixOS 主机实际内核的 `majorMinor` 为 `6.18`，不再把
+`kernel.system = x86_64-linux` 当作内核版本回归检查。补丁版本继续随 nixpkgs 的 LTS 安全更新。
 
 ## 升级流程
 
@@ -90,12 +95,14 @@ sudo nixos-rebuild boot --flake .#apollo
 uname -r
 ```
 
-`boot.loader.refind.maxGenerations`
-当前为 1，启动菜单里没有旧内核。需要回滚入口时，在内核测试前临时把它调高。
+`boot.loader.refind.maxGenerations` 当前 `apollo` 为 5，`athena`
+受 ESP 容量限制为 3。rEFInd 主菜单仍只有一个 NixOS 图标，旧 generation 在它的子菜单里（F2 / Insert /
+Tab）；`apollo` 要保留更早的回滚入口时临时把它调高，`athena` 先按
+[rEFInd 引导方案](./refind-boot.md#athena-的-esp-空间)确认 ESP 余量。
 
 ## 回滚方式
 
-如果新内核无法启动，在 rEFInd 菜单选择旧的 NixOS generation。
+如果新内核无法启动，在 rEFInd 的 NixOS 图标上按 F2 / Insert / Tab，选择旧的 NixOS generation。
 
 启动到旧 generation 后，将 `hosts/olympians-apollo/default.nix` 恢复为默认内核：
 

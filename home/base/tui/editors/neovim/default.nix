@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  myvars,
   ...
 }:
 ###############################################################################
@@ -10,6 +11,7 @@
 #
 #e#############################################################################
 let
+  theme = myvars.theme;
   shellAliases = {
     v = "nvim";
     vdiff = "nvim -d";
@@ -22,6 +24,13 @@ in
   xdg.configFile = {
     "nvim".source = config.lib.file.mkOutOfStoreSymlink configPath;
     "nvim/init.lua".enable = lib.mkForce false;
+    # Keep generated values outside the live AstroNvim directory symlink.
+    "nvim-theme.lua".text = ''
+      return {
+        name = ${builtins.toJSON theme.name},
+        flavor = ${builtins.toJSON theme.flavor},
+      }
+    '';
   };
   # Disable catppuccin to avoid conflict with my non-nix config.
   catppuccin.nvim.enable = false;
@@ -33,7 +42,7 @@ in
     enable = true;
     package = pkgs.neovim-unwrapped;
 
-    # defaultEditor = true; # set EDITOR at system-wide level
+    # EDITOR is set at system-wide level.
     # AstroNvim owns ~/.config/nvim; keep Home Manager provider init minimal.
     withPython3 = false;
     withRuby = false;

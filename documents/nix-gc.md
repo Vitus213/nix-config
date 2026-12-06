@@ -27,6 +27,29 @@ profile 归 root。用户任务无法删除其旧代际（[nix-darwin#237](https
 系统任务执行 `nix-env -p /nix/var/nix/profiles/system --delete-generations +3`，成功后再执行
 `nix-collect-garbage`。用户 profile 保留独立的 7 天清理策略；两个任务的计划启动时间相隔 30 分钟，GC 锁负责串行化实际回收。
 
+构建临时目录不由任务清理：daemon 被中断时留下的 `/nix/var/nix/builds/nix-<pid>-*`
+不属于任何闭包，GC 不会回收它们，artemis 上曾因此留下 21
+GiB。目录的修改时间只反映直接子项的增删，不能证明没有构建在使用它，所以只在人工确认后删除。
+
+## macOS 应用管理保护
+
+macOS 不允许 Nix daemon 修改或删除 store 里带签名的 `.app` 包。经 daemon 的 GC 遇到这类死路径时会报
+`chmod … Operation not permitted`
+并中止，此后的路径不再回收；已注销的路径会留在磁盘上，不再出现在数据库里（[nix-darwin#1161](https://github.com/LnL7/nix-darwin/issues/1161)）。两个每周任务因此只能回收旧代际和不含应用的路径。
+
+需要彻底回收时，在具有完全磁盘访问权限的会话里绕过 daemon，直接操作真实 store；先确认没有构建在运行：
+
+```bash
+sudo nix-collect-garbage --store local --delete-older-than 7d
+```
+
+`--store local` 才是 `/nix/store` 和 `/nix/var/nix/db`。不要写成 `local?root=/nix/store`：`root`
+是所有目录的前缀，那会指向 `/nix/store/nix/store` 和另一份数据库。
+
+如果 GC 中止后留下孤儿目录，用
+`sudo sqlite3 -readonly /nix/var/nix/db/db.sqlite 'select path from ValidPaths'` 与 `/nix/store`
+的条目对比后再删除，不要凭目录名判断。
+
 ## 手动操作
 
 ```bash
@@ -39,6 +62,11 @@ nix-collect-garbage --delete-older-than 7d
 
 # 保留所有代际，只回收不可达路径
 nix-store --gc
+
+# 构建临时目录：先确认没有构建在运行，也没有进程打开其中的文件，再删除具体目录
+pgrep -fl 'nix (build|shell|develop)|darwin-rebuild'
+sudo lsof | grep '/nix/var/nix/builds'
+sudo rm -rf "/nix/var/nix/builds/<目录名>"
 ```
 
 `result` 和 direnv 注册的 GC 根仍会保留其引用的闭包。移除不再需要的 `result` 或
@@ -55,3 +83,5 @@ nix-store --gc
 - 干跑：`nix store gc --dry-run`。
 - 实测（2026-10-01，artemis）：手动执行 `nix-collect-garbage --delete-older-than 7d`
   删除 4579 个死路径，释放 14.5 GB， `/nix/store` 由 49G 降至 34G。
+- 实测（2026-12-06，artemis）：系统任务把 6 个系统代际删到 3 个；daemon 回收在旧应用包处被应用管理保护中止，随后在 ssh 会话里用
+  `--store local` 删除 3997 个路径，释放 9.6 GiB，store 条目与数据库一致。

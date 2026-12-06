@@ -34,6 +34,10 @@ Host 192.168.*
 `0600`、`.ssh` 目录 `0700`，用于无人值守的用户间 SSH。私钥不复制、不进入 Git 或 Nix
 store；Athena 的 agenix identity 仍是其 `/etc/ssh/ssh_host_ed25519_key`，不与新设备密钥混用。
 
+2026-11-24 起，Artemis 当前默认钥匙（注释 `zhzvitus@gmail.com`）移入
+`mainSshAuthorizedKeys`，随主清单授权到各主机的 `vitus` 与 `root`；`lanSshAuthorizedKeys`
+只保留 apollo 与 `vitus@athena-lan`。三台之间的普通用户互信不变。
+
 2026-10-29 已分别验证 Apollo → Athena、Apollo → Artemis、Athena → Apollo、Athena → Artemis、Artemis
 → Apollo、Artemis → Athena。六次均使用 `BatchMode=yes`、
 `ControlPath=none`、`IdentityAgent=none`、`ForwardAgent=no`，执行 `hostname`
@@ -49,9 +53,19 @@ store；Athena 的 agenix identity 仍是其 `/etc/ssh/ssh_host_ed25519_key`，�
 Artemis 普通用户，不授权 root 或 Athena。Apollo 已部署并通过 J1900 独立设备密钥验证；Artemis 离线，待部署和验收。J1900 私钥不离开本机；其
 `vitus` 使用密码 sudo，不加入 docker 组。
 
+2026-11-15 新增 `ssh lab`：共享入口 `home/base/tui/ssh.nix` 指向
+`dragonos@100.64.0.4:2222`（headscale.samuka007.top 的 dragonos-lab）。使用各主机
+`~/.ssh/id_ed25519`、IdentitiesOnly，不转发 agent；通过 `HostKeyAlias dragonos-lab-openssh` 和
+`~/.ssh/known_hosts_lab` 固定已核实的 ED25519
+key，严格验证开启。Apollo、Athena、Artemis 当前配置已同步，并逐台用本机私钥验证 `ssh lab`
+返回 nixos/dragonos，Incus 6.0.6 可用。目标用户授权位于
+`/home/dragonos/.ssh/authorized_keys`，三把现用公钥已加入；普通 sshd 禁止 root，Tailscale
+SSH 入口与 2222 的普通公钥入口不同。三台部署时不执行 rebuild。以后替换目标主机应先核对指纹再更新 trust 文件；撤销别名时同时移除共享声明及当前配置。
+
 这把 key 和 `/home/vitus/.ssh/id_ed25519` 不是同一个角色:
 
-- `/home/vitus/.ssh/id_ed25519`: preservation NixOS 的 agenix identity，用来解密 secrets。
+- `/persistent/home/vitus/.ssh/id_ed25519`: preservation NixOS 的 agenix identity；与挂载后的
+  `~/.ssh/id_ed25519` 相同，直接读持久化路径以供 initrd activation 解密。
 - `/etc/agenix/ssh-key-romantic`: homelab SSH 登录私钥，用来登录内网机器。
 
 当前 `ssh-key-romantic` 的 public key 是:
@@ -119,10 +133,10 @@ secrets/nixos.nix
 /etc/agenix/ssh-key-romantic
 ```
 
-目标权限:
+目标文件权限（`/etc/agenix/ssh-key-romantic` 是指向 agenix 运行时文件的链接）:
 
 ```text
-0600 vitus
+0400 vitus
 ```
 
 ## 更新流程
@@ -130,7 +144,7 @@ secrets/nixos.nix
 在能解密现有 secrets 的机器上执行。当前 `apollo` 使用 preservation，因此 agenix identity 是:
 
 ```text
-/home/vitus/.ssh/id_ed25519
+/persistent/home/vitus/.ssh/id_ed25519
 ```
 
 生成或更新 `ssh-key-romantic.age` 时，不要在非交互 stdin 下执行 `agenix -r`。当前 `agenix 0.15.0`
@@ -155,7 +169,7 @@ nix flake update mysecrets
 最后切换系统配置后，确认:
 
 ```bash
-stat -c '%U %G %a %n' /etc/agenix/ssh-key-romantic
+stat -Lc '%U %G %a %n' /etc/agenix/ssh-key-romantic
 ssh -G 192.168.100.1 | rg 'identityfile|identitiesonly|forwardagent'
 ```
 

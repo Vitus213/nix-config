@@ -9,14 +9,15 @@
 - desktop 主机配置参考 `hosts/olympians-apollo/`
 - preservation 共享配置在 `hosts/_shared/preservation.nix`，由启用它的主机 `default.nix` 导入
 - agenix 的 NixOS 配置在 `secrets/nixos.nix`
-- preservation 开启时，agenix 解密 identity 使用 `/home/vitus/.ssh/id_ed25519`
+- preservation 开启时，agenix 解密 identity 直接使用
+  `/persistent/home/vitus/.ssh/id_ed25519`，与挂载后的用户 key 相同
 - `/home/vitus/.ssh` 已经在 preservation 用户目录列表里，重启后应该保留
 
 当前版本依据:
 
 - 当前配置的 `system.stateVersion` 是 `25.11`
 - 当前 `flake.lock` 锁定 `preservation` 为 `nix-community/preservation` 的
-  `93416f4614ad2dfed5b0dcf12f27e57d27a5ab11`
+  `717cdb87ac3df05ca6865e1b31ee902e2e2d7952`
 - 当前 `flake.lock` 锁定 `agenix` 为 `ryantm/agenix` 的 `4835b1dc898959d8547a871ef484930675cb47f1`
 - 分区、格式化、`nixos-generate-config --root /mnt` 和 `nixos-install` 顺序参考 NixOS 官方安装手册
 - agenix identity 配置参考 agenix README；preservation 行为参考 preservation README 和本仓库
@@ -59,6 +60,9 @@ secrets，最后才正式切换系统。
 
 ## 2. 在 ISO 里准备环境
 
+本仓库也提供 `nix build .#apollo`、`nix build .#generic` 两份桌面 ISO，使用 NixOS 原生
+`system.build.images.iso`，显式启用 EFI 与 USB 混合引导。构建结果不等于已通过实机启动；首次部署优先使用官方安装 ISO，主机专用镜像还包含该主机配置和对应访问前提。
+
 从官方 NixOS ISO 启动后，先进一个带常用工具的 shell:
 
 ```bash
@@ -83,7 +87,10 @@ lsblk
 目录。这个目录会跟随 root 文件系统保留，不是单独分区；优点是最快，缺点是以后想清空 root 时要格外小心。
 
 如果使用 btrfs，建议单独建 `@persistent` subvolume 并挂载到
-`/mnt/persistent`。如果使用单独分区或 LUKS，也必须保证最终系统里有一个路径挂载到 `/persistent`。
+`/mnt/persistent`。如果使用单独分区或 LUKS，也必须保证最终系统里有一个路径挂载到 `/persistent`，对应
+`fileSystems` 设置 `neededForBoot = true`；agenix 在 initrd
+activation 中直接读取持久化 identity，不能等用户 `.ssh` 的后续 bind mount。见
+[Secrets 启动解密](../secrets/README.md#启动解密与用户目录挂载)。
 
 示例，创建 ESP 和 root 分区:
 
@@ -183,16 +190,18 @@ imports = [
 ```nix
 preservation.enable = true;
 modules.secrets.preservation.enable = true;
-boot.initrd.systemd.enable = true;
 ```
+
+当前 NixOS 已移除 scripted initrd，默认只有 systemd initrd；不再设置旧
+`boot.initrd.systemd.enable`。
 
 `modules.secrets.preservation.enable = true` 很关键。它会让 `secrets/nixos.nix` 里的 agenix 使用:
 
 ```nix
-"/home/${myvars.username}/.ssh/id_ed25519"
+"/persistent/home/${myvars.username}/.ssh/id_ed25519"
 ```
 
-而不是 `/etc/ssh/ssh_host_ed25519_key`。
+而不是 `/etc/ssh/ssh_host_ed25519_key`。直接读取持久化源，避免启动解密时用户 `.ssh` 尚未挂载。
 
 不要在 Nix 配置里写 `~/.ssh/id_ed25519`。`~` 是 shell 展开规则，Nix 模块里不会自动展开。
 
@@ -201,7 +210,6 @@ boot.initrd.systemd.enable = true;
 - `/etc/machine-id`
 - `/etc/ssh/ssh_host_ed25519_key`
 - `/etc/ssh/ssh_host_rsa_key`
-- `/etc/agenix/`
 - `/var/lib/nixos`
 - `/var/lib/systemd`
 - `/home/vitus/.ssh`
@@ -211,6 +219,15 @@ boot.initrd.systemd.enable = true;
 注意: preservation 只负责把这些路径映射到
 `/persistent`。它不会自动把 root 文件系统里已有的内容复制过去。如果 `/home/vitus/nix-config`
 已经存在，但 `/persistent/home/vitus/nix-config` 是空的，正式切换后看到的会是空目录。
+
+Apollo 当前使用普通 ext4 根分区，`/persistent`
+是其中的目录；当前没有清空根目录或回滚快照的启动逻辑。保留 preservation 是为了继续维护已声明的路径映射，并不表示 root 是临时文件系统。
+
+`/etc/agenix/*` 只保留指向 `/run/agenix/*`
+的链接，不再持久化解密后的文件。升级旧配置时，activation 在 agenix 完成后、`/etc` 激活前，确认
+`/etc/agenix` 与 `/persistent/etc/agenix` 是同一个目录后卸载旧 bind
+mount；未知来源或卸载失败会终止激活。旧 `/persistent/etc/agenix` 内容保留，不自动删除；详见
+[Secrets 管理](../secrets/README.md)。
 
 ## 6. 安装系统
 
@@ -368,7 +385,7 @@ nix eval .#nixosConfigurations.$(hostname).config.age.identityPaths --json
 对 `apollo`，期望输出类似:
 
 ```json
-["/home/vitus/.ssh/id_ed25519"]
+["/persistent/home/vitus/.ssh/id_ed25519"]
 ```
 
 正式切换:
@@ -421,8 +438,11 @@ could not create target /etc/agenix/nix-access-tokens
 could not create target /etc/agenix/totp-secrets.conf
 ```
 
-如果前面同时有 agenix 解密失败，先修 rekey。`/etc/agenix/*` 是从 `/run/agenix.d/<generation>/*`
-链接过去的，源文件不存在时 `/etc` 阶段自然会失败。
+如果前面同时有 agenix 解密失败，先修 rekey。`/etc/agenix/*` 现在通过 `/etc/static/agenix/*` 链接到
+`/run/agenix/*`，再由 agenix 指向
+`/run/agenix.d/<generation>/*`；文件权限由 age 声明控制。若日志出现
+`Refusing to unmount unknown /etc/agenix source` 或 `umount`
+失败，应检查挂载来源和占用，不要通过重新复制 secret 到 `/persistent` 绕过迁移。
 
 ### 忘了把文件搬到 `/persistent`
 
@@ -438,6 +458,29 @@ could not create target /etc/agenix/totp-secrets.conf
 1. 检查对应路径是否在 `preservation.nix` 的 `directories` 或 `files` 中
 2. 把当前有效文件搬到 `/persistent` 对应位置
 3. 重新 `nixos-rebuild switch`
+
+### 运行中的系统新增 preservation 条目会遮蔽已有数据
+
+症状:
+
+- `nixos-rebuild switch` 之后某个用户目录突然“空了”，使用它的服务报 I/O 错误或 503
+- `findmnt <路径>` 显示它已被 bind 到 `/persistent` 下的同名目录
+
+原因:条目首次生效时，switch 会启动对应的 `.mount` 单元，把 `/persistent`
+下的（空）目录挂到现有路径上；原目录里的数据没有被删除，只是被挂载点盖住了。
+
+处理方式（需要 sudo）:
+
+1. 先停掉正在使用该目录的服务，避免新数据写进空目录
+2. `sudo mkdir -p /mnt/rootfs && sudo mount --bind / /mnt/rootfs`，从 `/mnt/rootfs/<原路径>`
+   取回数据
+3. 把数据复制到 `/persistent/<原路径>`，再 `sudo umount /mnt/rootfs`
+4. 启动服务；以后在运行中的机器上新增 preservation 条目前，先把数据搬进 `/persistent`
+
+2026-12-01 的实例:apollo 把 `.local/share/activitywatch`
+加入 preservation 后首次 switch，aw-server-rust 的 SQLite 被盖住，提交报
+`disk I/O error`、数据锁中毒后所有请求 503，采集器随之反复重启。见
+[ActivityWatch 与 tailctl 时间记录](./activitywatch-tailctl.md#部署状态)。
 
 ### `~/nix-config` 变成空目录
 

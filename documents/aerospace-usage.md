@@ -13,6 +13,10 @@
 - 也就是说，改仓库里的这个文件，实际就是在改 AeroSpace 正在读取的配置文件
 - 只改键位、窗口规则、工作区规则时，通常执行一次 `aerospace reload-config` 就够了，不需要每次都重新
   `home-manager switch`
+- “仓库里的文件”指 artemis 上 `~/nix-config`
+  检出中的工作区文件，系统代际不保存它的副本。`scripts/deploy-artemis.sh` 用隔离检出构建，不会更新
+  `~/nix-config`；部署的提交改了这个文件时，部署后要把 `~/nix-config` 快进到该提交，再执行一次
+  `aerospace reload-config`。
 
 ## 1. 先理解这套配置的心智模型
 
@@ -24,13 +28,12 @@
 4. 你现在主要在两个模式里工作: `main` 和 `service`
 5. 不是所有窗口都会自动平铺，很多窗口会按规则被送去指定工作区，没命中规则的窗口默认浮动
 
-当焦点切到另一块显示器时，鼠标会自动移动到那块显示器的中间附近。AeroSpace 不在启动时调用
-`borders`：本机没有安装这个命令，之前每次启动都在静默失败。需要彩色边框时，先把 JankyBorders 纳入声明，再把
-`after-startup-command` 加回来。
+当焦点切到另一块显示器时，鼠标会自动移动到那块显示器的中间附近。
 
 ## 2. 启动、确认它是否在工作
 
-当前配置启用了开机自启，所以正常情况下登录 macOS 后 AeroSpace 会自动启动。
+当前配置启用了开机自启，所以正常情况下登录 macOS 后 AeroSpace 会自动启动。Tern 随 AeroSpace 启动打开，窗口以平铺方式进入
+`1Terminal`；启动目标是 `~/Applications/Tern.app`。
 
 如果你怀疑它没有起来，可以手动启动:
 
@@ -121,9 +124,9 @@ Option + Shift + =    放大当前窗口
 ```text
 Option + 1    切到 1Terminal
 Option + 2    切到 2Browser
-Option + 3    切到 3Docs
+Option + 3    切到 3Code
 Option + 4    切到 4Codex
-Option + 5    切到 5Code
+Option + 5    切到 5Docs
 Option + 6    切到 6Chat
 Option + 7    切到 7Mail
 Option + 8    切到 8Music
@@ -140,9 +143,9 @@ Option + b    切到 B
 ```text
 Option + Shift + 1    把当前窗口送到 1Terminal
 Option + Shift + 2    把当前窗口送到 2Browser
-Option + Shift + 3    把当前窗口送到 3Docs
+Option + Shift + 3    把当前窗口送到 3Code
 Option + Shift + 4    把当前窗口送到 4Codex
-Option + Shift + 5    把当前窗口送到 5Code
+Option + Shift + 5    把当前窗口送到 5Docs
 Option + Shift + 6    把当前窗口送到 6Chat
 Option + Shift + 7    把当前窗口送到 7Mail
 Option + Shift + 8    把当前窗口送到 8Music
@@ -279,26 +282,27 @@ Shift + 方向键下    静音
 
 下面这张表是你这套配置的核心。
 
-| 工作区      | 语义           | 自动进入的应用               | 显示器绑定  |
-| ----------- | -------------- | ---------------------------- | ----------- |
-| `1Terminal` | 终端区         | `Ghostty`、`Alacritty`       | `main`      |
-| `2Browser`  | 浏览器         | `Zen`、`Chrome`              | `main`      |
-| `3Docs`     | 文档笔记       | `Notion`、`Typora`           | `main`      |
-| `4Codex`    | 备用           | 无                           | `main`      |
-| `5Code`     | 代码编辑器     | `Zed`                        | `main`      |
-| `6Chat`     | 聊天沟通       | `微信`、`QQ`                 | `secondary` |
-| `7Mail`     | 邮件日历       | `Mail`、`Calendar`           | `secondary` |
-| `8Music`    | 音乐           | 网易云音乐                   | `secondary` |
-| `9File`     | 文件/阅读/编辑 | `Finder`、`Books`、`Preview` | `secondary` |
-| `0Other`    | 其他工具       | `CC Switch`、`腾讯会议`      | `secondary` |
-| `A`         | 备用           | 无                           | `main`      |
-| `B`         | 备用           | 无                           | `main`      |
+| 工作区      | 语义           | 自动进入的应用                 | 显示器绑定  |
+| ----------- | -------------- | ------------------------------ | ----------- |
+| `1Terminal` | 终端区         | `Ghostty`、`Tern`              | `main`      |
+| `2Browser`  | 浏览器         | `Zen`、`Chrome`                | `main`      |
+| `3Code`     | 代码编辑器     | `Zed`                          | `main`      |
+| `4Codex`    | 预留工作区     | 无自动分配                     | `main`      |
+| `5Docs`     | 文档笔记       | `Notion`、`Typora`、`Obsidian` | `main`      |
+| `6Chat`     | 聊天沟通       | `微信`、`飞书`、`QQ`           | `secondary` |
+| `7Mail`     | 邮件日历       | `Mail`、`Calendar`             | `secondary` |
+| `8Music`    | 音乐           | 网易云音乐                     | `secondary` |
+| `9File`     | 文件/阅读/编辑 | `Finder`、`Books`、`Preview`   | `secondary` |
+| `0Other`    | 其他工具       | `FlClash`                      | `secondary` |
+| `A`         | 备用           | 无                             | `main`      |
+| `B`         | 备用           | 无                             | `main`      |
 
 这里有几个重要细节:
 
 - `9File` 里的很多应用被显式配置成浮动窗口
-- `4Codex` 只保留快捷键作为备用工作区，没有应用规则
-- `Zed` 去 `5Code`，并以平铺方式打开
+- `4Codex` 保留快捷键与显示器绑定，已卸载 AI 图形客户端的自动分配规则删除
+- `Zed` 去 `3Code`，`Tern` 去 `1Terminal`，均以平铺方式打开
+- `FlClash` 去 `0Other`；未命中专用规则的其他应用按默认浮动处理
 - `SecurityAgent` 和 `System Settings` 被设置成浮动，但不强制移动工作区
 
 ## 6. 未命中规则的窗口会怎样
@@ -382,8 +386,9 @@ Option + Shift + Tab
 当前配置里:
 
 - 启动快捷键打开的是 `Ghostty`
-- `Ghostty` 和 `Kitty` 都会自动进入 `1Terminal`
+- 只有 `Ghostty` 有自动进入 `1Terminal` 的窗口规则（Kitty 仅 Linux，Alacritty 已移除）
 - `Ghostty` 还会显式使用平铺布局
+- `Tern` 随登录启动，也会平铺进入 `1Terminal`
 
 所以现在按 `Option + Enter`，终端会直接进入终端工作区并参与平铺。
 

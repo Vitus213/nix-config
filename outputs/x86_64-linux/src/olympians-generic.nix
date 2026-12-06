@@ -12,53 +12,29 @@
 }@args:
 let
   name = "generic";
-  base-modules = {
-    nixos-modules =
-      (map mylib.relativeToRoot [
-        # common
-        # "secrets/nixos.nix"
-        "modules/nixos/desktop.nix"
-        # host specific
-        "hosts/olympians-${name}"
-        # nixos hardening
-        # "hardening/profiles/default.nix"
-        "hardening/nixpaks"
-      ])
-      ++ [
-        {
-          modules.desktop.fonts.enable = true;
-          modules.desktop.wayland.enable = true;
-          # modules.secrets.desktop.enable = true;
-        }
-      ];
-    home-modules = (
-      map mylib.relativeToRoot [
-        # common
-        "home/linux/gui.nix"
-        # host specific
-        "hosts/olympians-${name}/home.nix"
-      ]
-    );
-  };
-
-  modules-niri = {
-    nixos-modules = [
-      { programs.niri.enable = true; }
-    ]
-    ++ base-modules.nixos-modules;
-    home-modules = [
-      { modules.desktop.niri.enable = true; }
-    ]
-    ++ base-modules.home-modules;
+  desktop = import ../../../hosts/_shared/desktop.nix;
+  modules = {
+    nixos-modules = desktop.nixos-modules ++ [
+      (mylib.relativeToRoot "hosts/olympians-${name}")
+      {
+        image.modules.iso.isoImage = {
+          makeEfiBootable = true;
+          makeUsbBootable = true;
+        };
+      }
+    ];
+    home-modules = desktop.home-modules ++ [
+      (mylib.relativeToRoot "hosts/olympians-${name}/home.nix")
+    ];
   };
 in
 {
   nixosConfigurations = {
-    "${name}" = mylib.nixosSystem (modules-niri // args);
+    "${name}" = mylib.nixosSystem (modules // args);
   };
 
   # generate iso image for hosts with desktop environment
   packages = {
-    "${name}" = inputs.self.nixosConfigurations."${name}".config.formats.iso;
+    "${name}" = inputs.self.nixosConfigurations."${name}".config.system.build.images.iso;
   };
 }

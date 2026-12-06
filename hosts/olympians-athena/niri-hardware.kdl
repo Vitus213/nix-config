@@ -4,9 +4,9 @@
 
 workspace "1terminal"
 workspace "2browser"
-workspace "3docs"
+workspace "3code"
 workspace "4codex"
-workspace "5code"
+workspace "5docs"
 workspace "6chat"
 workspace "7misc"
 workspace "8music"

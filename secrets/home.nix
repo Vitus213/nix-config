@@ -70,6 +70,16 @@ in
           file = "${mysecrets}/nix-access-tokens.age";
         }
         // user_readable;
+
+        "boxlite-api-key" = {
+          file = "${mysecrets}/boxlite-api-key.age";
+        }
+        // user_readable;
+
+        "boxlite-backoffice-api-key" = {
+          file = "${mysecrets}/boxlite-backoffice-api-key.age";
+        }
+        // user_readable;
       };
 
       # HM agenix exposes runtime secrets under /run/user/<uid>/agenix.
