@@ -19,9 +19,9 @@
 `nix.extraOptions` 已移除，每周自定义 launchd
 GC 保留。访问 token 的 daemon 配置需要由外部安装管理，仓库不再宣称 nix-darwin 会写入它。
 
-Artemis 由主机模块在登录时启动现有 Colima profile；旧容器、镜像和卷已清空，Hindsight 服务由 Athena 提供。
-Homebrew 应用由 Nix 声明，部署时关闭自动更新和升级，`cleanup = "uninstall"` 删除声明外的软件、保留个人数据。
-QQ、网易云和 Type4Me 直接由 Nix 包提供。应用集合、独立工具的维护边界和回滚见
+Artemis 由主机模块在登录时启动现有 Colima
+profile；旧容器、镜像和卷已清空，Hindsight 服务由 Athena 提供。Homebrew 应用由 Nix 声明，部署时关闭自动更新和升级，`cleanup = "uninstall"`
+删除声明外的软件、保留个人数据。QQ、网易云和 Type4Me 直接由 Nix 包提供。应用集合、独立工具的维护边界和回滚见
 [artemis 磁盘清理与应用纳管](../../documents/darwin-disk-cleanup.md)。
 
 ## Artemis 的 FlClash

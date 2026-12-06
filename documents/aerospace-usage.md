@@ -278,20 +278,20 @@ Shift + 方向键下    静音
 
 下面这张表是你这套配置的核心。
 
-| 工作区      | 语义           | 自动进入的应用                                           | 显示器绑定  |
-| ----------- | -------------- | -------------------------------------------------------- | ----------- |
-| `1Terminal` | 终端区         | `Ghostty`、`Tern`                                        | `main`      |
-| `2Browser`  | 浏览器         | `Zen`、`Chrome`                                          | `main`      |
-| `3Code`     | 代码编辑器     | `Zed`                                                    | `main`      |
-| `4Codex`    | 预留工作区     | 无自动分配                                               | `main`      |
-| `5Docs`     | 文档笔记       | `Notion`、`Typora`                                       | `main`      |
-| `6Chat`     | 聊天沟通       | `微信`、`QQ`                                             | `secondary` |
-| `7Mail`     | 邮件日历       | `Mail`、`Calendar`                                       | `secondary` |
-| `8Music`    | 音乐           | 网易云音乐                                               | `secondary` |
-| `9File`     | 文件/阅读/编辑 | `Finder`、`Books`、`Preview`                             | `secondary` |
-| `0Other`    | 其他工具       | `CC Switch`                                              | `secondary` |
-| `A`         | 备用           | 无                                                       | `main`      |
-| `B`         | 备用           | 无                                                       | `main`      |
+| 工作区      | 语义           | 自动进入的应用               | 显示器绑定  |
+| ----------- | -------------- | ---------------------------- | ----------- |
+| `1Terminal` | 终端区         | `Ghostty`、`Tern`            | `main`      |
+| `2Browser`  | 浏览器         | `Zen`、`Chrome`              | `main`      |
+| `3Code`     | 代码编辑器     | `Zed`                        | `main`      |
+| `4Codex`    | 预留工作区     | 无自动分配                   | `main`      |
+| `5Docs`     | 文档笔记       | `Notion`、`Typora`           | `main`      |
+| `6Chat`     | 聊天沟通       | `微信`、`QQ`                 | `secondary` |
+| `7Mail`     | 邮件日历       | `Mail`、`Calendar`           | `secondary` |
+| `8Music`    | 音乐           | 网易云音乐                   | `secondary` |
+| `9File`     | 文件/阅读/编辑 | `Finder`、`Books`、`Preview` | `secondary` |
+| `0Other`    | 其他工具       | `CC Switch`                  | `secondary` |
+| `A`         | 备用           | 无                           | `main`      |
+| `B`         | 备用           | 无                           | `main`      |
 
 这里有几个重要细节:
 

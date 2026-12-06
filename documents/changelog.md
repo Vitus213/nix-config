@@ -7,6 +7,7 @@
 2026-12-06：
 
 - [artemis 精简软件并统一声明应用集合](./changelog/2026-12.md#artemis-app-cleanup)
+- [Tern 改由 Home Manager 提供并保留固定启动入口](./changelog/2026-12.md#artemis-tern-home-manager)
 
 2026-12-05：
 

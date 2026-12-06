@@ -21,8 +21,8 @@ overlays/
 ## 当前 overlay
 
 - `default.nix`: overlays 入口，导入当前目录下的 overlay
-- `darwin-apps/`: 仅在 Darwin 覆盖 QQ `7.0.5`、网易云音乐 `3.1.14.3459` 和
-  Type4Me `2.8.0`，固定官方二进制及 SHA-256，并保留应用签名。
+- `darwin-apps/`: 仅在 Darwin 覆盖 QQ `7.0.5`、网易云音乐 `3.1.14.3459` 和Type4Me
+  `2.8.0`，固定官方二进制及 SHA-256，并保留应用签名。
 - `fcitx5/`: 仅让 `fcitx5-rime` 使用上游 `pkgs.rime-ice`，不再覆盖全局
   `rime-data`；macOS 直接消费同一上游包。
 - `niri/`: 为 Niri `26.04` 回移上游 PR #1791 的 ScreenCast SHM 回退，修复腾讯会议等客户端
