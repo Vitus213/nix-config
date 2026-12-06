@@ -53,6 +53,13 @@ store；Athena 的 agenix identity 仍是其 `/etc/ssh/ssh_host_ed25519_key`，�
 Artemis 普通用户，不授权 root 或 Athena。Apollo 已部署并通过 J1900 独立设备密钥验证；Artemis 离线，待部署和验收。J1900 私钥不离开本机；其
 `vitus` 使用密码 sudo，不加入 docker 组。
 
+2026-12-07 为 artemis 当前设备 key 增加了 J1900 的 root 管理授权，公钥指纹为
+`SHA256:iwHRlN2yHHWCbRoUTybd9Pikg13qDJLqvTNwWxb28r0`。J1900 的 `/root/.ssh/authorized_keys`
+中该条注释为
+`artemis-root-management`，不带强制命令；私钥仍只在 artemis。Athena 原有 key 的 root 授权继续限制为来自
+`192.168.100.11` 的 Vaultwarden 只读 `rrsync`，普通用户授权不变。撤销新增权限时，只移除
+`artemis-root-management` 对应的一条公钥。
+
 2026-11-15 新增 `ssh lab`：共享入口 `home/base/tui/ssh.nix` 指向
 `dragonos@100.64.0.4:2222`（headscale.samuka007.top 的 dragonos-lab）。使用各主机
 `~/.ssh/id_ed25519`、IdentitiesOnly，不转发 agent；通过 `HostKeyAlias dragonos-lab-openssh` 和

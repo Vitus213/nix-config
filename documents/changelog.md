@@ -7,6 +7,7 @@
 2026-12-07：
 
 - [Apollo 与 Athena 的 CUDA C++ 开发环境](./changelog/2026-12.md#cuda-development-environment)
+- [artemis FlClash 导入 J1900 完整融合配置](./changelog/2026-12.md#artemis-full-mihomo)
 - [artemis 移除 CC Switch](./changelog/2026-12.md#artemis-drop-cc-switch)
 - [artemis 恢复常用应用，补 Go 工具链和 Magpie 桌面端](./changelog/2026-12.md#artemis-restore-apps)
 
