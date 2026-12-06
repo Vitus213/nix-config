@@ -26,20 +26,18 @@ profile；旧容器、镜像和卷已清空，Hindsight 服务由 Athena 提供�
 
 ## Artemis 的 FlClash
 
-Artemis 通过 Homebrew 的官方 `chen08209/tap/flclash` 安装到 `/Applications/FlClash.app`。J1900 的
-`新增订阅` 和 `SELOM` 地址由 agenix 解密到 `/run/agenix/flclash-subscriptions`，供 `vitus`
-读取。两份订阅已导入 FlClash。0.9.4 把订阅列表保存在
-`~/Library/Application Support/com.follow.clash/` 的 `database.sqlite`，配置文件在
-`profiles/`；重装或升级应用不会丢，删除这个目录才需要重新导入。
+Artemis 通过 Homebrew 的官方 `chen08209/tap/flclash` 安装到
+`/Applications/FlClash.app`，当前使用本地配置
+`J1900 融合（含自建）`，保留 J1900 的三个 provider、自建节点、代理组、DNS 和分流规则。provider 每小时从原地址更新。
 
-需要重新导入时，在 Artemis 运行以下命令，再在 FlClash 的「配置 → 添加 → 链接」切到批量模式并粘贴。
+FlClash 0.9.4 把配置列表保存在
+`~/Library/Application Support/com.follow.clash/database.sqlite`，配置文件和缓存位于
+`profiles/`。应用重装不等于配置恢复；完整迁移文件及回退方式见[网络与代理策略](../../documents/network-proxy.md#融合配置保存与恢复)。
 
-```bash
-jq -er '.["新增订阅"], .SELOM' /run/agenix/flclash-subscriptions | /usr/bin/pbcopy
-```
+`secrets/flclash.nix` 解密的 `/run/agenix/flclash-subscriptions` 只保存旧的 `新增订阅`、`SELOM`
+两条地址，不包含融合结构和自建配置，不能代替完整配置导入。旧的两个独立 profile 保留作回退。
 
-两份配置各自从原订阅地址更新。第一次开启 TUN 时，FlClash 会请求管理员授权。系统回退用
-`sudo -H /run/current-system/sw/bin/darwin-rebuild --rollback`。已导入的订阅可在应用「配置」页管理。
+系统代理和 TUN 在应用内按需开启；第一次开启 TUN 时，FlClash 会请求管理员授权。
 
 [FlClash 官方发布](https://github.com/chen08209/FlClash/releases/tag/v0.9.4)
 
