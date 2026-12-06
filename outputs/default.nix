@@ -79,7 +79,13 @@ in
   );
 
   # Packages
-  packages = forAllSystems (system: allSystems.${system}.packages or { });
+  packages = forAllSystems (
+    system:
+    (allSystems.${system}.packages or { })
+    // lib.optionalAttrs (system == "x86_64-linux") {
+      cuda-dev = self.nixosConfigurations.athena.pkgs.callPackage ../home/base/tui/cuda/package.nix { };
+    }
+  );
 
   # Eval Tests for all NixOS & darwin systems.
   evalTests = lib.lists.all (it: it.evalTests == { }) allSystemValues;
