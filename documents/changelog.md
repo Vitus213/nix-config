@@ -2,6 +2,184 @@
 
 本文件作为仓库配置变更的主线索引，按时间倒序记录。具体背景、当前行为、使用方式、验证和回滚步骤应写入关联专题文档。
 
+## 2026-12-07
+
+### Apollo 与 Athena 的 CUDA C++ 开发环境
+
+- 新增 `home/base/tui/cuda/`，只在两台 NVIDIA 开发机安装 CUDA 12.9 工具链；`outputs/default.nix`
+  暴露 `cuda-dev` 供独立构建和用户 profile 部署。
+- 使用拆分 CUDA 组件、配套 GCC 14 和主机真实驱动路径；提供直接可用的 `nvcc` 与隔离的
+  `cuda-shell`，不切换驱动，不全局开启 CUDA 重编译。
+- 验证：包构建、主机启用范围、格式及包装器检查通过；Athena 的静态/动态 Runtime、统一内存、异步分配、VMM、NVML、NVRTC 与 CMake 编译运行通过。Apollo
+  SSH 不可达，部署尚未完成；全仓 `evalTests` 因无关 Catppuccin/Whiskers 构建在 60 秒时限内未结束。
+- 使用与回滚见 [CUDA C++ 开发环境](./development-environments.md#cuda-c-开发环境)。
+
+## 2026-12-01
+
+### Athena Hindsight 归并改用 GPT-5.6 Sol
+
+- J1900 Magpie 在 `codex` 与 `sci-pro-special` 两个上游暴露 `gpt-5.6-sol`。
+- `hosts/olympians-athena/hindsight.nix` 新增
+  `HINDSIGHT_API_CONSOLIDATION_LLM_MODEL = "codex/gpt-5.6-sol"`，只切换归并；写入提取等其余操作仍用
+  `codex/gpt-6.2-sol`。
+- 生效方式：Athena 的 Nix 构建被工具链依赖阻塞，本次经
+  `/usr/local/lib/systemd/system/podman-hindsight.service.d/50-consolidation-model.conf`
+  在启动前把四项设置写入运行时环境文件，重启后保持，下次部署由 Nix 配置接管。
+- 验证：Hindsight 1.1.0 自带提示下，GPT-5.6 Sol 与 GPT-6.2
+  Sol 对同一样本的判断一致且通过 schema 校验。生产归并恢复后完整处理一轮 100 条，失败 0 条，下一轮自动接续；网关记录这些请求由
+  `gpt-5.6-sol` 提供。
+- 关联文档见 [Hindsight Agent 记忆后端](./hindsight.md#llm-与-embedding-配置)。
+
+## 2026-11-27
+
+### 三台 OMP 统一智谱优先、Codex 回退
+
+- Athena、Apollo、Artemis 统一使用 J1900 的 `magpie` provider：主用角色采用 Coding
+  Auto，task 直接使用 GPT 6.1 Sol，思考档均为 high。
+- J1900 的 `auto-glm-5-4` 组显示名为 Coding Auto，顺序为智谱账号一、智谱账号二、Codex 6.1
+  Sol；两个智谱成员绑定具体 key，NewAPI 排除。
+- 组使用 `routing=order`、`stays=turn` 和 500K 工作窗口；保留稳定请求 ID
+  `auto/glm-5.4`，已有该组会话立即使用当前网关策略。
+- 三台 provider 白名单、角色和 retry 策略一致；OMP 仅重试错误，跨模型回退由网关负责。
+- 三机 `models.yml` 和共享模板补齐 Coding
+  Auto 的名称、思考、工具、图片与窗口声明，修正旧版 OMP 目录解析差异。
+- 配置入口：J1900 `~/.config/magpie/providers.json` 与三台
+  `~/.omp/agent/config.yml`，provider 地址均为 `192.168.100.3:3425/v1`。
+- 验证：三机默认角色均通过图片识别、真实 bash 工具往返和最终回复；网关六次请求均跳过两个额度耗尽的智谱账号，由 Codex
+  6.1 Sol 以 high 返回 HTTP 200，未尝试 NewAPI。Athena 普通 TUI 显示 Coding Auto 与 500K。
+- 当前策略和生效方式见 [OMP 模型配置](./omp-models.md#本机自动模型-fallback) 与
+  [Magpie 共享网关](./magpie.md#使用)。
+
+## 2026-11-25
+
+### Athena Hindsight 缩小 `omp` 归并批次
+
+- Athena 的运行中服务回到 120 秒时限后，从 `omp` 库的配置接口将 Sol 批次由 8 条调为 4 条。
+- 验证：旧作业拆批后完成 100 条，新作业以每批最多 4 条完成 100 条，源记忆归并失败数为 0。
+- 调整和撤销方式见 [Hindsight Agent 记忆后端](./hindsight.md#归并积压停滞与额度停放)。
+
+### Athena Hindsight 固定 worker 标识
+
+- `hosts/olympians-athena/hindsight.nix` 将 worker 标识设为
+  `athena-hindsight`，供重建后的容器回收未完成的作业。
+- 验证：Hindsight 1.1.0 的启动回收逻辑按 worker 标识匹配作业，Nix 服务单元构建通过。
+- 关联文档见 [Hindsight Agent 记忆后端](./hindsight.md#归并积压停滞与额度停放)。
+
+### Athena Hindsight 调整归并请求时限
+
+- `hosts/olympians-athena/hindsight.nix`
+  将单次归并 LLM 请求时限设为 240 秒。归并层每批默认尝试 3 次，单次调用内部的重试设为 0。
+- Athena 曾用运行时 systemd 覆盖验证配置。覆盖已随宿主重启清除，仓库配置随下次部署生效。
+- 验证：Hindsight 1.1.0 已成功归并一批 8 条记忆，Sol 请求耗时约 141 秒，归并失败数为 0。
+- 关联文档见 [Hindsight Agent 记忆后端](./hindsight.md#归并积压停滞与额度停放)。
+
+## 2026-11-24
+
+### Athena Hindsight 改用 J1900 Magpie 的 GPT-6.2 Sol
+
+- Athena 上共享 Hindsight 的生成模型改用 `codex/gpt-6.2-sol`。
+- 配置位于 `hosts/olympians-athena/hindsight.nix`。服务启动时从 agenix 读取 `magpie:`
+  key，写入权限为 `0600` 的运行时文件。
+- Athena 已部署新系统代。健康检查和数据库连接正常，Apollo 与 Athena 的召回请求均成功。无写入事实提取返回 200，服务指标记录了
+  `codex/gpt-6.2-sol` 的成功调用。
+- 清理归并积压时取消了卡住的旧作业，重建损坏的观察结论索引，并重试 214 条历史失败项；归并仍在后台进行。排查步骤见
+  [Hindsight 故障排查](./hindsight.md#归并积压停滞与额度停放)。
+- 相关说明见 [Hindsight Agent 记忆后端](./hindsight.md)。
+
+### 本机安装 DSH（DeepSeek Harness）并接入 Magpie
+
+- 影响范围：Athena 与 Apollo 的当前用户，模型都走 J1900 的 Magpie 网关；系统 Node、Nix 配置和本仓库的任何模块都不变。Athena 新装
+  `~/.local/bin/dsh`（`0.2.2-rc.5`）。Apollo 沿用原有的 DSH `0.1.0-rc.6`，只改
+  `~/.dsh/settings.yaml`：新增 `magpie` 路由，默认模型改为
+  `group/deepseek-v4-flash`，百炼路由保留，原文件备份为 `settings.yaml.bak-20261124-before-magpie`。
+- 配置入口：`~/.local/share/dsh`（npm 私有前缀 + nodejs.org 官方 Node
+  24.22.3）、`~/.dsh/profiles/{web,headless}/cordis.patch.yml` （`magpie`
+  provider 与默认模型）、`~/.dsh/.credentials.yaml`（网关 key，0600，取自 agenix `omp-keys` 的
+  `magpie:` 行）。
+- 原因：用户要求部署 DSH 并接自己的 Magpie。nixpkgs 的 `nodejs_24` 会让 DSH 启动时 fail
+  closed（`node-addon-require-builtin` 只认官方 Node 构建），所以改用官方构建并经 nix-ld 运行。
+- 验证：`dsh --version` 返回 `0.2.2-rc.5`；`dsh headless "只回复两个字母：OK"` 输出
+  `OK`，J1900网关审计有 `agent: dsh` → `deepseek-v4-pro`、HTTP 200 的记录；`dsh web` 监听
+  `127.0.0.1:3080`，无 token 返回 401，页面默认模型为「DeepSeek V4 Pro
+  [deepseek]」。`prettier`、`typos` 通过。Apollo 上 `dsh --profile headless` 同样返回
+  `OK`，网关审计为 `group/deepseek-v4-flash`、HTTP 200；Apollo 的 Web UI 未验证。
+- 限制：`headless` 等非 web profile 禁用了凭据库，启动器会从同一个文件导出
+  `MAGPIE_API_KEY`，这些模式下模型跑的命令能看到该 key；网关 key 轮换时要手动改
+  `~/.dsh/.credentials.yaml`。
+- 关联文档：[DSH 本机安装与 Magpie 接入](./dsh.md)。
+
+### OMP 安装红队演练插件 redteam-drill-omp（本机目录，不进 Nix）
+
+- 影响范围：仅 Athena 默认 profile 的 OMP。新增 `redteam_*` 记账工具、`/redteam` 命令和 41 个
+  `redteam-*` 技能；不改 `models.yml`、`config.yml`、`mcp.json`，不新增 key。
+- 背景：评估把 [CallMeGuLab/dsh-purge-safe](https://github.com/CallMeGuLab/dsh-purge-safe)
+  配进 OMP。离线解码其加密的默认提示词并审计加载期行为后，只适配技能库与演练台事实库；提示词注入、审批放行、宿主补丁、攻击编排不适配。DSH 本体之后按用户要求单独部署，见上一节。
+- 配置入口：本机 `~/work/omp-redteam-drill`，经 `omp plugin link` 安装；本仓库没有 Nix 改动。
+- 验证：`omp plugin doctor` 4 项通过；`tsc --strict` 按 OMP 19.1.1 的类型定义通过；经 Magpie 用
+  `magpie/deepseek/deepseek-flash` 真实调用 18 次工具全部 `ok: true` 并生成报告；`always-ask` 下
+  `write` 级工具被拦下。`nixfmt`、`prettier`、`typos` 通过。
+- 后续动作：其它主机需要时复制插件目录并重新 `omp plugin link`；数据目录 `~/.omp/agent/redteam/`
+  含明文凭据，按敏感数据对待。
+- 关联文档：[OMP 红队演练插件](./omp-redteam-drill.md)。
+
+### Voiceless 改为 Bun 安装，去掉 voiceless flake 输入
+
+- 影响范围：所有导入 `home/linux/gui/base`
+  的桌面主机上的语音输入。voiceless 二进制不再由 Nix 构建，改为 npm 上的 Bun 全局包（标准 CPU 包）。
+- 配置入口：`flake.nix` 删除 `voiceless` 与 `nixpkgs-voiceless`
+  输入；`home/linux/gui/base/voice-input/default.nix` 取代原来的 `voice-input.nix`
+  和 voiceless 自带的 Home Manager 模块，daemon 与浮层指向
+  `~/.cache/.bun/bin/voiceless`，浮层文件副本在
+  `voice-input/overlay/`；Fcitx5 桥接模块随 flake 输入一并移除。
+- 原因：方便快速发版。voiceless 在 `v*` 标签上自动发布到 npm 和 GitHub Releases，升级走
+  `voiceless update`，不再需要更新 flake 输入并重建系统。
+- 验证：Athena 已切换到 `hpdjjr9brl71bx6ianmwvgq8ihxs7jf8`。`bun add -g voiceless`
+  装到 0.1.0；`voiceless doctor` 全部 ok；`voiceless update` 报告
+  `0.1.0 is current`；`voiceless`、`voiceless-overlay`、`voiceless-overlay-eww`
+  三个用户服务 active，daemon 日志显示控制台与 D-Bus 正常监听，`ctl status` 为 `idle`。首次切换时
+  `home-manager-path` 因 `python3`
+  与 editors 的 Python 环境冲突而构建失败，改为只由单元引用后通过。`nixfmt`、`prettier`、`typos`
+  通过。
+- 代价：标准 CPU 包没有 GGUF/CUDA 引擎，`qwen3-asr-1.7b-gguf`
+  不可用，本地识别需换用 Sherpa-ONNX 模型；文本经 `wtype` 或剪贴板上屏。
+- 关联文档：[Linux 语音输入](./linux-voice-input.md)、[应用版本审计](./application-version-audit.md)。
+
+## 2026-11-23
+
+### npm 登录可写入 `~/.npmrc`
+
+- 影响范围：所有导入 `home/base/core` 的主机上的 npm。`npm install -g` 的安装前缀仍是
+  `~/.npm`，`~/.npm/bin` 的 `PATH` 不变。
+- 配置入口：`home/base/core/npm.nix`。安装前缀改由会话环境变量 `NPM_CONFIG_PREFIX`
+  提供；删除指向只读 store 的 `~/.npmrc` 声明，以及每次切换都把该软链改名为
+  `~/.npmrc.home-manager.backup*` 的激活脚本。
+- 原因：`npm login` 把令牌写进
+  `~/.npmrc`，store 里的目标只读，登录无法保存；即使手工换成普通文件，下次切换也会被挪走。
+- 验证：Athena 切换后 `~/.npmrc` 已不存在，新登录 shell 中 `npm config get prefix` 返回
+  `~/.npm`；`npm config set '//registry.npmjs.org/:_authToken=…'` 创建了权限 `0600` 的
+  `~/.npmrc`，验证后已删除。`nixfmt`、`prettier`、`typos` 通过。
+- 部署：Athena 已切换到
+  `lki698m7hppx6qssdfj5glj9hv94d6f0`，同时带上了工作树里未提交的微信、Tern、自启动和 niri 窗口规则改动。Tern 的四个未跟踪文件已设为 intent-to-add，否则主工作树求值失败。删除了 27 个旧的
+  `~/.npmrc.home-manager.backup*` 软链。已启动的终端要重新登录才带上 `NPM_CONFIG_PREFIX`，在此之前
+  `npm install -g` 会指回只读 store；`npm login` 和 `npm publish` 不受影响。其他主机切换后可手动删除
+  `~/.npmrc.home-manager.backup*`。
+- 关联文档：[Nushell AI Agent 快捷命令](./nushell-ai-agent-aliases.md#npm-登录与令牌)。
+
+### 修复微信点击链接与卡片无反应
+
+- 影响范围：所有 Linux GUI 主机的微信
+  `4.1.13.26`。仅内置网页引擎 WeChatAppEx 改经 XWayland 运行；主窗口、输入法、自启动和安装入口不变。
+- 配置入口：`overlays/wechat/package.nix` 的 WeChatAppEx 包装：移除 `NIXOS_OZONE_WL`
+  和 Wayland 强制，改为在微信自己的参数之后追加 `--ozone-platform=x11`。
+- 原因：WeChatAppEx 在原生 Wayland 下无法完成初始化，主进程每 40 秒重新拉起，一次登录会话拉起 11 个后停止重试，此后链接、位置卡片、文件预览和小程序的点击都无响应。
+- 验证：临时 HOME 对照实验无需登录。现状每 40 秒报 `FlueGlobalStorage, fail to get keys from db`
+  并新增一个 WeChatAppEx；修复后只启动一次并出现 `gpu-process`、`utility`
+  子进程，主窗口仍为 Wayland。HEAD 加本次改动的干净 worktree 中 `just test` 返回
+  `true`；`nixfmt`、`prettier`、`typos`
+  和微信包构建通过。主工作树因未暂存的无关改动（tern）求值失败。
+- 部署：未执行系统切换；`just local` 后重启微信，再点击链接、位置卡片和文件卡片验收。
+- 关联文档：[Linux 微信、QQ 与飞书](./linux-im-apps.md#微信链接位置卡片与内置网页)、[应用版本审计](./application-version-audit.md)。
+
 ## 2026-11-13
 
 ### 整理全部变更并部署 Athena

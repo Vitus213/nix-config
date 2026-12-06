@@ -1,4 +1,4 @@
-# Go、Rust、Java、Python 开发环境
+# Go、Rust、Java、Python 与 CUDA 开发环境
 
 四种语言的安装声明集中在 `home/base/tui/dev-tools.nix`，由 Home Manager 管理，版本跟随 `flake.lock`
 的主 `nixpkgs`。参考 ryan4yin 的 Nixpkgs 工具链组合，不引入额外的语言版本管理器。
@@ -51,6 +51,77 @@ overlay use .venv/bin/activate.nu
 项目有 `pyproject.toml` / `uv.lock` 时使用项目自己的 `uv sync` /
 `uv run`；需要其他 Python 版本或原生库时，在 `devShell` 中声明。现有 `direnv` / `nix-direnv`
 已启用，项目 `.envrc` 可使用 `use flake`，然后执行 `direnv allow`。
+
+## CUDA C++ 开发环境
+
+`home/base/tui/cuda/default.nix` 只为 Apollo、Athena 安装共享的 `cuda-dev` 包，定义在同目录的
+`package.nix`；也可通过本仓库的 `packages.x86_64-linux.cuda-dev` 单独构建和部署。
+
+工具链固定选择当前锁文件中的 CUDA 12.9 Update 1（`nvcc 12.9.86`、Runtime
+`12.9.79`），NVCC 使用 Nixpkgs 配套的 GCC
+14.4。默认 CUDA 包集为 13.4；这里选择已与 595 系列驱动匹配的 12.9，并保留旧教程 API，不修改现有内核、驱动或全局
+`cudaSupport`。
+
+安装内容为 NVCC、CUDA Runtime（含静态库）、CCCL、NVRTC、NVML 头文件、CUDA-GDB 和 Compute
+Sanitizer。组件来自同一 `cudaPackages_12_9`，不下载 NVIDIA runfile，不创建
+`/usr/local/cuda`。NVCC 包装器补齐拆分后的头文件、库与运行路径，并使用目标主机
+`/run/opengl-driver/lib` 的真实驱动；不把 toolkit 的 stub 库当成运行驱动。
+
+普通终端可直接编译 CUDA 小程序：
+
+```sh
+nvcc --version
+nvcc -arch=native example.cu -o example
+./example
+```
+
+运行 CMake、使用 NVRTC 或依赖 `CUDA_HOME` 的项目时，进入专用环境：
+
+```sh
+cuda-shell
+cmake -S . -B build -DCMAKE_CUDA_ARCHITECTURES=native
+cmake --build build
+```
+
+也可非交互执行
+`cuda-shell -c 'cmake -S . -B build && cmake --build build'`。该命令在 Bash 子环境中设置
+`CUDA_PATH`、`CUDA_HOME`、`CUDAToolkit_ROOT`、`CUDACXX`、
+`CUDAHOSTCXX`，并将配套编译器及驱动/工具库加入其搜索路径；父 Bash、Nushell 的环境不变。RTX
+3070 的显式架构为 `86`（NVCC `sm_86`），RTX 4060 为 `89`（NVCC `sm_89`）。
+
+日常部署随 Home Manager；只部署 CUDA 时，可在对应主机使用用户 Nix profile：
+
+```sh
+nix build 'path:/home/vitus/nix-config#cuda-dev' --no-link
+nix profile add 'path:/home/vitus/nix-config#cuda-dev'
+```
+
+用户 profile 中的 CUDA 包与 Home
+Manager 声明使用相同构建定义。后续改动版本时，若之前用 profile 安装过，也需同步升级或移除该条目，避免旧 profile 工具优先于 Home
+Manager。回滚可用 `nix profile history` / `nix profile rollback`；只卸载 CUDA 时先通过
+`nix profile list` 确认条目，再 `nix profile remove <条目名>`。Home
+Manager 的安装则从模块中移除后重新激活。
+
+验收应包含真实 GPU 运算及完整结果校验，并分别检查默认静态 Runtime、动态 Runtime、Driver
+API/NVML 链接与 CMake CUDA 工程；`nvidia-smi` 或 `nvcc --version`
+单独成功不代表执行通过。仅配置编译工具链不会自动安装 PyTorch、cuDNN 或所有数学库，项目需要时在自己的 devShell 中声明。
+
+参考：[Nixpkgs CUDA 组件与包集指南](https://github.com/NixOS/nixpkgs/blob/55bfb4d7437bd4e09ab7cba58a43bd68eb310044/doc/languages-frameworks/cuda.section.md)、
+[Nixpkgs NVCC 配套编译器包装](https://github.com/NixOS/nixpkgs/blob/55bfb4d7437bd4e09ab7cba58a43bd68eb310044/pkgs/development/cuda-modules/packages/cuda_nvcc.nix)、
+[CUDA 12.9 Update 1 驱动要求](https://docs.nvidia.com/cuda/archive/12.9.1/cuda-toolkit-release-notes/index.html#cuda-driver)。
+
+### 部署状态与已验证范围
+
+Athena 已通过用户 Nix profile 安装 CUDA 包，Bash 与 Nushell 均可直接找到 `nvcc`、
+`cuda-shell`，无需切换系统或重启桌面。RTX
+4060 实测通过默认静态 Runtime、动态 Runtime、统一内存与主存预取、异步分配与锁页复制、Driver API
+VMM、NVML、NVRTC，以及 CMake CUDA 工程。内存用确定图案逐元素校验；动态链接确认使用
+`/run/opengl-driver/lib` 的真实驱动。
+
+Apollo 已纳入 Home Manager 声明，但当前 SSH 地址 `192.168.100.4`
+不可达，尚未安装或实机验收。声明求值确认 Apollo、Athena 包含 CUDA，generic 不安装。针对三个修改/新增 Nix 文件的
+`nixfmt --check`、CUDA 包构建和生成包装器的 Bash/ShellCheck 检查均通过。仓库统一 `evalTests`
+触发了无关的 Catppuccin/Whiskers 构建，60 秒内未完成，不计为通过。
 
 ## 部署、验证与回滚
 
