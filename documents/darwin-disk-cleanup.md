@@ -79,12 +79,17 @@ Tools、Tailscale 扩展属于系统或现有运行环境，保留。
 
 ## 空间与后续维护
 
-2026-12-06 清理前可用空间约 2.9 GiB。最大的一笔是
-`/nix/var/nix/builds/nix-28889-203003152`：1 月构建中断留下的单个目录，占约 21
-GiB。它不属于任何 Nix 闭包，`nix-collect-garbage` 不会回收。外部 Lix 当前
-`keep-failed = false`，新构建不会默认保留失败目录；如再次出现，先确认没有构建进程和打开句柄，再删除过期目录。
+2026-12-06 清理前可用空间约 2.9 GiB，清理、部署和回收后约 105
+GiB。主要来源：1 月构建中断留下的单个目录 `/nix/var/nix/builds/nix-28889-203003152`（约 21
+GiB）、Office 与其他手工应用及其特权组件、旧系统代际和临时构建（回收 3997 个路径，约 9.6
+GiB）、旧 npm/uv 工具、Homebrew 缓存与回收站。
 
-- 系统代际每周只保留最近 3 代；用户 profile 旧代际按 7 天清理。
+构建临时目录不属于任何 Nix 闭包，`nix-collect-garbage`
+不会回收；每周的系统任务会清掉 7 天前的这类目录。外部 Lix 当前
+`keep-failed = false`，新构建不会默认保留失败目录；如需手动处理，先确认没有构建进程和打开句柄。
+
+- 系统代际每周只保留最近 3 代；用户 profile 旧代际按 7 天清理。经 daemon 的回收遇到带 `.app`
+  的死路径会被 macOS 应用管理保护中止，彻底回收的方法见 [Nix GC](./nix-gc.md)。
 - `result`、direnv 和手工安装 profile 的链接仍是 GC 根；先确认归属，再删除过期链接并回收。
 - Colima 的旧容器、镜像和卷已清空。数据盘需回收时执行 `colima ssh -- sudo fstrim -av`。
 - Chrome 的 `code_sign_clone.*` 仅在确认没有打开句柄后清理；`du` 会高估 APFS 克隆占用，空间变化以

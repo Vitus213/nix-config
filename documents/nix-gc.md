@@ -4,11 +4,11 @@
 
 ## 当前配置
 
-| 端                      | 入口                          | 行为                                                                                            |
-| ----------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------- |
-| NixOS                   | `modules/nixos/base/nix.nix`  | 每周自动 gc，`--delete-older-than 7d`；`auto-optimise-store = true`                             |
-| nix-darwin 用户 profile | `modules/darwin/nix-core.nix` | `launchd.user.agents."nix-gc"`：每周日 03:00 执行 `nix-collect-garbage --delete-older-than 7d`  |
-| nix-darwin 系统代际     | `modules/darwin/nix-core.nix` | `launchd.daemons."nix-gc-system"`：每周日 03:30 以 root 保留最近 3 个系统代际，再回收不可达路径 |
+| 端                      | 入口                          | 行为                                                                                                                       |
+| ----------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| NixOS                   | `modules/nixos/base/nix.nix`  | 每周自动 gc，`--delete-older-than 7d`；`auto-optimise-store = true`                                                        |
+| nix-darwin 用户 profile | `modules/darwin/nix-core.nix` | `launchd.user.agents."nix-gc"`：每周日 03:00 执行 `nix-collect-garbage --delete-older-than 7d`                             |
+| nix-darwin 系统代际     | `modules/darwin/nix-core.nix` | `launchd.daemons."nix-gc-system"`：每周日 03:30 以 root 保留最近 3 个系统代际、清掉 7 天前的构建临时目录，再回收不可达路径 |
 
 NixOS 和 Darwin 用户 profile 按 7 天清理旧代际；Darwin 系统代际按个数保留。例如一周内连续切换 10 次系统，按天清理会留下这些代际，`--delete-generations +3`
 则只保留最近 3 个。Nix 始终保护当前激活的代际；若当前代际不在最新 3 个中，也会额外保留。
@@ -24,8 +24,29 @@ artemis 由外部安装的 Lix daemon 管理 Nix（`nix.enable = false`）。nix
 nix-darwin 的 system
 profile 归 root。用户任务无法删除其旧代际（[nix-darwin#237](https://github.com/nix-darwin/nix-darwin/issues/237)），这些代际仍会引用完整系统闭包。
 
-系统任务执行 `nix-env -p /nix/var/nix/profiles/system --delete-generations +3`，成功后再执行
+系统任务先删除 `/nix/var/nix/builds`
+下 7 天前的目录：daemon 被中断时留下的构建临时目录不属于任何闭包，GC 不会回收它们，artemis 上曾因此留下 21
+GiB。随后执行 `nix-env -p /nix/var/nix/profiles/system --delete-generations +3`，成功后再执行
 `nix-collect-garbage`。用户 profile 保留独立的 7 天清理策略；两个任务的计划启动时间相隔 30 分钟，GC 锁负责串行化实际回收。
+
+## macOS 应用管理保护
+
+macOS 不允许 Nix daemon 修改或删除 store 里带签名的 `.app` 包。经 daemon 的 GC 遇到这类死路径时会报
+`chmod … Operation not permitted`
+并中止，此后的路径不再回收；已注销的路径会留在磁盘上，不再出现在数据库里（[nix-darwin#1161](https://github.com/LnL7/nix-darwin/issues/1161)）。两个每周任务因此只能回收旧代际和不含应用的路径。
+
+需要彻底回收时，在具有完全磁盘访问权限的会话里绕过 daemon，直接操作真实 store；先确认没有构建在运行：
+
+```bash
+sudo nix-collect-garbage --store local --delete-older-than 7d
+```
+
+`--store local` 才是 `/nix/store` 和 `/nix/var/nix/db`。不要写成 `local?root=/nix/store`：`root`
+是所有目录的前缀，那会指向 `/nix/store/nix/store` 和另一份数据库。
+
+如果 GC 中止后留下孤儿目录，用
+`sudo sqlite3 -readonly /nix/var/nix/db/db.sqlite 'select path from ValidPaths'` 与 `/nix/store`
+的条目对比后再删除，不要凭目录名判断。
 
 ## 手动操作
 
@@ -55,3 +76,5 @@ nix-store --gc
 - 干跑：`nix store gc --dry-run`。
 - 实测（2026-10-01，artemis）：手动执行 `nix-collect-garbage --delete-older-than 7d`
   删除 4579 个死路径，释放 14.5 GB， `/nix/store` 由 49G 降至 34G。
+- 实测（2026-12-06，artemis）：系统任务把 6 个系统代际删到 3 个；daemon 回收在旧应用包处被应用管理保护中止，随后在 ssh 会话里用
+  `--store local` 删除 3997 个路径，释放 9.6 GiB，store 条目与数据库一致。
