@@ -42,16 +42,25 @@ gateway，J1900 的服务不受影响。
 `noAccountDiscovery: true` 和
 `noAutoUpdate: true`，保持文件可写及其余偏好。前者禁止扫描和刷新本机其他 agent 的订阅登录，后者让应用更新跟随 Nix 包版本。
 
-首次使用时在 Providers 里选 Add provider → Remote magpie，地址填 `http://192.168.100.3:3425`，key 用
-`omp-keys.age` 里 `magpie:` 那一行的值。保持以下三项关闭：Advanced → Connect new agents to this
-remote、Add its MCP servers to the Library、Use its skills and
-prompts，避免自动连接本机 agent 或分发远端配置。模型和路由组从 J1900 读取，provider ID 设为 `j1900`
-时以 `j1900/` 开头。2026-12-07 同版本命令行在隔离目录添加后列出 26 个模型，含 `auto`、`group`
-路由组；额度卡片和 System One 未验证。
+artemis 上已用同版本命令行添加 Remote
+magpie：`magpie provider add remote-magpie <key> url=http://192.168.100.3:3425 id=j1900`，key 取
+`omp-keys.age` 里 `magpie:` 那一行的值，添加后列出 26 个模型，含 `auto`、`group`
+路由组；额度卡片和 System One 未验证。在别的机器上添加后，检查 Remote provider 编辑器里 Advanced →
+Connect new agents to this remote、Add its MCP servers to the Library、Use its skills and
+prompts 三项保持关闭，避免自动连接本机 agent 或分发远端配置；artemis 添加后本机 Library 为空，没有从 J1900 导入内容。
 
 管理 J1900 的上游和路由仍使用 `ssh -L 3430:127.0.0.1:3430 j1900` 打开远端管理页。
 
 OMP 继续直接连接 J1900，保持当前安装与 provider 配置。不要在 Magpie 的 Agents 页对 OMP 点 Connect、Reapply 或选择模型；手工维护且未被 Magpie 连接过的 OMP 不会被自动目录同步接管。更新桌面端时修改包定义里的版本、下载地址和 SHA-256 再部署；J1900 的版本不随桌面端变化。
+
+Codex 使用自定义 `model_provider`（例如 CC Switch 的 `custom`）时，Magpie 每次同步都会把它早期用
+`openai` 开始的会话改成当前 provider：原地改写会话记录文件首行和 `~/.codex/state_5.sqlite`
+里的行，让 Codex 能在该 provider 下继续它们，并在自己的 `stash.json` 记下
+`codex.lent`。这发生在同步里，不以连接 Codex 为前提；对未连接的 Codex 执行断开也不会阻止它。
+
+artemis 首次添加远端时，Magpie 这样改了 21 个会话，已按它记下的 ID 全部还原。之后在桌面端退出的状态下，向
+`~/.config/magpie/stash.json` 写入 `"codex.disconnected": "1"` 并删除
+`codex.lent`，重启后多次同步未再改动。在新机器或清空 Magpie 状态后，先做这一步再添加远端；在 Agents 页连接 Codex 会清掉该标记。
 
 ## 使用
 
