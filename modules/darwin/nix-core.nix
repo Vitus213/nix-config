@@ -37,7 +37,7 @@
   };
 
   # system profile 归 root，用户任务无法删除其旧代际。
-  # 每周保留最近 3 个系统代际，清掉 7 天前的构建临时目录，再回收不可达路径。
+  # 每周保留最近 3 个系统代际，再回收不可达路径。
   launchd.daemons."nix-gc-system" = {
     serviceConfig = {
       ProgramArguments = [
@@ -45,8 +45,6 @@
         "-c"
         ''
           bin=/nix/var/nix/profiles/default/bin
-          # daemon 被中断时留下的构建目录不属于任何闭包，GC 不会回收它们。
-          /usr/bin/find /nix/var/nix/builds -mindepth 1 -maxdepth 1 -type d -mtime +7 -exec /bin/rm -rf {} +
           "$bin/nix-env" -p /nix/var/nix/profiles/system --delete-generations +3 &&
             exec "$bin/nix-collect-garbage"
         ''
