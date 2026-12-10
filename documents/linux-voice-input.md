@@ -54,18 +54,26 @@ pump 和 `voiceless-web.service` 不再是当前部署前提。
 
 ## 顶栏小组件与面板
 
-Noctalia 顶栏的 Voiceless 小组件（`plugins/desktop/voiceless.luau`，排在 `tail`
-之后、`control-center`
-之前）显示今日字数，每 15 秒刷新，悬停显示摘要和 7 天趋势；左键开关附着面板，中键开关 GPUI 桌面窗口，右键立即刷新。附着面板（`voiceless-panel.luau`，390×440，点击外部关闭，`R`
-刷新、`Enter` 打开桌面窗口）显示今日字数与占比环形图、daemon 状态、引擎占比和最近记录。
+Noctalia 顶栏的 Voiceless 小组件位于 `tail` 和 `control-center`
+之间，每 15 秒刷新今日字数，悬停显示摘要和 7 天趋势。左键开关附着面板，中键开关 GPUI 桌面窗口，右键立即刷新顶栏。
 
-两个脚本和 GPUI 客户端都通过 `~/.local/bin/voiceless-ui` 的 `--summary-json` 取数、`--donut`
-绘图。该文件是本地包装脚本，指向
-`~/work/voiceless/voiceless-ui/target/release/voiceless-ui`；这个 GPUI 客户端已提交到 Voiceless 仓库的
-`voiceless-ui/`（`0c260a7`），没有随包发布，二进制由本地检出构建。找不到它时小组件只显示灰色麦克风，面板不重新绘制环形图。
+附着面板保留 390×440 的窗口大小。环形图显示今日字数与占比，下方可滚动查看引擎占比和最近记录。点击外部或按
+`Esc` 关闭面板。
 
-`plugins/desktop`、`config.toml` 都经 `mkOutOfStoreSymlink` 指向仓库文件。修改 `.luau` 或
-`plugin.toml` 后依次执行
+- 「开始听写」和「停止听写」根据守护进程状态切换。开始、停止和「重新粘贴」都会先关闭面板，让键盘焦点回到原窗口，再执行操作。重新粘贴使用守护进程最近一次完成的听写结果。
+- 「暂停」和「恢复」切换能否开启新听写，进行中的听写可以正常停止。面板打开期间会更新听写状态，操作失败时 Noctalia 会显示守护进程返回的错误。
+- 「控制台」从守护进程查询当前地址，再交给默认浏览器。控制台关闭时显示提示。「详情」或 `Enter`
+  打开本机 GPUI 窗口。已有 GPUI 进程时避免启动第二个窗口。
+- 刷新按钮和 `R` 同时更新状态、统计和环形图。
+
+两个插件脚本优先使用 `~/.local/bin/voiceless-ui`，也可以直接使用
+`~/work/voiceless/voiceless-ui/target/release/voiceless-ui`。当前部署从 Voiceless 仓库的
+`voiceless-ui/` 本地构建客户端。面板通过 `voiceless-ui --ctl` 调用
+`status`、`start`、`stop`、`pause`、`resume` 和 `repaste`。统计和绘图继续使用 `--summary-json` 和
+`--donut`。找不到客户端时，顶栏显示灰色麦克风，面板显示错误并停用听写按钮。
+
+`plugins/desktop`、`config.toml` 都经 `mkOutOfStoreSymlink` 指向仓库文件。Noctalia 会热重载 `.luau`
+文件。修改 `plugin.toml` 后依次执行
 `noctalia msg plugins disable vitus/desktop`、`noctalia msg plugins enable vitus/desktop`；修改顶栏布局后执行
 `noctalia msg config-reload`。两者都不需要切换代际。
 
