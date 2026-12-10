@@ -33,8 +33,12 @@ Lock 的屏幕提示共用这一开关。Voiceless 继续从 evdev 读取
 
 ## 上屏与浮层
 
-`voice-input.nix` 用本机 Nixpkgs 编译 `voiceless-fcitx5-bridge`，保持 Fcitx5 C++ ABI 一致。桥接在
-`org.fcitx.Fcitx5` 的 `/voiceless` 暴露 `dev.voiceless.Fcitx5Bridge1.CommitString`。
+`voice-input.nix` 用本机 Nixpkgs 编译 `voiceless-fcitx5-bridge`，保持 Fcitx5 C++
+ABI 一致。桥接源码单独钉在 Voiceless 仓库的 `5b05c960`（模块内的
+`voiceless-bridge`，版本 0.2.1），比 `voiceless`
+input 钉住的 daemon 新，升级桥接不需要重编 daemon。桥接在 `org.fcitx.Fcitx5` 的 `/voiceless` 暴露
+`dev.voiceless.Fcitx5Bridge1.CommitString`，把文本发给指定输入上下文的
+`FocusedContext`、`CommitToContext`、 `PreeditToContext`，以及返回手动打字统计的 `GetTypingStats`。
 
 `inject.prefer = "fcitx5"`
 时，识别中的文本通过桥接显示为输入框预编辑，最终文本由 Fcitx5 提交。Wayland（含新版微信）与 XWayland 应用均走当前输入法通道；桥接失败时，由用户配置的
@@ -63,6 +67,23 @@ Noctalia 顶栏的 Voiceless 小组件（`plugins/desktop/voiceless.luau`，排�
 `plugin.toml` 后依次执行
 `noctalia msg plugins disable vitus/desktop`、`noctalia msg plugins enable vitus/desktop`；修改顶栏布局后执行
 `noctalia msg config-reload`。两者都不需要切换代际。
+
+## 手动打字统计
+
+桥接用 `GetTypingStats` 统计手动打字，按本地日期保存三项计数：输入法上屏的字符数
+`ime_chars`、不经输入法直接输出的可打印按键 `direct_chars`、上屏次数
+`commits`。Voiceless 经桥接提交的文本和密码输入框不计入；文件里只有计数，没有输入内容。数据写入
+`~/.local/share/voiceless/typing_stats.json`，原子写入、权限
+`0600`、保留 90 天。计数在输入法进程内累加，每 10 秒或有查询时落盘，输入法重启后从文件恢复。
+
+查询与核对：
+
+```bash
+busctl --user call org.fcitx.Fcitx5 /voiceless dev.voiceless.Fcitx5Bridge1 GetTypingStats
+voiceless-ui --summary-json
+```
+
+今天有手动输入时，顶栏面板和 GPUI 总览改为并列显示语音与手动字数、语音占比，以及输入法上屏和直出的数量。
 
 ## 用户配置、模型与控制台
 
@@ -93,10 +114,13 @@ systemctl --user is-active voiceless.service voiceless-overlay-eww.service voice
 voiceless doctor
 voiceless ctl status
 busctl --user call org.fcitx.Fcitx5 /voiceless dev.voiceless.Fcitx5Bridge1 Status
+busctl --user call org.fcitx.Fcitx5 /voiceless dev.voiceless.Fcitx5Bridge1 GetTypingStats
 journalctl --user -u voiceless
 ```
 
 实际验收应覆盖 ScrollLock 与应急快捷键、中文实时预编辑和最终提交、Wayland 与 XWayland 输入框、桥接不可用时的剪贴板回退，以及 daemon 常驻后显存不会为每次识别重复增长。这些是建议的验收场景，不表示本轮清理已运行或通过。
+
+用键盘在任意输入框打字后，`GetTypingStats` 返回的 `ime_chars` 或 `direct_chars` 应随之增加。
 
 ## 调整与回滚
 
@@ -104,6 +128,12 @@ journalctl --user -u voiceless
 `voice-input.nix`
 显式加入该包；当前 wrapper 已提供的工具无需重复安装。修改应用来源或版本时更新 Voiceless input 与
 `flake.lock`，重新部署，再检查上述服务与桥接。不要为回滚删除用户配置、模型或历史。
+
+升级桥接时只更新 `voice-input.nix` 里 `voiceless-bridge` 的 `rev` 与 `hash`。切换会重启
+`fcitx5-daemon.service`，输入法中断约一秒；daemon 的 store 路径不变，不会被重启。切换前用
+`nix store diff-closures /run/current-system <toplevel路径>`
+核对影响面，2026-12-10的那次切换前后运行时闭包只差 `voiceless-fcitx5-bridge`
+一项。回滚到上一代际即恢复旧桥接，不需要动 daemon。
 
 ## 参考资料
 

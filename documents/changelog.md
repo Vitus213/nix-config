@@ -4,6 +4,10 @@
 
 ## 最近变更
 
+2026-12-10：
+
+- [Voiceless 输入法桥接单独钉到 5b05c96，新增手动打字统计](./changelog/2026-12.md#voiceless-bridge-manual-typing-stats)
+
 2026-12-08：
 
 - [Noctalia 顶栏新增 Voiceless 小组件与附着面板](./changelog/2026-12.md#noctalia-voiceless-widget-panel)
@@ -35,7 +39,7 @@
 
 | 月份                              | 记录日期       |
 | --------------------------------- | -------------- |
-| [2026-12](./changelog/2026-12.md) | 12-01 至 12-08 |
+| [2026-12](./changelog/2026-12.md) | 12-01 至 12-10 |
 | [2026-11](./changelog/2026-11.md) | 11-03 至 11-30 |
 | [2026-10](./changelog/2026-10.md) | 10-01 至 10-30 |
 | [2026-09](./changelog/2026-09.md) | 09-08 至 09-30 |
