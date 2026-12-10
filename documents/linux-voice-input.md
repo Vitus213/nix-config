@@ -61,7 +61,8 @@ Noctalia 顶栏的 Voiceless 小组件（`plugins/desktop/voiceless.luau`，排�
 
 两个脚本和 GPUI 客户端都通过 `~/.local/bin/voiceless-ui` 的 `--summary-json` 取数、`--donut`
 绘图。该文件是本地包装脚本，指向
-`~/work/voiceless/voiceless-ui/target/release/voiceless-ui`；这个 GPUI 客户端目前只在本地工作区，尚未提交到 Voiceless 仓库。找不到它时小组件只显示灰色麦克风，面板不重新绘制环形图。
+`~/work/voiceless/voiceless-ui/target/release/voiceless-ui`；这个 GPUI 客户端已提交到 Voiceless 仓库的
+`voiceless-ui/`（`0c260a7`），没有随包发布，二进制由本地检出构建。找不到它时小组件只显示灰色麦克风，面板不重新绘制环形图。
 
 `plugins/desktop`、`config.toml` 都经 `mkOutOfStoreSymlink` 指向仓库文件。修改 `.luau` 或
 `plugin.toml` 后依次执行
