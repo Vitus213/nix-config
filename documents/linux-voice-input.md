@@ -48,6 +48,22 @@ Voiceless 包的 wrapper 自带录音和注入工具，不在全局额外安装 
 `voiceless-overlay.service`，配置在 `~/.config/eww-voiceless`。旧的手动克隆 `~/.config/eww`、Python
 pump 和 `voiceless-web.service` 不再是当前部署前提。
 
+## 顶栏小组件与面板
+
+Noctalia 顶栏的 Voiceless 小组件（`plugins/desktop/voiceless.luau`，排在 `tail`
+之后、`control-center`
+之前）显示今日字数，每 15 秒刷新，悬停显示摘要和 7 天趋势；左键开关附着面板，中键开关 GPUI 桌面窗口，右键立即刷新。附着面板（`voiceless-panel.luau`，360×440，点击外部关闭，`R`
+刷新、`Enter` 打开桌面窗口）显示今日字数与占比环形图、daemon 状态、引擎占比和最近记录。
+
+两个脚本和 GPUI 客户端都通过 `~/.local/bin/voiceless-ui` 的 `--summary-json` 取数、`--donut`
+绘图。该文件是本地包装脚本，指向
+`~/work/voiceless/voiceless-ui/target/release/voiceless-ui`；这个 GPUI 客户端目前只在本地工作区，尚未提交到 Voiceless 仓库。找不到它时小组件只显示灰色麦克风，面板不重新绘制环形图。
+
+`plugins/desktop`、`config.toml` 都经 `mkOutOfStoreSymlink` 指向仓库文件。修改 `.luau` 或
+`plugin.toml` 后依次执行
+`noctalia msg plugins disable vitus/desktop`、`noctalia msg plugins enable vitus/desktop`；修改顶栏布局后执行
+`noctalia msg config-reload`。两者都不需要切换代际。
+
 ## 用户配置、模型与控制台
 
 `~/.config/voiceless/config.toml`
