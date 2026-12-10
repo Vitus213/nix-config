@@ -59,7 +59,7 @@
 | [Fcitx5 与 Rime 小鹤双拼](./fcitx5-rime-input-method.md)              | 输入法配置、验证与回滚                                 |
 | [Esc 与 Caps Lock 键位](./keyboard-layout.md)                         | NixOS 与 macOS 的键位行为                              |
 | [Linux 语音输入](./linux-voice-input.md)                              | Voiceless 语音输入方案                                 |
-| [ActivityWatch 与 tailctl 时间记录](./activitywatch-tailctl.md)       | niri 事件采集、AFK 判定、终端看板与验证                |
+| [ActivityWatch 与 tailctl 时间记录](./activitywatch-tailctl.md)       | niri 事件采集、AFK 判定、终端看板、顶栏小组件与验证    |
 | [Linux 微信、QQ 与飞书](./linux-im-apps.md)                           | 安装方式、沙箱边界与屏幕共享                           |
 | [微信截图剪贴板调研](./wechat-image-clipboard-research.md)            | Wayland/xcb 对照、版本证据与验收边界                   |
 | [Slack 剪贴板锁死调研](./slack-clipboard-research.md)                 | 无焦点写入拒绝、所有权缓存锁死与 wl-copy 应用层补丁    |

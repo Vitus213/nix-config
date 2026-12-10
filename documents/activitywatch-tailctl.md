@@ -1,16 +1,17 @@
 # ActivityWatch 与 tailctl 时间记录
 
 本文说明 apollo 等 niri 桌面当前的实时时间记录：tailctl（TaiL
-v2）采集、aw-server-rust 存储、终端看板查看。配置入口 `home/linux/gui/base/timetrack.nix`，flake
-input `tailctl` 指向 <https://github.com/Vitus213/TaiL>。
+v2）采集、aw-server-rust 存储、终端看板与 Noctalia 顶栏小组件查看。配置入口
+`home/linux/gui/base/timetrack.nix`，flake input `tailctl` 指向 <https://github.com/Vitus213/TaiL>。
 
 ## 组件与职责
 
-| 组件                | 来源                                                           | 运行方式                                              | 作用                                                                               |
-| ------------------- | -------------------------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `tailctl`（采集器） | `tailctl.packages.<system>.default`                            | 用户服务 `tailctl.service`，`BindsTo=niri.service`    | 订阅 niri `EventStream` 与 `ext-idle-notify` v2，把窗口/AFK 区间写入 ActivityWatch |
-| `aw-server`         | `pkgs.aw-server-rust`（Home Manager `services.activitywatch`） | 用户服务 `activitywatch.service`，随 `default.target` | REST API（127.0.0.1:5600）+ SQLite + 内置 Web UI                                   |
-| `tailctl`（看板）   | 同一二进制                                                     | `Mod+T` 打开 kitty 运行，`tailctl status` 一次性文本  | ratatui 终端界面，仅通过 REST 读取                                                 |
+| 组件                           | 来源                                                           | 运行方式                                              | 作用                                                                               |
+| ------------------------------ | -------------------------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `tailctl`（采集器）            | `tailctl.packages.<system>.default`                            | 用户服务 `tailctl.service`，`BindsTo=niri.service`    | 订阅 niri `EventStream` 与 `ext-idle-notify` v2，把窗口/AFK 区间写入 ActivityWatch |
+| `aw-server`                    | `pkgs.aw-server-rust`（Home Manager `services.activitywatch`） | 用户服务 `activitywatch.service`，随 `default.target` | REST API（127.0.0.1:5600）+ SQLite + 内置 Web UI                                   |
+| `tailctl`（看板）              | 同一二进制                                                     | `Mod+T` 打开 kitty 运行，`tailctl status` 一次性文本  | ratatui 终端界面，仅通过 REST 读取                                                 |
+| `tail.luau`、`tail-panel.luau` | Noctalia 本地插件 `vitus/desktop`                              | 随 Noctalia 常驻，点击图标弹出面板                    | 顶栏显示今日活跃时长；面板显示应用占比环形图、专注占比、Token 用量与应用排行       |
 
 采集器依赖 niri 会话导入到 systemd 用户环境的 `NIRI_SOCKET` 与 `WAYLAND_DISPLAY`；服务单元用
 `ConditionEnvironment` 守卫，登录后由 `niri.service`
@@ -54,11 +55,27 @@ UI 在 <http://127.0.0.1:5600>。
 24 行为完整看板——顶部 24 个小时计量条（每行 8/6/4 个，标题标注峰值时段）、中部“应用 | 选中应用的窗口标题 | 当前焦点”三栏、底部最近 7 天计量条；宽 ≥
 90 列退化为“应用 | 焦点”两栏；更窄为上下堆叠，只保留应用列表与底部焦点。顶栏左侧是应用数、首次活跃时刻与专注占比，右侧是活跃/空闲时长与主机名。小时分布由 ActivityWatch 查询返回的活跃区间按本地小时切分，冲突回退路径在区间扫描时同步累计；窗口标题每 10 秒、周视图每 30 秒各发一次附加查询，1 秒刷新只读取主快照。
 
+Noctalia 顶栏的 TaiL 小组件（`home/linux/gui/base/noctalia/plugins/desktop/tail.luau`，位于 `totp`
+之后）用时钟图标显示今日活跃时长，每 10 秒刷新；悬停显示今日应用排行、专注占比和 Magpie
+Token 汇总，左键开关附着面板，中键运行 `tailctl open`
+打开或聚焦原生仪表盘，右键立即刷新。附着面板（`tail-panel.luau`，390×460，点击外部关闭，`R`
+刷新、`Enter`
+打开仪表盘）显示今日应用占比环形图、活跃时长与专注占比、Token 用量、ActivityWatch 状态和应用排行。
+
+两个脚本先请求本机 `http://127.0.0.1:5678/api/bar`（`tailctl serve`
+的默认监听地址，当前没有单元启动它），再回退到 `tailctl status --json`；环形图由 `tailctl donut`
+画到 `/tmp/tailctl-donut.png`。这些子命令只有 `tailctl` 0.5.1 提供，flake
+input 钉住的 0.2.0 没有，所以脚本依次在
+`~/.local/bin/tailctl`、`~/work/tail/target/release/tailctl`、`PATH` 里查找，apollo 上靠
+`~/.local/bin/tailctl` 里经 `tailctl update`
+安装的 0.5.1 工作。取不到数据时小组件只显示图标，面板不重新绘制环形图；没有 0.5.1 的环境里两个入口都不可用。
+
 ## 验证
 
 ```bash
 systemctl --user status tailctl.service activitywatch.service
 tailctl status
+~/.local/bin/tailctl status --json # 顶栏小组件实际使用的取数入口
 curl -s -H 'Host: localhost' http://127.0.0.1:5600/api/0/buckets/ | jq 'keys'
 journalctl --user -u tailctl.service -n 50
 ```

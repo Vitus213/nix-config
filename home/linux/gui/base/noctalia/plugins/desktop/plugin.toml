@@ -14,3 +14,17 @@ middle = "none"
 [[widget]]
 id = "load"
 entry = "load.luau"
+
+[[widget]]
+id = "tail"
+entry = "tail.luau"
+
+[[panel]]
+id = "tail-panel"
+entry = "tail-panel.luau"
+width = 390
+height = 460
+placement = "attached"
+open_near_click = true
+dismiss_on_outside_click = true
+capture_keys = ["escape", "r", "return"]
