@@ -4,6 +4,10 @@
 
 ## 最近变更
 
+2026-12-10：
+
+- [Noctalia 的 Voiceless 附着面板增加听写控制](./changelog/2026-12.md#voiceless-panel-controls)
+
 2026-12-03：
 
 - [apollo 的 sudo 密码接入 agenix，代理改用 activate-apollo.sh 自行切换](./changelog/2026-12.md#apollo-sudo-password-secret)
@@ -27,7 +31,7 @@
 
 | 月份                              | 记录日期       |
 | --------------------------------- | -------------- |
-| [2026-12](./changelog/2026-12.md) | 12-01 至 12-03 |
+| [2026-12](./changelog/2026-12.md) | 12-01 至 12-10 |
 | [2026-11](./changelog/2026-11.md) | 11-03 至 11-30 |
 | [2026-10](./changelog/2026-10.md) | 10-01 至 10-30 |
 | [2026-09](./changelog/2026-09.md) | 09-08 至 09-30 |

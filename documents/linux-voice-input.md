@@ -60,6 +60,18 @@ store。本轮依赖清理不读取或删除这些文件。
 
 使用本地识别前，在控制台或 Voiceless 模型管理器安装当前选择的模型。切换云端识别或文本整理时，在用户配置中提供相应服务设置；CUDA 包的声明不代表所有会话都必须使用本地后端。
 
+## 顶栏小组件与面板
+
+Noctalia 顶栏的 Voiceless 小组件位于 `control-center` 前。左键开关附着面板，中键开关 GPUI 窗口，右键刷新统计。面板显示今日字数与占比、引擎统计和最近记录。
+
+- 开始听写、停止听写和重新粘贴会先关闭面板，归还输入焦点。
+- 暂停和恢复控制能否开启新听写。开始后的听写仍可停止。
+- 控制台按钮查询守护进程公布的地址。详情或 `Enter` 打开 GPUI 窗口，`R` 刷新，`Esc` 关闭面板。
+
+插件优先使用 `~/.local/bin/voiceless-ui`，也可以使用 `~/work/voiceless/voiceless-ui/target/release/voiceless-ui`。听写操作使用 `--ctl`，统计与环形图使用 `--summary-json` 和 `--donut`。
+
+插件目录和配置文件由 Home Manager 链接。修改 `plugin.toml` 后可禁用并重新启用 `vitus/desktop`，修改顶栏布局后执行 `noctalia msg config-reload`。
+
 ## 验证
 
 配置变更后可检查：

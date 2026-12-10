@@ -22,7 +22,7 @@ capsule_fill = "surface_container"
 capsule_opacity = 1.0
 start = ["launcher", "clock", "cpu", "load", "ram", "net_rx", "net_tx", "disk", "active_window", "media"]
 center = ["workspaces"]
-end = ["pomodoro", "tray", "notifications", "battery", "volume", "brightness", "totp", "control-center"]
+end = ["pomodoro", "tray", "notifications", "battery", "volume", "brightness", "totp", "voiceless", "control-center"]
 
 [[bar.main.capsule_group]]
 id = "system-monitor"
@@ -195,6 +195,9 @@ scroll_down = "brightness-down current 3"
 
 [widget.totp]
 type = "vitus/desktop:totp"
+
+[widget.voiceless]
+type = "vitus/desktop:voiceless"
 
 [widget.pomodoro]
 type = "thepunkoff/pomodoro:widget"

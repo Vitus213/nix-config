@@ -14,3 +14,17 @@ middle = "none"
 [[widget]]
 id = "load"
 entry = "load.luau"
+
+[[widget]]
+id = "voiceless"
+entry = "voiceless.luau"
+
+[[panel]]
+id = "voiceless-panel"
+entry = "voiceless-panel.luau"
+width = 390
+height = 440
+placement = "attached"
+open_near_click = true
+dismiss_on_outside_click = true
+capture_keys = ["escape", "r", "return"]
