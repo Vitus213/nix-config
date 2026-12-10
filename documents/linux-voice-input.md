@@ -56,7 +56,7 @@ pump 和 `voiceless-web.service` 不再是当前部署前提。
 
 Noctalia 顶栏的 Voiceless 小组件（`plugins/desktop/voiceless.luau`，排在 `tail`
 之后、`control-center`
-之前）显示今日字数，每 15 秒刷新，悬停显示摘要和 7 天趋势；左键开关附着面板，中键开关 GPUI 桌面窗口，右键立即刷新。附着面板（`voiceless-panel.luau`，360×440，点击外部关闭，`R`
+之前）显示今日字数，每 15 秒刷新，悬停显示摘要和 7 天趋势；左键开关附着面板，中键开关 GPUI 桌面窗口，右键立即刷新。附着面板（`voiceless-panel.luau`，390×440，点击外部关闭，`R`
 刷新、`Enter` 打开桌面窗口）显示今日字数与占比环形图、daemon 状态、引擎占比和最近记录。
 
 两个脚本和 GPUI 客户端都通过 `~/.local/bin/voiceless-ui` 的 `--summary-json` 取数、`--donut`

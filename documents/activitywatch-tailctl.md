@@ -57,10 +57,10 @@ UI 在 <http://127.0.0.1:5600>。
 
 Noctalia 顶栏的 TaiL 小组件（`home/linux/gui/base/noctalia/plugins/desktop/tail.luau`，位于 `totp`
 之后）用时钟图标显示今日活跃时长，每 10 秒刷新；悬停显示今日应用排行、专注占比和 Magpie
-Token 汇总，左键开关附着面板，中键运行 `tailctl open`
+Token 汇总（Token 数与请求次数），左键开关附着面板，中键运行 `tailctl open`
 打开或聚焦原生仪表盘，右键立即刷新。附着面板（`tail-panel.luau`，390×460，点击外部关闭，`R`
 刷新、`Enter`
-打开仪表盘）显示今日应用占比环形图、活跃时长与专注占比、Token 用量、ActivityWatch 状态和应用排行。
+打开仪表盘）显示今日应用占比环形图、活跃时长、专注占比与空闲时长（各占一行）、Token 数量、ActivityWatch 状态和应用排行。
 
 两个脚本先请求本机 `http://127.0.0.1:5678/api/bar`（`tailctl serve`
 的默认监听地址，当前没有单元启动它），再回退到 `tailctl status --json`；环形图由 `tailctl donut`

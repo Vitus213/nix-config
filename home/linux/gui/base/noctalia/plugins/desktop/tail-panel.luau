@@ -103,7 +103,12 @@ local function render()
             color = TURQ_BRIGHT,
         }),
         ui.label({
-            text = string.format("专注 %d%%  ·  空闲 %s", focusPct, formatDuration(idle)),
+            text = string.format("专注 %d%%", focusPct),
+            fontSize = 12,
+            color = "on_surface_variant",
+        }),
+        ui.label({
+            text = "空闲 " .. formatDuration(idle),
             fontSize = 12,
             color = "on_surface_variant",
         }),
@@ -112,7 +117,7 @@ local function render()
         statsCol[#statsCol + 1] = ui.row({ gap = 5, align = "center" }, {
             ui.glyph({ name = "sparkles", size = 14, color = "#9A98EB" }),
             ui.label({
-                text = string.format("%s (%d)", formatTokens(data.tokens_today), tonumber(data.requests_today) or 0),
+                text = "Token " .. formatTokens(data.tokens_today),
                 fontSize = 12,
                 fontWeight = "semibold",
                 color = "on_surface",

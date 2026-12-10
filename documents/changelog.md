@@ -6,6 +6,7 @@
 
 2026-12-10：
 
+- [Noctalia 附着面板的长行不再折行或截断](./changelog/2026-12.md#noctalia-panels-long-lines)
 - [Voiceless 输入法桥接单独钉到 5b05c96，新增手动打字统计](./changelog/2026-12.md#voiceless-bridge-manual-typing-stats)
 
 2026-12-08：

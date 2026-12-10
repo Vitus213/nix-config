@@ -86,7 +86,7 @@ local function applySummary(data)
 
     if data.tokens_available then
         lines[#lines + 1] = string.format(
-            "Token %s (%d req)",
+            "Token %s · %d 次",
             formatTokens(data.tokens_today),
             tonumber(data.requests_today) or 0
         )
