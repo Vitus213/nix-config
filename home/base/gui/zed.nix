@@ -24,7 +24,10 @@ let
         nativeBuildInputs = [
           pkgs.clang
           pkgs.cmake
+          pkgs.gnumake
+          pkgs.lld
           pkgs.pkg-config
+          pkgs.protobuf
         ];
       }
       ''
