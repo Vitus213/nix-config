@@ -32,8 +32,7 @@ let
     done
 
     if [ -n "$root" ] && [ -z "''${ZED_RUST_ANALYZER_NO_NIX:-}" ]; then
-      # print-dev-env 不构建 devShell 的输入，先用 nix develop 补齐；失败则退回系统环境。
-      "$nix" develop "$root" --no-update-lock-file --command true >/dev/null 2>&1 || true
+      # print-dev-env 会构建 devShell 的输入并打印环境，末尾的 shellHook 留到下面 eval 时执行；失败则退回系统环境。
       if env_code="$("$nix" print-dev-env "$root" --no-update-lock-file)"; then
         # shellHook 的输出改走 stderr，保持 stdout 只留给 LSP 协议。
         exec "$BASH" -c '

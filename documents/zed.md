@@ -98,10 +98,10 @@ packages”，涉及这些 crate 的符号就无法解析和跳转。
 
 1. Zed 以项目根目录为工作目录启动语言服务器。启动器从当前目录向上找最近的
    `flake.nix`，到 git 顶层为止，不借用上层目录的环境。
-2. 项目带 `flake.nix` 时，先执行 `nix develop --command true`
-   把 devShell 的输入补齐（`nix print-dev-env` 不负责构建），再用 `nix print-dev-env`
-   取出环境并在启动 rust-analyzer 前载入。两次 nix 调用都带 `--no-update-lock-file`，不会改项目的
-   `flake.lock`。
+2. 项目带 `flake.nix` 时，用 `nix print-dev-env`
+   取出 devShell 环境并在启动 rust-analyzer 前载入。这条命令会先构建 devShell 的输入，输出的最后一行是
+   `eval "${shellHook:-}"`，所以 `shellHook` 只在载入环境时执行一次。nix 调用带
+   `--no-update-lock-file`，不会改项目的 `flake.lock`。
 3. 项目不带 `flake.nix`、nix 命令失败（比如 `flake.nix` 新增了输入而 `flake.lock` 还没更新）或设置了
    `ZED_RUST_ANALYZER_NO_NIX=1`
    时，直接运行系统的 rust-analyzer。nix 的报错会进入 Zed 的语言服务器日志。
