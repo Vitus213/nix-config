@@ -1,0 +1,32 @@
+{
+  "cli_default_open_behavior": "existing_window",
+  "project_panel": {
+    "dock": "left"
+  },
+  "outline_panel": {
+    "dock": "left"
+  },
+  "collaboration_panel": {
+    "dock": "left"
+  },
+  "agent": {
+    "dock": "right",
+    "favorite_models": [],
+    "model_parameters": []
+  },
+  "git_panel": {
+    "dock": "left"
+  },
+  "auto_install_extensions": {
+    "nix": true
+  },
+  "theme": "One Dark",
+  "lsp": {
+    "rust-analyzer": {
+      "binary": {
+        // 启动器（home/base/gui/zed.nix）：项目带 flake.nix 时先载入其 devShell 再运行 rust-analyzer。
+        "path": "/etc/profiles/per-user/vitus/bin/zed-rust-analyzer"
+      }
+    }
+  }
+}

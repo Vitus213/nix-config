@@ -4,6 +4,11 @@
 
 ## 最近变更
 
+2026-12-12：
+
+- [恢复 Orca 并接入 Antigravity CLI](./changelog/2026-12.md#orca-antigravity-cli)
+- [Zed 的 Rust 解析与跳转改用 devShell 启动器](./changelog/2026-12.md#zed-rust-analyzer-launcher)
+
 2026-12-10：
 
 - [Noctalia 的 Voiceless 附着面板增加听写控制](./changelog/2026-12.md#noctalia-voiceless-quick-controls)

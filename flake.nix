@@ -102,6 +102,13 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Antigravity CLI（agy）—— Google 官方闭源二进制，经社区 flake 打包；Linux 版自带
+    # 终端沙箱对 Nix store 的适配。供 Orca 的 Antigravity agent 使用；更新：nix flake update antigravity-nix。
+    antigravity-nix = {
+      url = "github:jacopone/antigravity-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # Noctalia 保留上游自己的 nixpkgs；PAM helper 使用正式实现。
     noctalia.url = "github:noctalia-dev/noctalia/6bcea5968d17b7750e27f19f1827dce1a31bbc98";
     noctalia-plugins = {

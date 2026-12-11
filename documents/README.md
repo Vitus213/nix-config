@@ -66,7 +66,7 @@
 | [Linux 腾讯会议](./tencent-meeting.md)                                | 启动、portal/DMA-BUF 共享、原生主题与录制边界          |
 | [浏览器与工作协作应用](./work-apps.md)                                | Zen + Chrome；Slack、Notion、Linear 及窗口分配         |
 | [Zen Browser](./zen-browser.md)                                       | 浏览器安装与配置                                       |
-| [Orca 移除说明](./orca.md)                                            | 移除范围、生效方式与数据保留                           |
+| [Orca 桌面应用](./orca.md)                                            | NixOS 的 AppImage 封装、macOS cask、`agy` 接入与验证   |
 
 ## macOS
 
@@ -77,22 +77,23 @@
 
 ## 终端与 AI Agent 工具
 
-| 文档                                                             | 内容                                                   |
-| ---------------------------------------------------------------- | ------------------------------------------------------ |
-| [Go、Rust、Java、Python 开发环境](./development-environments.md) | Apollo、Athena 的工具链、PATH、虚拟环境与部署          |
-| [Nushell 启动链路](./nushell-startup.md)                         | 启动关系与低风险排障方法                               |
-| [Starship 提示符](./starship.md)                                 | 目录扫描超时、即时生效与回滚                           |
-| [Nushell AI Agent 快捷命令](./nushell-ai-agent-aliases.md)       | Agent CLI 的安装与快捷命令                             |
-| [omp 模型配置管理](./omp-models.md)                              | `models.yml` 的生成、新增 provider 流程                |
-| [OMP provider 变更技能](../.agents/skills/omp-provider/SKILL.md) | 新增通道、my-secrets、增量同步、OAuth 保留与新会话验收 |
-| [Magpie 共享模型网关](./magpie.md)                               | J1900 单实例、客户端接入、Web/TUI 与凭据边界           |
-| [Hindsight 记忆后端](./hindsight.md)                             | Agent 长期记忆服务的部署                               |
-| [Herdr Agent 终端运行时](./herdr.md)                             | Herdr 会话管理、radar 侧边栏、手机 SSH 接入            |
-| [bb Agent IDE](./bb.md)                                          | 安装来源、更新与回滚                                   |
-| [Delta agent 协作环境](./delta.md)                               | Zed 团队 Delta 的安装、命名冲突、更新与回滚            |
-| [Zed 编辑器](./zed.md)                                           | ESLint 语言服务器、`settings.json` 托管与验证          |
-| [Stencil Tern 安装与配置](./tern-research.md)                    | 三机 Nix 打包、受限安装包导入、更新与回滚              |
-| [AI Agent 用量统计与 WakaTime](./agent-usage.md)                 | profile 用量卡片、ccusage 口径、WakaTime key           |
+| 文档                                                                 | 内容                                                     |
+| -------------------------------------------------------------------- | -------------------------------------------------------- |
+| [Go、Rust、Java、Python 开发环境](./development-environments.md)     | Apollo、Athena 的工具链、PATH、虚拟环境与部署            |
+| [Nushell 启动链路](./nushell-startup.md)                             | 启动关系与低风险排障方法                                 |
+| [Starship 提示符](./starship.md)                                     | 目录扫描超时、即时生效与回滚                             |
+| [Nushell AI Agent 快捷命令](./nushell-ai-agent-aliases.md)           | Agent CLI 的安装与快捷命令                               |
+| [omp 模型配置管理](./omp-models.md)                                  | `models.yml` 的生成、新增 provider 流程                  |
+| [OMP provider 变更技能](../.agents/skills/omp-provider/SKILL.md)     | 新增通道、my-secrets、增量同步、OAuth 保留与新会话验收   |
+| [Magpie 共享模型网关](./magpie.md)                                   | J1900 单实例、客户端接入、Web/TUI 与凭据边界             |
+| [Hindsight 记忆后端](./hindsight.md)                                 | Agent 长期记忆服务的部署                                 |
+| [Herdr Agent 终端运行时](./herdr.md)                                 | Herdr 会话管理、radar 侧边栏、手机 SSH 接入              |
+| [bb Agent IDE](./bb.md)                                              | 安装来源、更新与回滚                                     |
+| [Delta agent 协作环境](./delta.md)                                   | Zed 团队 Delta 的安装、命名冲突、更新与回滚              |
+| [Zed 编辑器](./zed.md)                                               | `settings.json` 托管、ESLint 语言服务器、Rust 解析与跳转 |
+| [Stencil Tern 安装与配置](./tern-research.md)                        | 三机 Nix 打包、受限安装包导入、更新与回滚                |
+| [AI Agent 用量统计与 WakaTime](./agent-usage.md)                     | profile 用量卡片、ccusage 口径、WakaTime key             |
+| [Google AI Ultra 与 Antigravity 接入调研](./antigravity-research.md) | 官方政策边界、Ultra 试点通道、Magpie 结论                |
 
 ## 历史与计划
 

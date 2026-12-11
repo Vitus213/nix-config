@@ -98,6 +98,11 @@ window-rule {
     open-maximized true
 }
 window-rule {
+    match app-id="orca"
+    open-on-workspace "3code"
+    open-maximized true
+}
+window-rule {
     match app-id="dev.zed.Delta"
     open-on-workspace "1terminal"
     open-maximized true

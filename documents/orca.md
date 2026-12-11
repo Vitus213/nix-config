@@ -1,33 +1,77 @@
-# Orca 移除说明
+# Orca 桌面应用
 
-## 当前行为
+本文记录 Orca 在 NixOS 桌面与 macOS 上的安装入口、Antigravity
+CLI（`agy`）的接入方式和验证方法。Google账号、额度与政策边界见
+[Google AI Ultra 与 Antigravity 接入调研](./antigravity-research.md)。
 
-仓库已移除 StablyAI Orca，不再为 Linux 图形桌面安装或自动启动该应用：
+## 是什么
 
-- `home/linux/gui/base/misc.nix` 不再包含 `stably-orca`。
-- `home/linux/gui/base/xdg/autostart.nix` 不再安装 `orca.desktop` 自启动项。
-- `home/linux/gui/niri/conf/windowrules.kdl` 不再包含 Orca 的工作区规则。
-- 专用的 `overlays/stably-orca/` 已删除，不再提供 `pkgs.stably-orca`。
+Orca（[stablyai/orca](https://github.com/stablyai/orca)，MIT，[orca.dev](https://orca.dev)）是多 agent 编排桌面应用：worktree 隔离、并行 agent、结构化聊天界面、终端、浏览器和 Bots。
 
-此次移除不涉及 nixpkgs 的 GNOME 屏幕阅读器
-`pkgs.orca`，也不删除 Orca 的个人配置、会话、缓存或项目文件。
+它自己不实现 Antigravity 接入，只启动本机的官方 `agy`：聊天界面走 `agy acp`，终端里直接运行
+`agy`，登录流程也由 `agy`
+完成。Orca 维护者在 2026-12-03 的[声明](https://github.com/stablyai/orca/issues/55624)里对照 Google 条款第 6 条说明了这种用法：原版 harness、受支持的接口，凭据由
+`agy` 保管。
 
-## 生效方式
+## 当前配置
 
-在目标主机执行常规 NixOS / Home
-Manager 部署后，应用入口和受管理的自启动项才会从当前环境移除。2026-11-10 已终止 Apollo 上残留的 Orca
-terminal daemon，并确认没有 `/orca-ide`
-进程。尚未执行系统切换，当前 generation 的软件包入口和受管理自启动项仍需部署后才会移除。旧系统 generation 仍可能引用原软件包，本次不执行垃圾回收。
+| 组件                  | 版本            | 入口                                                                                               |
+| --------------------- | --------------- | -------------------------------------------------------------------------------------------------- |
+| Orca（NixOS）         | `1.4.305`       | `pkgs.stably-orca`，`overlays/stably-orca/default.nix`，由 `home/linux/gui/base/misc.nix` 安装     |
+| Orca（macOS）         | 随 Homebrew tap | `modules/darwin/apps.nix` 的 cask `stablyai/orca/orca`，tap `stablyai/orca`                        |
+| Antigravity CLI `agy` | `1.5.28`        | flake input `antigravity-nix` 的 `google-antigravity-cli`，`home/base/tui/dev-tools.nix`，三台都装 |
+
+- **NixOS 打包方式**：官方 Linux AppImage 用 `appimageTools.wrapAppImage`
+  封进 FHS 沙箱，额外只读挂载 `/etc/agenix`；桌面入口是 `orca`，启动器的 `SHELL`
+  设为 Nushell。nixpkgs 没有 Orca，`pkgs.orca` 是 GNOME 屏幕阅读器，不能替代。
+- **自启动与窗口**：登录 niri 会话后自动启动（`home/linux/gui/base/xdg/autostart.nix`），窗口按
+  `app-id="orca"` 进 `3code` 工作区并最大化。
+- **macOS 的 cask 名要带 tap**：裸的 `orca` 是 Homebrew 里另一个 Plotly 应用。
+- **`agy` 用社区 flake，不用 nixpkgs 的 `antigravity-cli`**：Linux 上 `agy`
+  的终端沙箱只挂 FHS 路径，社区包在 `bin/agy` 外加了一层启动器，把 Nix store 的只读规则写进用户的
+  `agy` 设置；否则沙箱助手无法重新执行自己（jacopone/antigravity-nix issue #167）。
+- **版本随 `flake.lock`**：更新 `agy` 执行 `nix flake update antigravity-nix`；更新 Orca 改
+  `overlays/stably-orca/default.nix` 里的 `version` 和 `hash`。
+
+## 用 Antigravity 额度
+
+Orca 不替你装 `agy`，也不接管登录。首次使用：
+
+1. 在终端确认 `agy --version` 有输出。
+2. 打开 Orca，在 Settings → Agents 里点 Refresh，Antigravity 一行应显示为已安装。
+3. 新建 Antigravity 聊天，按提示用 Google 账号登录。登录流程由 `agy` 自己完成（`agy acp --login`）。
+
+- 这条路走 Antigravity 额度（Ultra 是最高档），和 OMP 里的 Google AI Ultra 试点是两份额度。
+- 不要把 `agy` 接进 Magpie 当模型上游：论坛答复把这种形态归入禁止的 “raw model
+  proxy”，见调研文档 “Magpie 的结论”。
+- `agy` 在 Nix store 里，Orca 提示的 Update（`agy update`）不会生效，按上面的方式更新 flake。
+- Orca 的自动编排（worker 结束后自动触发主会话下一轮）是否允许，Google 尚未确认（[antigravity-cli #1993](https://github.com/google-antigravity/antigravity-cli/issues/1993)）。
 
 ## 验证
 
-通过 `just test` 运行仓库标准求值检查，并对 Apollo、Athena 的配置求值，确认：
+```bash
+nix eval --raw .#nixosConfigurations.athena.pkgs.stably-orca.version # 1.4.305
+orca --version # 1.4.305
+agy --version # 1.5.28
+nix flake metadata # antigravity-nix 的 locked rev
+# niri 启动后：
+niri msg --json windows # Orca 窗口的 app_id 为 orca
+```
 
-- `pkgs` 不再提供 `stably-orca`。
-- Home Manager 软件包列表和 XDG 自启动项均不包含 Orca。
-- Niri 配置不再包含 `app-id="orca"` 窗口规则。
+## 回滚
 
-## 恢复方式
+NixOS：删除 `home/linux/gui/base/misc.nix` 的 `stably-orca`、`home/linux/gui/base/xdg/autostart.nix`
+的 `orca.desktop`、`home/linux/gui/niri/conf/windowrules.kdl` 的 Orca 规则和
+`overlays/stably-orca/`。macOS：删除 `modules/darwin/apps.nix` 里的 cask 和 tap。不再需要 `agy`
+时，删掉 `home/base/tui/dev-tools.nix` 里的包和 `flake.nix` 的 `antigravity-nix`。以上都不删除
+`~/.orca`、`~/.config/orca` 和 `~/.gemini`。
 
-如需恢复，需从移除前的版本恢复专用 overlay、软件包声明、自启动项和窗口规则，并重新验证、部署；不要用
-`pkgs.orca` 替代，它是另一个应用。
+## 历史
+
+2026-11-08 从仓库移除，2026-12-12 恢复，窗口规则随工作区编号调整改到 `3code`。
+
+## 参考
+
+- Orca 文档：[Install](https://orca.dev/docs/install)、[Antigravity CLI setup](https://orca.dev/docs/agents/antigravity)、[Supported agents](https://orca.dev/docs/agents/supported)
+- Orca 关于 Google 条款的声明：<https://github.com/stablyai/orca/issues/55624>
+- `agy` 的 Nix 打包：<https://github.com/jacopone/antigravity-nix>

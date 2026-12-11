@@ -17,6 +17,8 @@
 
   # enable management of XDG base directories on macOS.
   xdg.enable = true;
+  # Zed settings.json 链接到仓库内可写文件，首次接管时原文件改名为 .home-manager.backup。
+  modules.zed.settingsFile = "home/darwin/zed-settings.json";
 
   nix.package = pkgs.nix;
   nix.settings.experimental-features = [

@@ -1,28 +1,35 @@
 # Zed 编辑器
 
-本文记录 Zed 在 Linux 桌面上的安装入口、`settings.json`
-的托管方式，以及 ESLint 语言服务器为什么改用 nixpkgs 预编译包。Delta 是独立应用，见
+本文记录 Zed 在 Linux 桌面与 macOS 上的安装入口、`settings.json`
+的托管方式、ESLint 语言服务器为什么改用 nixpkgs 预编译包，以及 Rust 解析与跳转的配置和验证。Delta 是独立应用，见
 [Delta（Zed 团队的 agent 协作环境）](./delta.md)。
 
 ## 安装与配置入口
 
-| 组件              | 版本                                                           | 来源与位置                                                               |
-| ----------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Zed               | `1.28.1`                                                       | `pkgs.zed-editor`（主 nixpkgs），`home/linux/gui/base/editors.nix`       |
-| ESLint 语言服务器 | 服务器 `3.0.34`，包 `vscode-langservers-extracted 1.143.17232` | `pkgs.vscode-langservers-extracted`，`bin/vscode-eslint-language-server` |
+| 组件              | 版本                                                           | 来源与位置                                                                        |
+| ----------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Zed（Linux）      | `1.28.1`                                                       | `pkgs.zed-editor`（主 nixpkgs），`home/linux/gui/base/editors.nix`                |
+| Zed（macOS）      | 随 Homebrew cask `zed`                                         | `modules/darwin/apps.nix`                                                         |
+| ESLint 语言服务器 | 服务器 `3.0.34`，包 `vscode-langservers-extracted 1.143.17232` | `pkgs.vscode-langservers-extracted`，`bin/vscode-eslint-language-server`（Linux） |
+| rust-analyzer     | `2026-11-02`                                                   | `pkgs.rust-analyzer`，经启动器 `zed-rust-analyzer` 启动，见下文                   |
 
-- `editors.nix` 把 `pkgs.zed-editor` 与 `pkgs.vscode-langservers-extracted` 加入
+- Linux 的 `editors.nix` 把 `pkgs.zed-editor` 与 `pkgs.vscode-langservers-extracted` 加入
   `home.packages`；Zed 的 CLI 在 nixpkgs 里叫 `zeditor`，没有 `zed` 命令。
-- `~/.config/zed/settings.json` 由 Home Manager 用 `mkOutOfStoreSymlink` 链接到仓库内
-  `home/linux/gui/base/zed-settings.json`。Zed 的 GUI 会直接改写这个文件保存偏好（主题、开关等），放进只读 store 会让这类保存失败（NixOS
+- **`settings.json` 的托管逻辑在 `home/base/gui/zed.nix`，Linux 与 macOS 共用。**
+  各平台只声明文件：Linux 是
+  `modules.zed.settingsFile = "home/linux/gui/base/zed-settings.json"`，macOS 是
+  `home/darwin/zed-settings.json`。Home Manager 用 `mkOutOfStoreSymlink` 把
+  `~/.config/zed/settings.json`
+  链接到仓库内的可写文件。Zed 的 GUI 会直接改写这个文件保存偏好（主题、开关等），放进只读 store 会让这类保存失败（NixOS
   Wiki 的 Zed 页面同样注明），所以沿用 niri、Noctalia、AeroSpace 的做法链接到仓库内的可写文件；Zed 写入后仓库会出现 diff，提交时由 Prettier
   hook 统一格式。
 - 该文件是 JSONC，允许 `//` 注释；为通过 Prettier 检查不保留尾随逗号。
-- 首次接管沿用 npmrc 的做法：`xdg.configFile` 设
-  `force = true`，`home.activation.backupExistingZedSettings` 在 `writeBoundary` 与 `linkGeneration`
+- 首次接管沿用 npmrc 的做法：`xdg.configFile` 设 `force = true`，
+  `home.activation.backupExistingZedSettings` 在 `writeBoundary` 与 `linkGeneration`
   之间执行，本机已有非托管文件或软链时改名为
-  `settings.json.home-manager.backup`（已有备份则拒绝激活），已是 Home
-  Manager 链接时跳过。athena、generic 首次部署同样走这一步，需要时自行把备份里的本机设置合并进仓库文件。
+  `settings.json.home-manager.backup`（已有备份则拒绝激活），已是 Home Manager 链接时跳过。
+- macOS 的 `zed-settings.json`
+  的起点是 artemis 上原有的本机设置（面板停靠、主题、自动装 nix 扩展），只增加了 rust-analyzer 的启动器路径。
 
 ## ESLint 语言服务器
 
@@ -63,31 +70,91 @@ peer closed connection without sending TLS close_notify
 - 服务器按文件所在目录加载项目自己的 `eslint`（需安装在项目
   `node_modules`）；初始化参数和工作区配置由 Zed 侧生成，不需要额外设置。
 
+## Rust：解析与跳转
+
+Rust 工具链（`rustc`、`cargo`、`rust-analyzer`、`rustfmt`、`clippy`）在
+`home/base/tui/dev-tools.nix`，三台机器都装，来自同一份 nixpkgs；`rust-analyzer`
+包的 wrapper 提供匹配的标准库源码（`RUST_SRC_PATH`）。
+
+Zed 默认会在 `PATH` 上找
+`rust-analyzer`，但这样拿到的永远是系统工具链和系统环境。boxlite 这类项目自带
+`flake.nix`，它的 devShell 才提供项目要用的工具链、`clang`（`LIBCLANG_PATH`）和
+`pkg-config`；脱离这个环境，rust-analyzer 会报 “Failed to run build scripts of some
+packages”，涉及这些 crate 的符号就无法解析和跳转。
+
+两个平台的 `zed-settings.json` 因此都把 rust-analyzer 指到启动器：
+
+```json
+"lsp": {
+  "rust-analyzer": {
+    "binary": {
+      "path": "/etc/profiles/per-user/vitus/bin/zed-rust-analyzer"
+    }
+  }
+}
+```
+
+启动器由 `home/base/gui/zed.nix` 生成，逻辑是：
+
+1. Zed 以项目根目录为工作目录启动语言服务器。启动器从当前目录向上找最近的
+   `flake.nix`，到 git 顶层为止，不借用上层目录的环境。
+2. 项目带 `flake.nix` 时，先执行 `nix develop --command true`
+   把 devShell 的输入补齐（`nix print-dev-env` 不负责构建），再用 `nix print-dev-env`
+   取出环境并在启动 rust-analyzer 前载入。两次 nix 调用都带 `--no-update-lock-file`，不会改项目的
+   `flake.lock`。
+3. 项目不带 `flake.nix`、nix 命令失败（比如 `flake.nix` 新增了输入而 `flake.lock` 还没更新）或设置了
+   `ZED_RUST_ANALYZER_NO_NIX=1`
+   时，直接运行系统的 rust-analyzer。nix 的报错会进入 Zed 的语言服务器日志。
+4. devShell 的 `shellHook` 输出改走 stderr，stdout 只留给 LSP 协议。
+
+- 单个项目想绕过启动器，在该项目的 `.zed/settings.json` 里把 `lsp.rust-analyzer.binary.path`
+  改成别的绝对路径；项目设置优先于全局设置。
+- 项目带 `.envrc` 时 Zed 自己的 direnv 集成仍然生效（`load_direnv` 默认 `direct`，`direnv` 与
+  `nix-direnv` 已装）。
+
 ## 验证
 
 ```bash
 nix eval --raw .#nixosConfigurations.apollo.pkgs.zed-editor.version # 1.28.1
 readlink ~/.config/zed/settings.json # 指向 store 链接，readlink -f 得到仓库内 zed-settings.json
+zed-rust-analyzer --version # rust-analyzer 2026-11-02
 # 用 zeditor 打开一个项目内的 JS/TS 文件后：
 grep -n 'vscode-eslint-language-server\|ESLint server running' ~/.local/share/zed/logs/Zed.log
+# 用 zeditor 打开一个 Rust 文件后：
+grep -n 'zed-rust-analyzer' ~/.local/share/zed/logs/Zed.log
 ```
 
-2026-12-03 apollo 实测：先用普通文件写入 settings 验证，随后随 generation 102 切换为 Home
+2026-12-03 apollo 实测 ESLint：先用普通文件写入 settings 验证，随后随 generation 102 切换为 Home
 Manager 链接。`Zed.log` 记录
 `starting language server process. binary path: "/etc/profiles/per-user/vitus/bin/vscode-eslint-language-server", args: ["--stdio"]`，服务器输出
 `ESLint server running in node v24.22.2`，并对 boxlite 的 `config.ts` 上报 `eslint/status` 为
 `state: 1`（校验成功）。同一日志里 `package-version-server` 因 GitHub
 API 未认证限流返回 403 启动失败，与 ESLint 无关，本文未处理。
 
+2026-12-12 athena 实测 Rust：按 Zed 的方式启动 `/etc/profiles/per-user/vitus/bin/zed-rust-analyzer`
+（标准 LSP 分帧），依次发 `initialize`、`textDocument/definition`：
+
+| 场景                                         | 工作区内跳转          | 跳到标准库源码                               |
+| -------------------------------------------- | --------------------- | -------------------------------------------- |
+| 不带 `flake.nix` 的项目                      | 通过，落到 `src/a.rs` | 通过，落到 `rust-lib-src`                    |
+| 带 `flake.nix` 的项目                        | 通过，启动多花约 3 秒 | 通过                                         |
+| devShell 把 `RUST_SRC_PATH` 指到不存在的路径 | 通过                  | 失败，日志出现 `can't load standard library` |
+| 同上，另设 `ZED_RUST_ANALYZER_NO_NIX=1`      | 通过                  | 通过                                         |
+
+第三、四行说明 devShell 的环境确实作用到了 rust-analyzer 上，且逃生开关有效。
+
 ## 回滚
 
-删除 `editors.nix` 中的 `xdg.configFile."zed/settings.json"`、`backupExistingZedSettings` 与
-`pkgs.vscode-langservers-extracted`，执行 `just local`；Home Manager 会移除链接，再把
-`~/.config/zed/settings.json.home-manager.backup` 改回 `settings.json`。
+删除 `modules.zed.settingsFile`
+声明、`home/base/gui/zed.nix`、`home/linux/gui/base/zed-settings.json` 和
+`home/darwin/zed-settings.json`，执行常规部署；Home Manager 会移除链接，再把
+`~/.config/zed/settings.json.home-manager.backup` 改回
+`settings.json`。只想关掉 devShell 载入时，删掉两个 `zed-settings.json` 里的 `lsp.rust-analyzer`
+段，Zed 会回到在 `PATH` 上找 rust-analyzer 的默认行为。
 
 ## 参考
 
-- Zed 文档：<https://zed.dev/docs/configuring-languages>（`lsp.<name>.binary`）
+- Zed 文档：<https://zed.dev/docs/configuring-languages>（`lsp.<name>.binary`）、<https://zed.dev/docs/languages/rust>
 - NixOS Wiki Zed：<https://wiki.nixos.org/wiki/Zed>
 - nixpkgs
   `vscode-langservers-extracted`：<https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/vs/vscode-langservers-extracted/package.nix>
