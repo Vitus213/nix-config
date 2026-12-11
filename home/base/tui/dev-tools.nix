@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  antigravity-nix,
   osConfig ? null,
   ...
 }:
@@ -94,6 +95,8 @@ in
       cargo
       rustfmt
       clippy
+      # Antigravity CLI（agy）：Orca 的 Antigravity agent 底座；登录在 Orca 或 `agy acp --login` 里完成。
+      (antigravity-nix.packages.${pkgs.stdenv.hostPlatform.system}.google-antigravity-cli)
     ]
     ++ lib.optionals goHost [
       # Go：沿用 ryan4yin 的工具组合。

@@ -12,6 +12,9 @@
     # remote desktop(rdp connect)
     remmina
 
+    # Orca：多 agent 编排桌面应用（AppImage 封装），Antigravity 额度经其聊天界面驱动官方 agy。
+    stably-orca
+
     # my custom hardened packages
     nixpaks.telegram-desktop
     wechat

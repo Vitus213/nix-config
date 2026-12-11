@@ -4,6 +4,16 @@
 
 ## 最近变更
 
+2026-12-12：
+
+- [恢复 Orca 并接入 Antigravity CLI](./changelog/2026-12.md#orca-antigravity-cli)
+- [Zed 的 Rust 解析与跳转改用 devShell 启动器](./changelog/2026-12.md#zed-rust-analyzer-launcher)
+
+2026-12-11：
+
+- [Apollo 与 Artemis 的 OMP 升级到 19.5.0 并加入试点白名单](./changelog/2026-12.md#omp-upgrade-19-5-0)
+- [Athena 的 OMP 白名单加入 Google AI Ultra 试点登录](./changelog/2026-12.md#omp-google-ai-ultra-whitelist)
+
 2026-12-07：
 
 - [Apollo 与 Athena 的 CUDA C++ 开发环境](./changelog/2026-12.md#cuda-development-environment)

@@ -4,25 +4,25 @@
 
 ## 模块分类
 
-| 文件或目录          | 用途                                         |
-| ------------------- | -------------------------------------------- |
-| `noctalia/`         | Noctalia Shell 配置和用户服务                |
-| `hypridle/`         | 空闲管理                                     |
-| `fcitx5/`           | Fcitx5 输入法                                |
-| `gtk.nix`           | GTK 主题                                     |
-| `xdg/`              | XDG 文件关联和 autostart                     |
-| `browsers.nix`      | 浏览器                                       |
-| `desktop-tools.nix` | 日常桌面工具                                 |
-| `dev-tools.nix`     | GUI 开发工具                                 |
-| `editors.nix`       | GUI 编辑器                                   |
-| `zed-settings.json` | Zed `settings.json`，链接到 `~/.config/zed/` |
-| `media.nix`         | 媒体应用                                     |
-| `voice-input.nix`   | Voiceless 语音输入与 overlay 服务            |
-| `creative.nix`      | 创作软件                                     |
-| `note-taking.nix`   | 笔记应用                                     |
-| `timetrack.nix`     | tailctl 时间采集与 ActivityWatch             |
-| `misc.nix`          | 电子书、远程桌面与即时通信应用               |
-| `nvidia.nix`        | NVIDIA 相关用户级配置                        |
+| 文件或目录          | 用途                                                                    |
+| ------------------- | ----------------------------------------------------------------------- |
+| `noctalia/`         | Noctalia Shell 配置和用户服务                                           |
+| `hypridle/`         | 空闲管理                                                                |
+| `fcitx5/`           | Fcitx5 输入法                                                           |
+| `gtk.nix`           | GTK 主题                                                                |
+| `xdg/`              | XDG 文件关联和 autostart                                                |
+| `browsers.nix`      | 浏览器                                                                  |
+| `desktop-tools.nix` | 日常桌面工具                                                            |
+| `dev-tools.nix`     | GUI 开发工具                                                            |
+| `editors.nix`       | GUI 编辑器                                                              |
+| `zed-settings.json` | Zed `settings.json`，由 `home/base/gui/zed.nix` 链接到 `~/.config/zed/` |
+| `media.nix`         | 媒体应用                                                                |
+| `voice-input.nix`   | Voiceless 语音输入与 overlay 服务                                       |
+| `creative.nix`      | 创作软件                                                                |
+| `note-taking.nix`   | 笔记应用                                                                |
+| `timetrack.nix`     | tailctl 时间采集与 ActivityWatch                                        |
+| `misc.nix`          | 电子书、远程桌面、Orca 与即时通信应用                                   |
+| `nvidia.nix`        | NVIDIA 相关用户级配置                                                   |
 
 ## Noctalia Shell
 

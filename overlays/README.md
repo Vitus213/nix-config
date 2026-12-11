@@ -13,6 +13,7 @@ overlays/
 ├── niri/
 ├── noctalia/
 ├── slack/
+├── stably-orca/
 ├── wechat/
 ├── tern/
 └── wemeet/
@@ -33,6 +34,9 @@ overlays/
   45.2.3，含隐藏窗口导出崩溃修复），并在构建期修补 `app.asar`，让主进程剪贴板写入走 `wl-copy`
   以绕开 niri 焦点校验导致的锁死；nixpkgs 自带该版本后仍需保留补丁，直至上游修复；详见
   `documents/work-apps.md`。
+- `stably-orca/`: 把 Orca 官方 Linux
+  AppImage 封装进 FHS 沙箱（`appimageTools.wrapAppImage`），只读挂载 `/etc/agenix`，桌面入口为
+  `orca`；仅 x86_64-linux；详见 `documents/orca.md`。
 - `wechat/`: 复用上游 Linux
   DEB 配方与 WMPF 修复，主窗口使用原生 Wayland/text-input-v3，内置网页引擎 WeChatAppEx 固定 X11；详见
   `documents/linux-im-apps.md`。

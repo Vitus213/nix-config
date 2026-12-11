@@ -9,6 +9,7 @@
 - `terminal.nix`: 终端相关配置
 - `rime-squirrel.nix`: Rime Squirrel 输入法配置
 - `aerospace/`: AeroSpace 平铺窗口管理器配置
+- `zed-settings.json`: Zed `settings.json`，由 `home/base/gui/zed.nix` 链接到 `~/.config/zed/`
 
 ## 相关文档
 

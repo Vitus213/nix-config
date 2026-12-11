@@ -80,6 +80,7 @@ in
 
     taps = [
       "nikitabobko/tap" # aerospace - an i3-like tiling window manager for macOS
+      "stablyai/orca" # Orca 官方 tap
     ];
 
     brews = [
@@ -101,6 +102,7 @@ in
       "zen" # 浏览器
       "google-chrome" # 浏览器
       "zed" # 代码编辑器
+      "stablyai/orca/orca" # Orca：多 agent 编排桌面应用；名字带 tap，裸 orca 是另一个 Plotly 应用
       "nikitabobko/tap/aerospace" # 窗口管理
       "ghostty" # 终端
       "tailscale-app" # 远程连接

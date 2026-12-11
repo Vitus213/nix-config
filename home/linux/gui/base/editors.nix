@@ -7,9 +7,6 @@
 
 let
   cfg = config.modules.desktop.forceX11Compat;
-  mkSymlink = config.lib.file.mkOutOfStoreSymlink;
-  # Zed 会自行改写 settings.json（主题选择器等开关），所以链接到仓库内的可写文件，而不是只读 store。
-  zedSettingsPath = "${config.home.homeDirectory}/nix-config/home/linux/gui/base/zed-settings.json";
 
   vscodeCliArgs =
     lib.optionals cfg.enable [
@@ -35,32 +32,8 @@ in
     pkgs.delta-zed
     pkgs.libreoffice # 开源办公套件，Wayland 原生，替代闭源 WPS
   ];
-
-  xdg.configFile."zed/settings.json" = {
-    source = mkSymlink zedSettingsPath;
-    force = true;
-  };
-
-  # 首次接管：本机原有的非托管文件改名为 settings.json.home-manager.backup，做法与 npmrc 一致。
-  home.activation.backupExistingZedSettings =
-    lib.hm.dag.entryBetween [ "linkGeneration" ] [ "writeBoundary" ]
-      ''
-        target="${config.xdg.configHome}/zed/settings.json"
-        if [ -L "$target" ]; then
-          case "$(${pkgs.coreutils}/bin/readlink "$target")" in
-            /nix/store/*-home-manager-files/.config/zed/settings.json) target="" ;;
-          esac
-        fi
-        if [ -n "$target" ] && { [ -e "$target" ] || [ -L "$target" ]; }; then
-          backup="$target.home-manager.backup"
-          if [ -e "$backup" ] || [ -L "$backup" ]; then
-            echo "Refusing to replace existing Zed settings backup: $backup" >&2
-            false
-          else
-            run ${pkgs.coreutils}/bin/mv -- "$target" "$backup"
-          fi
-        fi
-      '';
+  # settings.json 链接、首次接管备份和 rust-analyzer 启动器在 home/base/gui/zed.nix（与 macOS 共用）。
+  modules.zed.settingsFile = "home/linux/gui/base/zed-settings.json";
 
   programs.vscode = {
     enable = true;

@@ -25,6 +25,13 @@
         "path": "/etc/profiles/per-user/vitus/bin/vscode-eslint-language-server",
         "arguments": ["--stdio"]
       }
+    },
+
+    "rust-analyzer": {
+      "binary": {
+        // 启动器（home/base/gui/zed.nix）：项目带 flake.nix 时先载入其 devShell 再运行 rust-analyzer。
+        "path": "/etc/profiles/per-user/vitus/bin/zed-rust-analyzer"
+      }
     }
   }
 }
