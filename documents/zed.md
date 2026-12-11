@@ -105,8 +105,10 @@ packages”，涉及这些 crate 的符号就无法解析和跳转。
 3. 项目不带 `flake.nix` 或 nix 命令失败（比如 `flake.nix` 新增了输入而 `flake.lock`
    还没更新）时，运行系统的 rust-analyzer。nix 的报错会进入 Zed 的语言服务器日志。
 4. 回退到系统 rust-analyzer 时，macOS 先载入一份基础环境：构建期把 `libiconv`、`clang`、`cmake`、
-   `pkg-config` 的 stdenv 环境导出成文件，用法与 `nix print-dev-env` 的输出相同。裸环境里 cargo 替
-   `-sys` crate 跑 build script 会因为找不到 `libiconv` 全部失败。Linux 不需要，直接运行。
+   `gnumake`、`lld`、`pkg-config`、`protobuf` 的 stdenv 环境导出成文件，用法与 `nix print-dev-env`
+   的输出相同，同样忽略 `HOME`、证书、`NIX_ENFORCE_PURITY` 等变量而保留调用方的值。裸环境里 cargo 替
+   `-sys` crate 跑 build script 会因为找不到 `libiconv`
+   全部失败。项目还要别的工具时，仍由项目自己的 devShell 提供。Linux 不需要，直接运行。
 5. 设置 `ZED_RUST_ANALYZER_NO_NIX=1` 时跳过上面两步，直接运行系统的 rust-analyzer。
 6. devShell 的 `shellHook` 输出改走 stderr，stdout 只留给 LSP 协议。
 
@@ -137,18 +139,19 @@ API 未认证限流返回 403 启动失败，与 ESLint 无关，本文未处理
 2026-12-12 athena 实测 Rust：按 Zed 的方式启动 `/etc/profiles/per-user/vitus/bin/zed-rust-analyzer`
 （标准 LSP 分帧），依次发 `initialize`、`textDocument/definition`：
 
-| 场景                                         | 工作区内跳转                                 | 跳到标准库源码                               |
-| -------------------------------------------- | -------------------------------------------- | -------------------------------------------- |
-| 不带 `flake.nix` 的项目                      | 通过，落到 `src/a.rs`                        | 通过，落到 `rust-lib-src`                    |
-| 带 `flake.nix` 的项目                        | 通过，启动多花约 3 秒                        | 通过                                         |
-| devShell 把 `RUST_SRC_PATH` 指到不存在的路径 | 通过                                         | 失败，日志出现 `can't load standard library` |
-| 同上，另设 `ZED_RUST_ANALYZER_NO_NIX=1`      | 通过                                         | 通过                                         |
-| boxlite 工作树（athena，经 devShell）        | 通过，15 秒内落到 `src/shared/src/errors.rs` | 未测                                         |
-| boxlite 主检出（apollo，经 devShell）        | 通过，16 秒内落到 `src/shared/src/errors.rs` | 未测                                         |
+| 场景                                                    | 工作区内跳转                                   | 跳到标准库源码                               |
+| ------------------------------------------------------- | ---------------------------------------------- | -------------------------------------------- |
+| 不带 `flake.nix` 的项目                                 | 通过，落到 `src/a.rs`                          | 通过，落到 `rust-lib-src`                    |
+| 带 `flake.nix` 的项目                                   | 通过，启动多花约 1.4 秒                        | 通过                                         |
+| devShell 把 `RUST_SRC_PATH` 指到不存在的路径            | 通过                                           | 失败，日志出现 `can't load standard library` |
+| 同上，另设 `ZED_RUST_ANALYZER_NO_NIX=1`                 | 通过                                           | 通过                                         |
+| boxlite 工作树（athena，经 devShell）                   | 通过，14 秒内落到 `src/shared/src/errors.rs`   | 未测                                         |
+| boxlite 主检出（apollo，经 devShell）                   | 通过，13 秒内落到 `src/shared/src/errors.rs`   | 未测                                         |
+| boxlite 检出（artemis，无 darwin devShell，走基础环境） | 通过，全新 `target` 时 26 秒，缓存就绪后 32 秒 | 未测                                         |
 
 第三、四行说明 devShell 的环境确实作用到了 rust-analyzer 上，且逃生开关有效。
 
-最后两行是跨 crate 的跳转：`src/boxlite/src/db/base_disk.rs` 上的 `BoxliteError`。Apollo 的
+最后三行是跨 crate 的跳转：`src/boxlite/src/db/base_disk.rs` 上的 `BoxliteError`。Apollo 的
 `~/work/boxlite/.zed/settings.json` 原来用 `binary`
 段把 rust-analyzer 钉到一个固定的 nix 环境，项目设置会压过全局启动器；该段已删去，原文件留作
 `settings.json.bak-20261212`。
@@ -156,8 +159,14 @@ API 未认证限流返回 403 启动失败，与 ESLint 无关，本文未处理
 Artemis 在切换后测了不带 `flake.nix` 的项目和 `~/work/bl-main`。前者在 `PATH` 上有 `cargo`、`rustc`
 时两项跳转都通过，没有时两项都失败；Zed 从登录 shell 取 `PATH`，其中含
 `/etc/profiles/per-user/vitus/bin`。后者的 flake 没有 darwin
-devShell，启动器回退到系统的 rust-analyzer，同一个 `BoxliteError` 在冷启动 145 秒后跳到
-`src/shared/src/errors.rs`。
+devShell，启动器回退并载入 macOS 基础环境，`BoxliteError` 跳到 `src/shared/src/errors.rs`
+的用时：全新 `target` 时 26 秒；已有 `target`
+上环境变化后的第一次是 131 秒（libkrunfw 等原生依赖重新构建），之后是 32 秒。基础环境解决的是 build
+script。在全新 `target`
+上，让 rust-analyzer 在返回跳转后再跑 150 秒统计：直接运行系统的 rust-analyzer 时有 9 个 build
+script 编译失败（`cc` 找不到 `libiconv`：`aws-lc-sys`、`boxlite`、`boxlite-c`、
+`boxlite-shared`、`e2fsprogs-sys`、`libkrun-sys`、`libsqlite3-sys`、`ring`、`zstd-sys`），走启动器时编译失败和运行时 panic 都是 0。跳转在 build
+script 跑完之前就能返回，只看跳转耗时看不出这个差别。
 
 ## 回滚
 
