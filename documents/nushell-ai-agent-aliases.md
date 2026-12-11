@@ -7,9 +7,9 @@ AI Agent 统一使用 `omp`，通过用户级 bun 安装与更新。
 - `home/base/core/npm.nix`：安装 `bun`（OMP 运行时，`cli.js` shebang 为 `#!/usr/bin/env bun`）与
   `pnpm`，并通过会话环境变量 `NPM_CONFIG_PREFIX` 把 `npm install -g` 的用户级安装前缀固定为
   `~/.npm`。
-- **OMP（bun 全局安装）**：`bun install -g @oh-my-pi/pi-coding-agent`，更新用
-  `bun update -g @oh-my-pi/pi-coding-agent`，与 nix-config 解耦。全局 bin 在
-  `~/.cache/.bun/bin`（bun 1.3.x 默认位置）。
+- **OMP（bun 全局安装）**：`bun install -g @oh-my-pi/pi-coding-agent`，与 nix-config 解耦。全局 bin 在
+  `~/.cache/.bun/bin`；安装和更新到这个位置需要先设
+  `BUN_INSTALL="$HOME/.cache/.bun"`，见“安装和更新”。
 - `home/base/core/shells/default.nix` 和 `home/base/core/shells/config.nu`：把 `~/.npm/bin`、
   `~/.cache/.bun/bin`、`~/.local/bin` 加入 shell `PATH`。
 - `home/base/tui/shell/default.nix`：加载 Nushell 补全、别名与模块。
@@ -27,14 +27,20 @@ AI Agent 统一使用 `omp`，通过用户级 bun 安装与更新。
 OMP 使用官方推荐的 bun 全局安装，更新不经过 nix-config：
 
 ```bash
-bun install -g @oh-my-pi/pi-coding-agent     # 安装
-bun update -g @oh-my-pi/pi-coding-agent      # 更新
+export BUN_INSTALL="$HOME/.cache/.bun"             # 全局 bin 在 ~/.cache/.bun/bin
+bun install -g @oh-my-pi/pi-coding-agent           # 安装
+bun install -g @oh-my-pi/pi-coding-agent@19.5.0    # 更新到指定版本
 ```
 
-`bun` 本身由 `home/base/core/npm.nix` 安装；去掉它会让 `omp` 无法启动。全局安装只需在首次或
-`~/.cache/.bun/bin/omp` 丢失时执行。OMP 版本更新无需 `nix flake update omp` 或
+`bun` 本身由 `home/base/core/npm.nix` 安装；去掉它会让 `omp` 无法启动。全局安装只需在首次、
+`~/.cache/.bun/bin/omp` 丢失或升级版本时执行。OMP 版本更新无需 `nix flake update omp` 或
 `just local`。全局二进制位于 `~/.cache/.bun/bin/omp`，shell `PATH` 已含该目录（nushell `config.nu` /
 bash `default.nix`）。
+
+两点在 bun 1.4.4 上实测过（2026-12-11，Artemis）：不设 `BUN_INSTALL` 时 `bun install -g` 装到
+`~/.bun`，那个目录不在 `PATH` 里，现有 `omp`
+不会更新，经 SSH 非登录 shell 操作时尤其容易漏；`bun update -g @oh-my-pi/pi-coding-agent` 返回 “No
+package.json, so nothing to update”，不能用来更新。
 
 安装后应能看到：
 

@@ -324,6 +324,24 @@ ChatGPT 官方认证由 `omp login` 管理，OAuth 凭据存在 omp 凭据库（
 验证：`omp --model openai-codex/gpt-6-sol -p --no-session --thinking low 'Reply with exactly: ok'`
 实际返回。
 
+## google-ai-ultra provider（Google AI Ultra 试点 OAuth，2026-12-11）
+
+Google AI Ultra 试点的登录由 `omp login`
+管理，凭据归 OMP 登录流程，绑定登录的那台机器，不进入模板或密钥包，也不经 Magpie。模板不需要新增 provider，模型能力来自内置 catalog。
+
+选择器规则同 `openai-codex`：`enabledModels` 必须包含 `google-ai-ultra/*`，`modelProviderOrder`
+同步加
+`google-ai-ultra`。2026-12-11 已在 Athena、Apollo、Artemis 加入这两项；Athena 已完成登录，`omp models google-ai-ultra`
+列出 4 个模型。纯文本请求实测：`gemini-4-neon`、`gemini-4-hydrogen`、`gemini-4-carbon` 都返回
+`ok`；`gemini-3.5-flash-lite` 返回
+`404 … not supported by any configured account in this group`，当前不可用。验证命令：
+`omp --model google-ai-ultra/gemini-4-neon -p --no-session --thinking low 'Reply with exactly: ok'`。
+
+数组项用 `omp config set <key> '<JSON 数组>'` 设置，传入的是完整数组，会整体覆盖；改之前先
+`omp config get` 记下原值。回滚时把 `enabledModels` 和 `modelProviderOrder` 末尾的这两项去掉。
+
+试点的期限、数据条款和不要走的路线见 [Antigravity 接入调研](./antigravity-research.md)。
+
 ## 修改 key
 
 1. 在 my-secrets 仓库更新明文并重新加密：`age -e -o omp-keys.age $(recipients) 明文文件`（recipients 取自
