@@ -49,7 +49,9 @@
   会构建并切换当前系统。用户已声明：代理可以自行 rebuild 并切换，不需要逐次确认；切换后必须验证结果，并在回复里写明切换到了哪个 generation。仅限当前主机；切换其他主机仍需用户明确要求。apollo 的
   `sudo` 密码是 agenix secret `apollo-sudo-password`（部署后位于
   `~/.secrets/apollo-sudo-password`），代理在 apollo 切换时运行
-  `scripts/activate-apollo.sh`，由脚本读取该文件完成 `sudo`。
+  `scripts/activate-apollo.sh`，由脚本读取该文件完成 `sudo`。artemis 的免密规则由
+  `hosts/darwin-artemis/default.nix` 声明：代理在 artemis 切换时，在干净且位于目标提交的检出里运行
+  `sudo -n /run/current-system/sw/bin/darwin-rebuild switch`；`just local` 需要密码，留给人工。
 
 ## 5. Darwin / AeroSpace 相关
 

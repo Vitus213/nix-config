@@ -361,26 +361,27 @@ Google AI Ultra 试点的登录由 `omp login`
 - NixOS 主机需开启 `modules.secrets.desktop.enable`（apollo 已开启）才会解密
   `omp-keys`；缺少该文件时激活只打印警告，不阻断 rebuild。
 
-## 一键部署的 sudo 自动化（sudoers 白名单）
+## 免密部署的 sudo 规则
 
-`darwin-rebuild switch`（`just local`）需要 root；为让 omp
-agent 无需人工输密码即可部署，仅对这条命令开放免密（最小权限，其余 sudo 照旧要密码）：
+`darwin-rebuild switch` 需要 root。为让 omp
+agent 无需人工输密码即可切换，仅对这条命令开放免密（最小权限，其余 sudo 照旧要密码或 Touch ID）。
 
-1. **一次性安装规则**（在你的终端执行，需输一次 sudo 密码）：
-   ```bash
-   # bash / zsh
-   echo 'vitus ALL=(ALL) NOPASSWD: /nix/store/*/bin/darwin-rebuild switch' | sudo tee /etc/sudoers.d/nix-darwin && sudo chmod 440 /etc/sudoers.d/nix-darwin
-   ```
-   ```nu
-   # nushell（不支持 &&，分两行执行）
-   echo 'vitus ALL=(ALL) NOPASSWD: /nix/store/*/bin/darwin-rebuild switch' | sudo tee /etc/sudoers.d/nix-darwin
-   sudo chmod 440 /etc/sudoers.d/nix-darwin
-   ```
-2. 规则用 `/nix/store/*/bin/darwin-rebuild switch`
-   通配任意 store 哈希（darwin-rebuild 每次重建路径哈希会变），且只匹配 `switch` 子命令。
-3. 回滚：`sudo rm /etc/sudoers.d/nix-darwin`。
+规则在 `hosts/darwin-artemis/default.nix` 的 `security.sudo.extraConfig` 里声明，nix-darwin 把它写进
+`/etc/sudoers.d/10-nix-darwin-extra-config`，随每次部署重新生成：
 
-⚠️ 该规则只放行 darwin-rebuild 切换，不涉及其他特权操作。
+```
+vitus ALL=(ALL) NOPASSWD: /nix/store/*/bin/darwin-rebuild switch
+```
+
+- `/nix/store/*` 通配任意 store 哈希（darwin-rebuild 每次重建路径哈希会变），且只匹配不带参数的
+  `switch`。
+- 切换命令是
+  `sudo -n /run/current-system/sw/bin/darwin-rebuild switch`，要在干净且位于目标提交的检出里执行。
+  `scripts/deploy-artemis.sh sync` 可以把 `~/nix-config-deploy` 同步到 `origin/main`。
+- `just local` 和 `just remote-host artemis` 走
+  `scripts/deploy-artemis.sh`，提权部分不在这条规则里，人工执行时照常用 Touch ID 或密码。
+- 新装机器上还没有这条规则，第一次切换需输一次密码。
+- 回滚：删掉这段声明后部署一次。
 
 ## 配置入口
 

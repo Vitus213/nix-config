@@ -26,6 +26,12 @@ in
     upgrade = lib.mkForce false;
   };
 
+  # 让代理和 omp 自行切换系统；规则随配置生成，不再手工写 /etc/sudoers.d。
+  # 只放行不带参数的 darwin-rebuild switch（每代 store 路径哈希变化，用通配）
+  security.sudo.extraConfig = ''
+    vitus ALL=(ALL) NOPASSWD: /nix/store/*/bin/darwin-rebuild switch
+  '';
+
   environment.systemPackages = with pkgs; [
     colima
     docker

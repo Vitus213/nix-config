@@ -239,7 +239,7 @@ just remote-host athena boot     # 需密码，建议直接在 athena 上手动�
 
 - `security.sudo.extraRules`：vitus 对 `/nix/store/*/bin/nixos-rebuild switch *` 与
   `/nix/store/*/bin/switch-to-configuration *`
-  免密（最小权限，其余 sudo 照旧要密码，模式同 artemis 的 `/etc/sudoers.d/nix-darwin`）。
+  免密（最小权限，其余 sudo 照旧要密码，模式同 artemis 的 `security.sudo.extraConfig`）。
 - worktree 位于目标机
   `/tmp/nixcfg-deploy`（指向 origin/main），由命令自动同步；注意 /tmp 重启清空，命令会自动重建。
 - Niri 和 Noctalia 的 out-of-store 链接固定指向

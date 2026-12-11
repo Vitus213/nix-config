@@ -8,6 +8,7 @@
 
 - [恢复 Orca 并接入 Antigravity CLI](./changelog/2026-12.md#orca-antigravity-cli)
 - [Zed 的 Rust 解析与跳转改用 devShell 启动器](./changelog/2026-12.md#zed-rust-analyzer-launcher)
+- [Artemis 的免密切换规则改由 Nix 声明](./changelog/2026-12.md#artemis-passwordless-switch)
 
 2026-12-11：
 
