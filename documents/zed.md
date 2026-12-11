@@ -134,14 +134,27 @@ API 未认证限流返回 403 启动失败，与 ESLint 无关，本文未处理
 2026-12-12 athena 实测 Rust：按 Zed 的方式启动 `/etc/profiles/per-user/vitus/bin/zed-rust-analyzer`
 （标准 LSP 分帧），依次发 `initialize`、`textDocument/definition`：
 
-| 场景                                         | 工作区内跳转          | 跳到标准库源码                               |
-| -------------------------------------------- | --------------------- | -------------------------------------------- |
-| 不带 `flake.nix` 的项目                      | 通过，落到 `src/a.rs` | 通过，落到 `rust-lib-src`                    |
-| 带 `flake.nix` 的项目                        | 通过，启动多花约 3 秒 | 通过                                         |
-| devShell 把 `RUST_SRC_PATH` 指到不存在的路径 | 通过                  | 失败，日志出现 `can't load standard library` |
-| 同上，另设 `ZED_RUST_ANALYZER_NO_NIX=1`      | 通过                  | 通过                                         |
+| 场景                                         | 工作区内跳转                                 | 跳到标准库源码                               |
+| -------------------------------------------- | -------------------------------------------- | -------------------------------------------- |
+| 不带 `flake.nix` 的项目                      | 通过，落到 `src/a.rs`                        | 通过，落到 `rust-lib-src`                    |
+| 带 `flake.nix` 的项目                        | 通过，启动多花约 3 秒                        | 通过                                         |
+| devShell 把 `RUST_SRC_PATH` 指到不存在的路径 | 通过                                         | 失败，日志出现 `can't load standard library` |
+| 同上，另设 `ZED_RUST_ANALYZER_NO_NIX=1`      | 通过                                         | 通过                                         |
+| boxlite 工作树（athena，经 devShell）        | 通过，15 秒内落到 `src/shared/src/errors.rs` | 未测                                         |
+| boxlite 主检出（apollo，经 devShell）        | 通过，16 秒内落到 `src/shared/src/errors.rs` | 未测                                         |
 
 第三、四行说明 devShell 的环境确实作用到了 rust-analyzer 上，且逃生开关有效。
+
+最后两行是跨 crate 的跳转：`src/boxlite/src/db/base_disk.rs` 上的 `BoxliteError`。Apollo 的
+`~/work/boxlite/.zed/settings.json` 原来用 `binary`
+段把 rust-analyzer 钉到一个固定的 nix 环境，项目设置会压过全局启动器；该段已删去，原文件留作
+`settings.json.bak-20261212`。
+
+Artemis 在切换后测了不带 `flake.nix` 的项目和 `~/work/bl-main`。前者在 `PATH` 上有 `cargo`、`rustc`
+时两项跳转都通过，没有时两项都失败；Zed 从登录 shell 取 `PATH`，其中含
+`/etc/profiles/per-user/vitus/bin`。后者的 flake 没有 darwin
+devShell，启动器回退到系统的 rust-analyzer，同一个 `BoxliteError` 在冷启动 145 秒后跳到
+`src/shared/src/errors.rs`。
 
 ## 回滚
 

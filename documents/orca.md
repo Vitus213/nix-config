@@ -58,6 +58,14 @@ nix flake metadata # antigravity-nix 的 locked rev
 niri msg --json windows # Orca 窗口的 app_id 为 orca
 ```
 
+2026-12-12 实测：Athena 在 generation 33、Apollo 在 generation 104（切换前 103）上 `orca --version`
+返回 `1.4.305`，`agy --version` 返回 `1.5.28`；两台未登录时 `agy acp` 的 `initialize` 都返回
+`oauth-personal` 等登录方式。Apollo 上启动 Orca 后 `niri msg --json windows` 显示 `app_id` 为 `orca`
+的窗口在 3 号工作区。`agy` 的启动器首次运行时会在 `~/.gemini/antigravity-cli/settings.json` 写入 Nix
+store 的只读规则。Artemis 切到 `1rbh9n9h…`（切换前 `az3ccykk…`）后 `agy --version` 返回
+`1.5.28`，未登录时 `initialize` 同样通过；Orca 是 `/Applications/Orca.app` `1.4.305`（cask
+`stablyai/orca/orca`）。
+
 ## 回滚
 
 NixOS：删除 `home/linux/gui/base/misc.nix` 的 `stably-orca`、`home/linux/gui/base/xdg/autostart.nix`
