@@ -324,11 +324,11 @@ App 与 IDE 是两个独立产品，可并装；CLI 设置在
 
 ## 本机现状
 
-| 机器    | OMP                                                                                           | `agy` | nix-ld | 已有数据                                    |
-| ------- | --------------------------------------------------------------------------------------------- | ----- | ------ | ------------------------------------------- |
-| athena  | 19.5.0，`~/.cache/.bun/bin/omp` 是编译后的单文件，今天 19:49 自更新；bun 全局清单仍写 18.20.3 | 无    | 有     | `~/.gemini/` 只有 `config`、`settings.json` |
-| apollo  | 19.5.0，bun 软链，2026-12-11 由 18.13.1 升级；尚未登录试点                                    | 无    | 有     | `~/.config/Antigravity` 残留                |
-| artemis | 19.5.0，bun 软链，2026-12-11 由 19.4.4 升级；尚未登录试点                                     | 无    | 不适用 | 无                                          |
+| 机器    | OMP                                                                                           | `agy`  | nix-ld | 已有数据                                                         |
+| ------- | --------------------------------------------------------------------------------------------- | ------ | ------ | ---------------------------------------------------------------- |
+| athena  | 19.5.0，`~/.cache/.bun/bin/omp` 是编译后的单文件，今天 19:49 自更新；bun 全局清单仍写 18.20.3 | 1.5.28 | 有     | `~/.gemini/antigravity-cli/settings.json` 有启动器写入的沙箱规则 |
+| apollo  | 19.5.0，bun 软链，2026-12-11 由 18.13.1 升级；尚未登录试点                                    | 1.5.28 | 有     | `~/.config/Antigravity` 残留                                     |
+| artemis | 19.5.0，bun 软链，2026-12-11 由 19.4.4 升级；尚未登录试点                                     | 1.5.28 | 不适用 | 无                                                               |
 
 - athena 的 OMP 二进制含 `google-ai-ultra` 和 `antigravity-cli` 两个 provider。2026-12-11 起，本机
   `enabledModels` 和 `modelProviderOrder` 已加入 `google-ai-ultra`（写法见
@@ -371,7 +371,8 @@ App 与 IDE 是两个独立产品，可并装；CLI 设置在
 5. **桌面端用 Orca。** 2026-12-12 起 Orca 与 `agy` 1.5.28 装到三台机器，配置与登录步骤见
    [Orca 桌面应用](./orca.md)。Orca 的聊天界面经 `agy acp`
    驱动原版 harness，是条款写明允许的形态。Antigravity
-   App 与 IDE 未安装；想要 Claude 也可以在 Zed 里注册 `agy acp`。
+   App 与 IDE 未安装；想要 Claude 也可以在 Zed 里注册 `agy acp`。J1900 的 Magpie `agy-cli`
+   插件已由用户登录。
 
 模板 `home/base/core/omp-models.yml.in` 不需要新增 provider：通道 A 是 OMP 内置的 OAuth
 provider，凭据归 OMP 登录流程，不进 `omp-keys.age`。Athena 的落地记录在 `documents/omp-models.md`
@@ -380,7 +381,8 @@ provider，凭据归 OMP 登录流程，不进 `omp-keys.age`。Athena 的落地
 ## 未验证项
 
 - 通道 A 的月额度数值，以及试点在 2027-01-09 之后是否延续。
-- `agy` 1.5.x 在 NixOS 上经 nix-ld 运行、以及终端沙箱 `sbox` 是否正常。
+- Nix 打包的 `agy` 1.5.28 在两台 NixOS 上能启动 ACP（未登录时 `initialize`
+  通过）；登录后的终端沙箱是否正常尚未验证。
 - OMP `antigravity-cli` 在 Ultra 账号上能否选到 Claude，取决于账号实际公布的名单。
 - Antigravity App 经 SSH 连接 NixOS 主机。
 - 出口地区：Antigravity 的可用地区含香港、澳门，不含中国大陆；Gemini
