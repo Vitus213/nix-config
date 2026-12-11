@@ -12,10 +12,14 @@ let
   # Zed 的 rust-analyzer 启动器：项目带 flake.nix 时先载入该 flake 的 devShell 环境
   # （rustup、clang、pkg-config 等），再执行 rust-analyzer；否则 macOS 先套一层基础环境，Linux 直接执行。
   # macOS 的裸环境缺 libiconv 等链接设置，cargo 替 -sys crate 跑 build script 会全部失败。
-  # 做法同 nix print-dev-env：载入 stdenv 后把环境导出成文件，回退时由启动器载入。
+  # 做法同 nix print-dev-env：让 stdenv 的钩子按交互 shell 的方式生效，再把环境导出成文件。
+  # 导出时去掉 nix develop 也会忽略的变量（HOME、证书、NIX_ENFORCE_PURITY 等）和构建期专有的变量，
+  # 它们保留调用方的值。
   zedRustAnalyzerBaseEnv =
     pkgs.runCommandNoCC "zed-rust-analyzer-base-env"
       {
+        IN_NIX_SHELL = "impure";
+        dontAddDisableDepTrack = true;
         buildInputs = [ pkgs.libiconv ];
         nativeBuildInputs = [
           pkgs.clang
@@ -24,8 +28,7 @@ let
         ];
       }
       ''
-        export IN_NIX_SHELL=impure
-        export -p | grep -v -E '^declare -x (out|args|builder|buildCommand|phases|stdenv|buildInputs|nativeBuildInputs|NIX_BUILD_TOP|NIX_LOG_FD|TMPDIR|TEMP|TMP|PWD|OLDPWD|SHLVL|HOME|USER|LOGNAME|USERNAME)=' > "$out"
+        export -p | grep -v -E '^declare -x (BASHOPTS|HOME|NIX_BUILD_TOP|NIX_ENFORCE_PURITY|NIX_LOG_FD|NIX_REMOTE|PPID|SHELLOPTS|SSL_CERT_FILE|NIX_SSL_CERT_FILE|TEMP|TEMPDIR|TERM|TMP|TMPDIR|TZ|UID|XDG_DATA_DIRS|PWD|OLDPWD|SHLVL|USER|LOGNAME|USERNAME|out|args|builder|buildCommand|phases|stdenv|buildInputs|nativeBuildInputs)=' > "$out"
       '';
 
   zedRustAnalyzer = pkgs.writeShellScriptBin "zed-rust-analyzer" ''
