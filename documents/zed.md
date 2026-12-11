@@ -102,10 +102,13 @@ packages”，涉及这些 crate 的符号就无法解析和跳转。
    取出 devShell 环境并在启动 rust-analyzer 前载入。这条命令会先构建 devShell 的输入，输出的最后一行是
    `eval "${shellHook:-}"`，所以 `shellHook` 只在载入环境时执行一次。nix 调用带
    `--no-update-lock-file`，不会改项目的 `flake.lock`。
-3. 项目不带 `flake.nix`、nix 命令失败（比如 `flake.nix` 新增了输入而 `flake.lock` 还没更新）或设置了
-   `ZED_RUST_ANALYZER_NO_NIX=1`
-   时，直接运行系统的 rust-analyzer。nix 的报错会进入 Zed 的语言服务器日志。
-4. devShell 的 `shellHook` 输出改走 stderr，stdout 只留给 LSP 协议。
+3. 项目不带 `flake.nix` 或 nix 命令失败（比如 `flake.nix` 新增了输入而 `flake.lock`
+   还没更新）时，运行系统的 rust-analyzer。nix 的报错会进入 Zed 的语言服务器日志。
+4. 回退到系统 rust-analyzer 时，macOS 先载入一份基础环境：构建期把 `libiconv`、`clang`、`cmake`、
+   `pkg-config` 的 stdenv 环境导出成文件，用法与 `nix print-dev-env` 的输出相同。裸环境里 cargo 替
+   `-sys` crate 跑 build script 会因为找不到 `libiconv` 全部失败。Linux 不需要，直接运行。
+5. 设置 `ZED_RUST_ANALYZER_NO_NIX=1` 时跳过上面两步，直接运行系统的 rust-analyzer。
+6. devShell 的 `shellHook` 输出改走 stderr，stdout 只留给 LSP 协议。
 
 - 单个项目想绕过启动器，在该项目的 `.zed/settings.json` 里把 `lsp.rust-analyzer.binary.path`
   改成别的绝对路径；项目设置优先于全局设置。

@@ -10,12 +10,30 @@ let
   mkOutOfStoreSymlink = config.lib.file.mkOutOfStoreSymlink;
 
   # Zed 的 rust-analyzer 启动器：项目带 flake.nix 时先载入该 flake 的 devShell 环境
-  # （rustup、clang、pkg-config 等），再执行 rust-analyzer；否则直接执行。
+  # （rustup、clang、pkg-config 等），再执行 rust-analyzer；否则 macOS 先套一层基础环境，Linux 直接执行。
+  # macOS 的裸环境缺 libiconv 等链接设置，cargo 替 -sys crate 跑 build script 会全部失败。
+  # 做法同 nix print-dev-env：载入 stdenv 后把环境导出成文件，回退时由启动器载入。
+  zedRustAnalyzerBaseEnv =
+    pkgs.runCommandNoCC "zed-rust-analyzer-base-env"
+      {
+        buildInputs = [ pkgs.libiconv ];
+        nativeBuildInputs = [
+          pkgs.clang
+          pkgs.cmake
+          pkgs.pkg-config
+        ];
+      }
+      ''
+        export IN_NIX_SHELL=impure
+        export -p | grep -v -E '^declare -x (out|args|builder|buildCommand|phases|stdenv|buildInputs|nativeBuildInputs|NIX_BUILD_TOP|NIX_LOG_FD|TMPDIR|TEMP|TMP|PWD|OLDPWD|SHLVL|HOME|USER|LOGNAME|USERNAME)=' > "$out"
+      '';
+
   zedRustAnalyzer = pkgs.writeShellScriptBin "zed-rust-analyzer" ''
     set -euo pipefail
 
     plain="${pkgs.rust-analyzer}/bin/rust-analyzer"
     nix="${pkgs.nix}/bin/nix"
+    base_env="${lib.optionalString pkgs.stdenv.isDarwin zedRustAnalyzerBaseEnv}"
 
     # Zed 以项目根目录为 cwd 启动语言服务器：向上找最近的 flake.nix，到 git 顶层为止。
     dir="$PWD"
@@ -43,6 +61,16 @@ let
           exec "$@" 1>&3 3>&-
         ' zed-rust-analyzer "$env_code" "$plain" "$@"
       fi
+    fi
+    if [ -n "$base_env" ] && [ -z "''${ZED_RUST_ANALYZER_NO_NIX:-}" ]; then
+      # 基础环境的工具排在前，cargo、rustc 仍从调用方的 PATH 取。
+      exec "$BASH" -c '
+        saved_path="$PATH"
+        eval "$1" 1>&2
+        export PATH="$PATH:$saved_path"
+        shift
+        exec "$@"
+      ' zed-rust-analyzer "$(cat "$base_env")" "$plain" "$@"
     fi
     exec "$plain" "$@"
   '';
