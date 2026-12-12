@@ -25,6 +25,7 @@ rec {
     [
       host
       "${host}.${tailnetDomain}"
+      m.tailnet
       m.lan
     ]
     ++ (m.extraLan or [ ]);
