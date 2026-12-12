@@ -54,6 +54,7 @@ rec {
           ]) machines
         )
       )
+      + "\n"
       + ''
         Host j1900
           HostName 192.168.100.3
