@@ -2,9 +2,11 @@
   config,
   lib,
   pkgs,
+  myvars,
   ...
 }:
 let
+  machines = myvars.networking.machines;
   sshConfigPath = "${config.home.homeDirectory}/.ssh/config";
   materializedMarker = "# home-manager-materialized-ssh-config";
   cfg = config.modules.ssh;
@@ -16,7 +18,7 @@ in
     type = lib.types.bool;
     default = true;
     description = ''
-      Whether to include the homelab `192.168.*` block (ForwardAgent +
+      Whether to include the homelab `192.168.* *-lan` block (ForwardAgent +
       /etc/agenix/ssh-key-romantic) in the generated ~/.ssh/config.
     '';
   };
@@ -57,23 +59,6 @@ in
           ProxyCommand = "${pkgs.google-cloud-sdk}/bin/gcloud compute start-iap-tunnel 10.99.0.2 22 --listen-on-stdin --project boxlite-dev-project --region us-east5 --network kvm-dev --dest-group eric-kvm-dev-ssh --account vitus.zhang@polygala.ai --verbosity=warning";
         };
 
-        "apollo" = {
-          HostName = "192.168.100.4";
-          User = "vitus";
-        };
-
-        # artemis 局域网固定 IP（Tailscale 长期离线）
-        "artemis" = {
-          HostName = "192.168.100.5";
-          User = "vitus";
-        };
-
-        # athena 局域网固定 IP（路由器 DHCP 固定租约，不加入 tailnet）
-        "athena" = {
-          HostName = "192.168.100.11";
-          User = "vitus";
-        };
-
         "j1900" = {
           HostName = "192.168.100.3";
           User = "vitus";
@@ -99,13 +84,35 @@ in
           Port = 8022;
         };
       }
+      # `<host>` 走 Tailnet 固定地址，`<host>-lan` 保留局域网地址；地址表见 vars/networking.nix
+      // lib.listToAttrs (
+        lib.flatten (
+          lib.mapAttrsToList (host: m: [
+            {
+              name = host;
+              value = {
+                HostName = m.tailnet;
+                User = "vitus";
+              };
+            }
+            {
+              name = "${host}-lan";
+              value = {
+                HostName = m.lan;
+                User = "vitus";
+              };
+            }
+          ]) machines
+        )
+      )
       // lib.optionalAttrs cfg.homelab.enable {
-        "192.168.*" = {
+        "192.168.* *-lan" = {
           # "allow to securely use local SSH agent to authenticate on the remote machine."
           # "It has the same effect as adding cli option `ssh -A user@host`"
           ForwardAgent = true;
           # "romantic holds my homelab~"；局域网电脑（如 artemis）只授权
-          # mainSshAuthorizedKeys，需再带上本机 id_ed25519
+          # mainSshAuthorizedKeys，需再带上本机 id_ed25519。
+          # Host 块按命令行别名匹配，`<host>-lan` 不命中 192.168.*，需一并列入
           IdentityFile = [
             "/etc/agenix/ssh-key-romantic"
             "~/.ssh/id_ed25519"

@@ -24,6 +24,8 @@ in
     ../_shared/preservation.nix
     # rEFInd 引导链：主题、旧 generation 子菜单、兜底路径；Arch 入口在下方 extraEntries
     ../_shared/refind.nix
+    # 家庭局域网的流量不绕行 Tailscale 子网路由（J1900 宣告 192.168.100.0/24）
+    ../_shared/lan-bypass-tailscale.nix
   ];
 
   modules.desktop.flclash.tun.enable = true;

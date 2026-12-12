@@ -34,11 +34,12 @@
 
 ## 网络与安全
 
-| 文档                                             | 内容                          |
-| ------------------------------------------------ | ----------------------------- |
-| [网络与代理策略](./network-proxy.md)             | 软路由透明代理与本机出网模型  |
-| [Homelab SSH Key](./homelab-ssh-key-romantic.md) | `ssh-key-romantic` 的管理方式 |
-| [Noctalia 锁屏解锁延迟修复](./lockscreen-pam.md) | PAM 配置与锁屏延迟问题        |
+| 文档                                             | 内容                                        |
+| ------------------------------------------------ | ------------------------------------------- |
+| [网络与代理策略](./network-proxy.md)             | 软路由透明代理与本机出网模型                |
+| [Tailnet 与跨网访问](./tailnet.md)               | 三机 Tailnet 地址、SSH 别名、J1900 子网路由 |
+| [Homelab SSH Key](./homelab-ssh-key-romantic.md) | `ssh-key-romantic` 的管理方式               |
+| [Noctalia 锁屏解锁延迟修复](./lockscreen-pam.md) | PAM 配置与锁屏延迟问题                      |
 
 ## Linux 桌面（Niri + Noctalia）
 

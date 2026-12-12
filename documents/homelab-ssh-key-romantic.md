@@ -9,24 +9,30 @@
 `~/.ssh/config`。对 `192.168.*` 会生成：
 
 ```sshconfig
-Host 192.168.*
+Host 192.168.* *-lan
   ForwardAgent yes
   IdentitiesOnly yes
   IdentityFile /etc/agenix/ssh-key-romantic
   IdentityFile ~/.ssh/id_ed25519
 ```
 
-三台日常机器统一使用局域网别名，普通用户为 `vitus`：
+三台日常机器的别名普通用户均为 `vitus`。`<host>` 走 Tailnet 固定地址，出门后同样可达； `<host>-lan`
+保留局域网地址：
 
-| 别名      | 地址             | 用户目录       |
-| --------- | ---------------- | -------------- |
-| `apollo`  | `192.168.100.4`  | `/home/vitus`  |
-| `athena`  | `192.168.100.11` | `/home/vitus`  |
-| `artemis` | `192.168.100.5`  | `/Users/vitus` |
+| 别名          | 地址             | 用户目录       |
+| ------------- | ---------------- | -------------- |
+| `apollo`      | `100.64.0.17`    | `/home/vitus`  |
+| `apollo-lan`  | `192.168.100.4`  | `/home/vitus`  |
+| `athena`      | `100.64.0.18`    | `/home/vitus`  |
+| `athena-lan`  | `192.168.100.11` | `/home/vitus`  |
+| `artemis`     | `100.64.0.20`    | `/Users/vitus` |
+| `artemis-lan` | `192.168.100.5`  | `/Users/vitus` |
 
-客户端入口为 `home/base/tui/ssh.nix`；系统级地址和服务端公钥固定在
-`vars/networking.nix`，因此这些主机之间不依赖失效的 Tailnet 地址。`192.168.*`
-地址连接会先尝试 homelab key，再尝试本机 `~/.ssh/id_ed25519`；三台命名别名使用各自的默认设备密钥。
+地址表在 `vars/networking.nix` 的 `machines`，背景见
+[Tailnet 与跨网访问](./tailnet.md)。客户端入口为 `home/base/tui/ssh.nix`，系统级
+`/etc/ssh/ssh_config` 和 `ssh_known_hosts` 由同一张表生成。 `192.168.*` 地址与 `<host>-lan`
+别名连接会先尝试 homelab key，再尝试本机 `~/.ssh/id_ed25519`；三台不带 `-lan`
+的别名使用各自的默认设备密钥。
 
 `vars/default.nix` 的 `lanSshAuthorizedKeys` 记录三台实际公钥，`modules/base/users.nix`
 仅将它们追加到这三台的 `vitus`
@@ -44,7 +50,9 @@ store；Athena 的 agenix identity 仍是其 `/etc/ssh/ssh_host_ed25519_key`，�
 并返回目标主机名；没有借用主控连接或转发的 agent 冒充源机器认证成功。原有授权公钥均保留。
 
 三台均可直接运行
-`ssh apollo`、`ssh athena`、`ssh artemis`。这些别名用于家庭局域网；若 DHCP 地址或主机密钥改变，应在上述仓库入口和机器上同步更新。回滚时仅撤销三机 LAN 附加授权、对应别名和固定指纹，不删除原设备密钥及无关授权。
+`ssh apollo`、`ssh athena`、`ssh artemis`；在家或在家庭局域网之外都可用。局域网内或 Tailscale 不可用时用
+`ssh <host>-lan`。Tailnet 地址、DHCP 地址或主机密钥改变时，在 `vars/networking.nix`
+同步更新。回滚时仅撤销三机 LAN 附加授权、对应别名和固定指纹，不删除原设备密钥及无关授权。
 
 2026-11-08 新增 J1900（`ssh j1900`，`192.168.100.3`，Debian 13，普通管理用户
 `vitus`）。其独立出站公钥 `vitus@j1900-lan` 的指纹为

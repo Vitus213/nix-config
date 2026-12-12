@@ -23,6 +23,8 @@ in
     ./hindsight.nix
     # rEFInd 引导链：主题、旧 generation 子菜单、兜底路径
     ../_shared/refind.nix
+    # 家庭局域网的流量不绕行 Tailscale 子网路由（J1900 宣告 192.168.100.0/24）
+    ../_shared/lan-bypass-tailscale.nix
   ];
 
   # 固定到 LTS 系列：非 LTS 内核 EOL 后会被 nixpkgs 直接删除，导致求值失败

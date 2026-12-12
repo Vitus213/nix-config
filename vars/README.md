@@ -27,8 +27,8 @@ vars/
 
 主要内容:
 
-- `hostsAddr.apollo.ipv4`：生成 Apollo 的 SSH alias 和 known-host 地址
-- `ssh.extraConfig`：Apollo、Artemis、Athena 与 j1900 的 SSH alias
+- `machines`：Apollo、Athena、Artemis 的 Tailnet 与局域网地址，是三机地址的唯一来源
+- `ssh.extraConfig`：`<host>`（Tailnet 地址）、`<host>-lan`（局域网地址）与 j1900 的 SSH alias
 - `ssh.knownHosts`：GitHub 和现有主机公钥
 
 实际消费者是 `modules/base/users.nix` 的 `programs.ssh`。未消费的网关、DNS、IPv6、网卡和
