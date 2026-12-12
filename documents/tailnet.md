@@ -34,7 +34,7 @@ J1900 不由本仓库管理，以下是手工完成的步骤（Debian 13，2026-
    `tailscale`（1.106.5）。
 2. `/etc/sysctl.d/99-tailscale.conf` 固化 `net.ipv4.ip_forward = 1` 与
    `net.ipv6.conf.all.forwarding = 1`。
-3. 入网：
+3. 入网并宣告路由：
 
    ```bash
    tailscale up --login-server=https://headscale.samuka007.top \
@@ -43,8 +43,31 @@ J1900 不由本仓库管理，以下是手工完成的步骤（Debian 13，2026-
 
    J1900 的默认路由是透明代理网关 `192.168.100.253`，不使用 MagicDNS，也不接受其他节点的路由。
 
-**当前状态：tailscaled 已安装并运行，尚未在 Headscale 批准入网，`192.168.100.0/24` 路由未启用。**
-批准后还需在 Headscale 上启用该节点的这条路由；两项都完成后，其他节点才能经 J1900 访问家庭内网。
+**当前状态（2026-12-12）**：节点 `j1900` 已入网，Tailnet 地址 `100.64.0.26`，归属
+`zhzvitus@gmail.com`； `192.168.100.0/24`
+已批准并生效，重启 tailscaled 后仍会宣告。`ssh j1900`、Magpie（`192.168.100.3:3425`）、软路由
+`192.168.100.1` 都可以经它从外网访问。
+
+### Headscale 侧的三件事
+
+Headscale 在 `public-node`（`43.139.31.220`，主机 SSH 端口 `2222`）上运行，命令行用
+`headscale -c /etc/headscale/config.yaml` 经 unix socket 操作。
+
+- **入网不必走浏览器。** 网页注册经 SSO 回调会报 `Bad Request`，Headscale 日志是
+  `state not found: named cookie not present`。直接用 J1900 当前 AuthURL 里的 id：
+
+  ```bash
+  headscale auth register --auth-id <hskey-authreq-…> --user zhzvitus@gmail.com --force
+  headscale nodes approve-routes -i <节点 ID> -r 192.168.100.0/24 --force
+  ```
+
+- **只批准路由不会下发。** 这套 Headscale 的策略是数据库模式的
+  `grants`，要让它真正生效，还需在策略里加一条
+  `{"src": ["zhzvitus@gmail.com"], "dst": ["192.168.100.0/24"], "ip": ["*"]}`，用
+  `headscale policy set -f` 写入。因此只有归属 `zhzvitus@gmail.com`
+  的节点（athena、artemis、j1900）收到这条路由；apollo 归属 `tagged-devices`，收不到，在家不受影响。
+- **`tailscale up` 被超时打断会丢掉 `--advertise-routes`。** 在 J1900 上用
+  `tailscale set --advertise-routes=192.168.100.0/24` 固化。
 
 ### 局域网内主机不绕行子网路由
 
@@ -62,6 +85,9 @@ ip rule add to 192.168.100.0/24 priority 2500 lookup main
 
 ## Artemis
 
+- macOS 客户端需开启接受子网路由，否则不会安装 `192.168.100.0/24` 的路由。已执行
+  `Tailscale set --accept-routes`；在家时局域网接口的直连路由仍优先，`192.168.100.3`、`192.168.100.253`
+  走 `en0`，子网路由在 `utun4` 上作为备选。
 - macOS 的 Tailscale 网络服务不应有手工 DNS。2026-12-12 之前它的 DNS 被写死为
   `223.6.6.6`，查询经透明代理网关被返回Fake-IP（`198.18.*`），`ssh athena.tailnet.samuka007.top`
   因此失败。清除后恢复为 `100.100.100.100`：
