@@ -24,9 +24,6 @@ in
 {
   home.packages = [
     pkgs.zed-editor
-    # Zed 的 ESLint 语言服务器：zed-settings.json 的 lsp.eslint.binary.path 指向它在
-    # 用户 profile 里的 bin/vscode-eslint-language-server，避免 Zed 去 GitHub 下载并 npm 编译。
-    pkgs.vscode-langservers-extracted
     # Delta：Zed 团队的多人 agent 编码环境（thread + DeltaDB），CLI 为 delta-zed；
     # 来自官方 delta-nix flake（经 overlays/delta 改名，避免与 git-delta 冲突）。
     pkgs.delta-zed

@@ -31,9 +31,19 @@
     wemeet
   ];
 
-  programs.mpv = {
-    enable = true;
-    defaultProfiles = [ "gpu-hq" ];
-    scripts = [ pkgs.mpvScripts.mpris ];
+  programs = {
+    mpv = {
+      enable = true;
+      defaultProfiles = [ "gpu-hq" ];
+      scripts = [ pkgs.mpvScripts.mpris ];
+    };
+
+    # live streaming / screen recording
+    obs-studio = {
+      enable = pkgs.stdenv.hostPlatform.isx86_64;
+      plugins = with pkgs.obs-studio-plugins; [
+        obs-pipewire-audio-capture
+      ];
+    };
   };
 }

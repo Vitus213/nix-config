@@ -4,7 +4,6 @@
   home.packages = with pkgs; [
     # misc
     libnotify
-    oath-toolkit # provides oathtool for TOTP generation
     wireguard-tools # manage wireguard vpn manually, via wg-quick
   ];
 }

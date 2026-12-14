@@ -31,8 +31,8 @@ in
 
   home.packages = [
     # 剪贴板兜底注入：把文本镜像到 X11 剪贴板，供微信等 XWayland 应用粘贴
+    # （xdotool 由 desktop-tools.nix 统一提供）
     pkgs.xsel
-    pkgs.xdotool
   ];
 
   # Fcitx5 桥接模块：voiceless 通过输入法直接提交文本、并把识别中的文字

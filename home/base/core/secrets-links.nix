@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  mylib,
   pkgs,
   osConfig ? null,
   ...
@@ -25,28 +26,12 @@ let
   # 已有的同名手工文件先挪到 <name>.home-manager.backup，再由 linkGeneration 建链。
   backupExisting =
     name:
-    let
-      runtimePath = secrets.${name};
-    in
-    ''
-      target="${config.home.homeDirectory}/.secrets/${name}"
-      if [ -L "$target" ]; then
-        case "$(${pkgs.coreutils}/bin/readlink "$target")" in
-          /nix/store/*-home-manager-files/.secrets/${name}|"${runtimePath}")
-            target=""
-            ;;
-        esac
-      fi
-      if [ -n "$target" ] && { [ -e "$target" ] || [ -L "$target" ]; }; then
-        backup="$target.home-manager.backup"
-        if [ -e "$backup" ] || [ -L "$backup" ]; then
-          echo "Refusing to replace existing backup: $backup" >&2
-          false
-        else
-          run ${pkgs.coreutils}/bin/mv -- "$target" "$backup"
-        fi
-      fi
-    '';
+    mylib.mkBackupExistingScript {
+      inherit pkgs;
+      target = "${config.home.homeDirectory}/.secrets/${name}";
+      managedPatterns = [ "/nix/store/*-home-manager-files/.secrets/${name}" ];
+      managedPaths = [ secrets.${name} ];
+    };
 in
 {
   # ~/.secrets/<name> 一律是指向 agenix 运行时文件的软链，明文不落 home。

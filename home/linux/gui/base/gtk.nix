@@ -1,7 +1,11 @@
 {
   pkgs,
+  myvars,
   ...
 }:
+let
+  theme = myvars.theme;
+in
 {
   home.pointerCursor = {
     enable = true;
@@ -21,7 +25,19 @@
   };
 
   # GTK 3/4 configuration; GTK 2 is retired by the current package set.
+  # gtk4.theme 显式置 null：新版 home-manager 要求对 gtk.theme → gtk4 的隐式传播
+  # 做显式决策，否则每次求值打弃用警告。
   gtk = {
+    enable = true;
+    theme = {
+      package = pkgs.catppuccin-gtk.override {
+        variant = theme.flavor;
+        accents = [ theme.accent ];
+        size = "standard";
+        tweaks = [ "rimless" ];
+      };
+      name = "${theme.themeName}-standard+rimless";
+    };
     # GTK settings remain active when user-level Fontconfig rules are disabled.
     font = {
       name = "Noto Sans";
@@ -30,5 +46,6 @@
     };
 
     gtk2.enable = false;
+    gtk4.theme = null;
   };
 }

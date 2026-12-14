@@ -1,5 +1,6 @@
 {
   lib,
+  mylib,
   pkgs,
   config,
   ...
@@ -100,22 +101,13 @@ in
     # 首次接管：本机原有的非托管文件改名为 settings.json.home-manager.backup，做法与 npmrc 一致。
     home.activation.backupExistingZedSettings =
       lib.hm.dag.entryBetween [ "linkGeneration" ] [ "writeBoundary" ]
-        ''
-          target="${config.xdg.configHome}/zed/settings.json"
-          if [ -L "$target" ]; then
-            case "$(${pkgs.coreutils}/bin/readlink "$target")" in
-              /nix/store/*-home-manager-files/.config/zed/settings.json) target="" ;;
-            esac
-          fi
-          if [ -n "$target" ] && { [ -e "$target" ] || [ -L "$target" ]; }; then
-            backup="$target.home-manager.backup"
-            if [ -e "$backup" ] || [ -L "$backup" ]; then
-              echo "Refusing to replace existing Zed settings backup: $backup" >&2
-              false
-            else
-              run ${pkgs.coreutils}/bin/mv -- "$target" "$backup"
-            fi
-          fi
-        '';
+        (
+          mylib.mkBackupExistingScript {
+            inherit pkgs;
+            target = "${config.xdg.configHome}/zed/settings.json";
+            managedPatterns = [ "/nix/store/*-home-manager-files/.config/zed/settings.json" ];
+            label = "Zed settings";
+          }
+        );
   };
 }

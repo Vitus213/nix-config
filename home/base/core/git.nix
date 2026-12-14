@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  mylib,
   pkgs,
   myvars,
   ...
@@ -38,25 +39,18 @@ in
   # Migrate pre-existing github_token files or legacy symlinks into HM management.
   home.activation.backupExistingGithubToken =
     lib.hm.dag.entryBetween [ "linkGeneration" ] [ "writeBoundary" ]
-      ''
-        target="${config.xdg.configHome}/agenix/github_token"
-        if [ -L "$target" ]; then
-          case "$(${pkgs.coreutils}/bin/readlink "$target")" in
-            /nix/store/*-home-manager-files/.config/agenix/github_token|/nix/store/*-hm_github_token|"${githubTokenPath}")
-              target=""
-              ;;
-          esac
-        fi
-        if [ -n "$target" ] && { [ -e "$target" ] || [ -L "$target" ]; }; then
-          backup="$target.home-manager.backup"
-          if [ -e "$backup" ] || [ -L "$backup" ]; then
-            echo "Refusing to replace existing GitHub token backup: $backup" >&2
-            false
-          else
-            run ${pkgs.coreutils}/bin/mv -- "$target" "$backup"
-          fi
-        fi
-      '';
+      (
+        mylib.mkBackupExistingScript {
+          inherit pkgs;
+          target = "${config.xdg.configHome}/agenix/github_token";
+          managedPatterns = [
+            "/nix/store/*-home-manager-files/.config/agenix/github_token"
+            "/nix/store/*-hm_github_token"
+          ];
+          managedPaths = [ githubTokenPath ];
+          label = "GitHub token";
+        }
+      );
 
   # GitHub CLI tool
   # https://cli.github.com/manual/

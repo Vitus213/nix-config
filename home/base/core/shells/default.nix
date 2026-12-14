@@ -1,5 +1,6 @@
 {
   config,
+  lib,
   pkgs,
   ...
 }:
@@ -18,6 +19,7 @@ let
   goBin = "${config.home.homeDirectory}/go/bin";
   rustBin = "${config.home.homeDirectory}/.cargo/bin";
   npmBin = "${config.home.homeDirectory}/.npm/bin";
+  workAliasesFile = "${config.home.homeDirectory}/.secrets/alias-for-work.nushell";
 in
 {
   programs.bash = {
@@ -39,6 +41,11 @@ in
     # actually resolves `$nu.config-path`.
     configDir = "${config.xdg.configHome}/nushell";
     configFile.source = ./config.nu;
+    # 条件加载经 agenix 软链到 ~/.secrets/ 的工作别名，兼容无密钥主机（如 generic/hestia）。
+    extraConfig = lib.mkBefore ''
+      const work_aliases = "${workAliasesFile}"
+      source (if ($work_aliases | path exists) { $work_aliases } else { null })
+    '';
     inherit shellAliases;
   };
 }

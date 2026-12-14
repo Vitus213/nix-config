@@ -17,7 +17,7 @@
       in
       {
         "application/json" = browser;
-        "application/pdf" = [ "sioyek.desktop" ]; # 独立 PDF 查看器（键盘驱动，Wayland 原生）
+        "application/pdf" = [ "sioyek.desktop" ]; # 独立 PDF 查看器（键盘驱动，media.nix 强制 xcb 走 XWayland）
 
         "text/html" = browser;
         "text/xml" = browser;

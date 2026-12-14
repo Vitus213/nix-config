@@ -20,7 +20,7 @@
     "eslint": {
       "binary": {
         // Zed 自带的下载器要从 GitHub 拉 vscode-eslint 源码再 npm 编译，网络不稳时失败；
-        // 改用 nixpkgs 预编译的服务器（editors.nix 加入 vscode-langservers-extracted）。
+        // 改用 nixpkgs 预编译的服务器（由 home/base/tui/editors/packages.nix 提供 vscode-langservers-extracted）。
         // 这是 Home Manager 用户 profile 的稳定路径；包装器是 `node eslintServer.js`，需显式 --stdio。
         "path": "/etc/profiles/per-user/vitus/bin/vscode-eslint-language-server",
         "arguments": ["--stdio"]

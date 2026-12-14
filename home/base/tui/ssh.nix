@@ -2,12 +2,16 @@
   config,
   lib,
   pkgs,
+  myvars,
+  osConfig ? null,
   ...
 }:
 let
   sshConfigPath = "${config.home.homeDirectory}/.ssh/config";
   materializedMarker = "# home-manager-materialized-ssh-config";
   cfg = config.modules.ssh;
+  lanHosts = myvars.networking.hostsAddr;
+  hasRomanticKey = osConfig != null && ((osConfig.age.secrets or { }) ? "ssh-key-romantic");
 in
 {
   # Secret-free hosts (e.g. `generic`) disable this to drop the homelab block:
@@ -17,7 +21,7 @@ in
     default = true;
     description = ''
       Whether to include the homelab `192.168.*` block (ForwardAgent +
-      /etc/agenix/ssh-key-romantic) in the generated ~/.ssh/config.
+      homelab IdentityFile) in the generated ~/.ssh/config.
     '';
   };
 
@@ -51,32 +55,32 @@ in
         };
 
         "eric-kvm-dev" = {
-          User = "vitus";
+          User = myvars.username;
           IdentityFile = "~/.ssh/id_ed25519";
           IdentitiesOnly = true;
           ProxyCommand = "${pkgs.google-cloud-sdk}/bin/gcloud compute start-iap-tunnel 10.99.0.2 22 --listen-on-stdin --project boxlite-dev-project --region us-east5 --network kvm-dev --dest-group eric-kvm-dev-ssh --account vitus.zhang@polygala.ai --verbosity=warning";
         };
 
         "apollo" = {
-          HostName = "192.168.100.4";
-          User = "vitus";
+          HostName = lanHosts.apollo.ipv4;
+          User = myvars.username;
         };
 
         # artemis 局域网固定 IP（Tailscale 长期离线）
         "artemis" = {
-          HostName = "192.168.100.5";
-          User = "vitus";
+          HostName = lanHosts.artemis.ipv4;
+          User = myvars.username;
         };
 
         # athena 局域网固定 IP（路由器 DHCP 固定租约，不加入 tailnet）
         "athena" = {
-          HostName = "192.168.100.11";
-          User = "vitus";
+          HostName = lanHosts.athena.ipv4;
+          User = myvars.username;
         };
 
         "j1900" = {
-          HostName = "192.168.100.3";
-          User = "vitus";
+          HostName = lanHosts.j1900.ipv4;
+          User = myvars.username;
           ForwardAgent = false;
         };
 
@@ -95,7 +99,7 @@ in
         # 13t - Tailscale 网段（100.64/10）主机，SSH 端口 8022
         "13t" = {
           HostName = "100.64.0.107";
-          User = "vitus";
+          User = myvars.username;
           Port = 8022;
         };
       }
@@ -104,10 +108,10 @@ in
           # "allow to securely use local SSH agent to authenticate on the remote machine."
           # "It has the same effect as adding cli option `ssh -A user@host`"
           ForwardAgent = true;
-          # "romantic holds my homelab~"；局域网电脑（如 artemis）只授权
-          # mainSshAuthorizedKeys，需再带上本机 id_ed25519
-          IdentityFile = [
-            "/etc/agenix/ssh-key-romantic"
+          # "romantic holds my homelab~"；仅在实际声明该 secret 的主机写入该 IdentityFile，
+          # 避免在 artemis/hermes 等主机指向不存在路径。局域网电脑（如 artemis）只授权
+          # mainSshAuthorizedKeys，需再带上本机 id_ed25519。
+          IdentityFile = lib.optional hasRomanticKey "/etc/agenix/ssh-key-romantic" ++ [
             "~/.ssh/id_ed25519"
           ];
           IdentitiesOnly = true;
