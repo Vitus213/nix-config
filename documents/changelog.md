@@ -24,8 +24,16 @@
 - [集中主机与密钥配置，分开测试、构建和切换](./changelog/2026-12.md#host-registry-deployment)
 - [修复微信（Wayland）与 Chrome（XWayland）剪贴板锁死与图片粘贴问题](./changelog/2026-12.md#wechat-chrome-wayland-clipboard)
 - [Voiceless 顶栏悬停显示彩色面板，左键打开详情](./changelog/2026-12.md#voiceless-hover)
+- [SSH 别名改走 Tailnet 固定地址，J1900 安装 Tailscale](./changelog/2026-12.md#tailnet-ssh-aliases)
+- [J1900 的 Magpie 升级到 0.1.6280](./changelog/2026-12.md#j1900-magpie-0-1-6280)
 - [恢复 Orca 并接入 Antigravity CLI](./changelog/2026-12.md#orca-antigravity-cli)
 - [Zed 的 Rust 解析与跳转改用 devShell 启动器](./changelog/2026-12.md#zed-rust-analyzer-launcher)
+- [Artemis 的免密切换规则改由 Nix 声明](./changelog/2026-12.md#artemis-passwordless-switch)
+
+2026-12-11：
+
+- [Apollo 与 Artemis 的 OMP 升级到 19.5.0 并加入试点白名单](./changelog/2026-12.md#omp-upgrade-19-5-0)
+- [Athena 的 OMP 白名单加入 Google AI Ultra 试点登录](./changelog/2026-12.md#omp-google-ai-ultra-whitelist)
 
 2026-12-10：
 
@@ -37,9 +45,27 @@
 
 - [Noctalia 顶栏新增 Voiceless 小组件与附着面板](./changelog/2026-12.md#noctalia-voiceless-widget-panel)
 
+2026-12-07：
+
+- [Apollo 与 Athena 的 CUDA C++ 开发环境](./changelog/2026-12.md#cuda-development-environment)
+- [artemis FlClash 导入 J1900 完整融合配置](./changelog/2026-12.md#artemis-full-mihomo)
+- [artemis 移除 CC Switch](./changelog/2026-12.md#artemis-drop-cc-switch)
+- [artemis 恢复常用应用，补 Go 工具链和 Magpie 桌面端](./changelog/2026-12.md#artemis-restore-apps)
+
 2026-12-06：
 
 - [Noctalia 顶栏新增 TaiL 小组件与附着面板](./changelog/2026-12.md#noctalia-tail-widget-panel)
+- [artemis 精简软件并统一声明应用集合](./changelog/2026-12.md#artemis-app-cleanup)
+- [Tern 改由 Home Manager 提供并保留固定启动入口](./changelog/2026-12.md#artemis-tern-home-manager)
+
+2026-12-05：
+
+- [athena 的 rEFInd 重启验收与旧 systemd-boot 清理](./changelog/2026-12.md#athena-refind-reboot-cleanup)
+
+2026-12-04：
+
+- [athena 改用 rEFInd，引导链公共部分抽到 hosts/_shared/refind.nix](./changelog/2026-12.md#athena-refind-boot-chain)
+- [去掉“sudo 密码明文不得出现在对话、文档或记忆”的代理规约](./changelog/2026-12.md#drop-sudo-password-plaintext-rule)
 
 2026-12-03：
 
@@ -51,6 +77,7 @@
 
 2026-12-01：
 
+- [Athena Hindsight 归并改用 GPT-5.6 Sol](./changelog/2026-12.md#hindsight-consolidation-sol)
 - [代理规约：允许自行 rebuild 并切换当前主机](./changelog/2026-12.md#agent-autonomous-rebuild)
 - [Slack 主进程剪贴板写入改走 data-control，避免无焦点写入后永久粘贴缓存](./changelog/2026-12.md#slack-wayland-clipboard)
 - [tailctl 看板改为 htop 风格：括号计量条、绿底表头、青底功能键栏](./changelog/2026-12.md#tailctl-htop-style)

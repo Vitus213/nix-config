@@ -1,18 +1,25 @@
 { lib }:
 rec {
-  # 局域网主机单一事实来源：驱动 /etc/ssh/ssh_config、known_hosts 及用户 SSH/备份配置。
+  # 日常主机单一事实来源：驱动 /etc/ssh/ssh_config、known_hosts 及用户 SSH/备份配置。
+  # 配置了 `tailnet` 的主机，`ssh <host>` 默认走固定 Tailnet 地址（在家经局域网直连，
+  # 出门跨网可达），`ssh <host>-lan` 保留局域网地址，Tailscale 不可用时使用。
+  tailnetDomain = "tailnet.samuka007.top";
   hostsAddr = {
     apollo = {
       ipv4 = "192.168.100.4";
+      tailnet = "100.64.0.17";
       publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEMXO6/x1DtOnitqseH1jc34Nf489GCBFAgPAHyoWS7U";
     };
     artemis = {
       ipv4 = "192.168.100.5";
+      tailnet = "100.64.0.20";
       publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPno/uSP9Aubo1zCQlZWDq2lif2MGHOTuY0fDnwv9AFY";
     };
     athena = {
       ipv4 = "192.168.100.11";
+      # WiFi 备用地址，路由器 DHCP 固定租约
       extraHostNames = [ "192.168.100.12" ];
+      tailnet = "100.64.0.18";
       publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPl9yGPLm/Oacc/MiteQswtAgYJI015TtbE0LAP9Chof";
     };
     j1900 = {
@@ -22,7 +29,7 @@ rec {
   };
 
   ssh = {
-    # SSH host aliases for the machines in hostsAddr
+    # SSH host aliases for the machines in `hostsAddr`
     # this config will be written to /etc/ssh/ssh_config
     #
     # Config format:
@@ -31,13 +38,36 @@ rec {
     #   IdentityFile — the location of your SSH key authentication file for the account.
     # Format in details:
     #   https://www.ssh.com/academy/ssh/config
-    extraConfig = lib.concatStrings (
-      lib.mapAttrsToList (host: val: ''
-        Host ${host}
-          HostName ${val.ipv4}
-          Port ${toString (val.sshPort or 22)}
-      '') hostsAddr
-    );
+    extraConfig =
+      lib.concatStringsSep "\n" (
+        lib.flatten (
+          lib.mapAttrsToList (
+            host: val:
+            let
+              port = toString (val.sshPort or 22);
+            in
+            if val ? tailnet then
+              [
+                ''
+                  Host ${host}
+                    HostName ${val.tailnet}
+                    Port ${port}''
+                ''
+                  Host ${host}-lan
+                    HostName ${val.ipv4}
+                    Port ${port}''
+              ]
+            else
+              [
+                ''
+                  Host ${host}
+                    HostName ${val.ipv4}
+                    Port ${port}''
+              ]
+          ) hostsAddr
+        )
+      )
+      + "\n";
 
     # this config will be written to /etc/ssh/ssh_known_hosts
     knownHosts = {
@@ -50,8 +80,12 @@ rec {
     // lib.mapAttrs (host: val: {
       hostNames = [
         host
-        val.ipv4
       ]
+      ++ lib.optionals (val ? tailnet) [
+        "${host}.${tailnetDomain}"
+        val.tailnet
+      ]
+      ++ [ val.ipv4 ]
       ++ (val.extraHostNames or [ ]);
       inherit (val) publicKey;
     }) hostsAddr;

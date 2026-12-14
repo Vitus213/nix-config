@@ -94,7 +94,13 @@ in
     evalTestsBySystem
     ;
   evalTests = lib.all lib.id (builtins.attrValues evalTestsBySystem);
-  packages = lib.mapAttrs (_: platform: platform.packages or { }) platforms;
+  packages = lib.mapAttrs (
+    system: platform:
+    (platform.packages or { })
+    // lib.optionalAttrs (system == "x86_64-linux") {
+      cuda-dev = nixosConfigurations.athena.pkgs.callPackage ../home/base/tui/cuda/package.nix { };
+    }
+  ) platforms;
 
   # 部署命令只查主机类型，不求值系统闭包。
   deploymentTargets =

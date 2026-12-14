@@ -31,6 +31,14 @@ let
   ) "" homebrew_mirror_env;
 in
 {
+  # 固定官方二进制的 Darwin GUI 包，替代手工安装。
+  environment.systemPackages = with pkgs; [
+    qq
+    neteasemusic
+    type4me
+    magpie-desktop
+  ];
+
   environment.variables = {
     # Fix https://github.com/nix-darwin/nix-darwin/wiki/Terminfo-issues
     TERMINFO_DIRS = map (path: path + "/share/terminfo") config.environment.profiles ++ [
@@ -60,12 +68,15 @@ in
     enable = true;
 
     onActivation = {
-      autoUpdate = lib.mkDefault false;
-      upgrade = lib.mkDefault false;
-      # Leave unmanaged Homebrew packages alone during darwin activation.
-      # This avoids activation failures on manually installed formulae like `steipete/tap/bird`.
-      cleanup = "none";
+      # rebuild 时不联网更新或升级：下载失败会让整个激活失败。
+      # 更新已声明的软件用 `brew update && brew bundle upgrade`。
+      autoUpdate = false;
+      upgrade = false;
+      # 以声明为准卸载未声明的 formula、cask 和 tap，保留个人数据。
+      cleanup = "uninstall";
     };
+
+    global.brewfile = true;
 
     taps = [
       "nikitabobko/tap" # aerospace - an i3-like tiling window manager for macOS
@@ -73,6 +84,7 @@ in
     ];
 
     brews = [
+      "bash" # artemis 当前的 SSH 登录 shell：/opt/homebrew/bin/bash
       "wget" # download tool
       "curl" # no not install curl via nixpkgs, it's not working well on macOS!
       "aria2" # download tool
@@ -83,29 +95,31 @@ in
       "gnu-tar"
     ];
 
-    # `brew install --cask`
+    # FlClash 的 tap 和 trusted cask 由 artemis 主机声明，避免重复安装。
     casks = [
-      "squirrel-app" # input method for Chinese, rime-squirrel
-      "zen" # browser - Zen Browser (Gecko based)
-
-      # code editor
-      "visual-studio-code"
-      "zed"
+      "squirrel-app" # 中文输入法
+      "wetype" # 微信输入法；装进 /Library/Input Methods，首次需在有管理员权限的终端手动装
+      "zen" # 浏览器
+      "google-chrome" # 浏览器
+      "zed" # 代码编辑器
       "stablyai/orca/orca" # Orca：多 agent 编排桌面应用；名字带 tap，裸 orca 是另一个 Plotly 应用
-      "nikitabobko/tap/aerospace" # an i3-like tiling window manager for macOS
-      "ghostty" # terminal emulator
+      "nikitabobko/tap/aerospace" # 窗口管理
+      "ghostty" # 终端
+      "tailscale-app" # 远程连接
+      "stats" # 菜单栏系统状态
+      "jordanbaird-ice" # 菜单栏管理
+      "notion" # 笔记与文档
+      "obsidian" # 笔记
 
-      "tailscale-app" # tailscale macos app (with gui)
-
-      "cc-switch" # configuration manager for AI coding agents
-
-      # IM & audio & remote desktop & meeting
-      "telegram"
-      "zoom" # meeting
-
-      "stats" # beautiful system status monitor in menu bar
-      "jordanbaird-ice" # Powerful menu bar manager for macOS
-
+      "wechat" # 微信
+      "feishu" # 飞书
+      "tencent-meeting" # 腾讯会议
+      "iina" # 视频播放器
+      "ente-auth" # 两步验证
+      "typora" # Markdown 编辑器
+      "localsend" # 局域网传文件
+      "shottr" # 截图与标注
+      "maccy" # 剪贴板历史
     ];
   };
 }

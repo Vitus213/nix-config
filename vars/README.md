@@ -27,10 +27,12 @@ vars/
 
 主要内容:
 
-- `hostsAddr`：统一登记 `apollo`、`artemis`、`athena` 与 `j1900` 的 `ipv4`、`publicKey`（及可选
-  `extraHostNames`）
-- `ssh.extraConfig`：由 `hostsAddr` 自动生成各局域网主机的 SSH alias
-- `ssh.knownHosts`：由 `hostsAddr` 与 GitHub 公钥自动派生
+- `tailnetDomain` 与 `hostsAddr`：统一登记 `apollo`、`artemis`、`athena` 与 `j1900` 的
+  `ipv4`、`publicKey`（及可选 `tailnet`、`extraHostNames`）
+- `ssh.extraConfig`：由 `hostsAddr` 自动生成配置了 `tailnet` 的 `<host>`（Tailnet 固定地址）与
+  `<host>-lan`（局域网地址）别名，以及 `j1900` 局域网别名
+- `ssh.knownHosts`：由 `hostsAddr`
+  与 GitHub 公钥自动派生，覆盖主机名、MagicDNS 名、Tailnet 地址与局域网地址
 
 消费者包括 `modules/base/users.nix`（`programs.ssh`）、`home/base/tui/ssh.nix` 与
 `hosts/olympians-apollo/home.nix`（备份目标地址）。未消费的网关、DNS、IPv6、网卡和 `hostsInterface`

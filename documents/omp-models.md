@@ -120,6 +120,44 @@ IDA、Hopper 未安装，JEB 缺调用者激活并启动的 MCP 服务；macOS �
 [OMP 角色设置](https://github.com/can1357/oh-my-pi/blob/v19.6.1/docs/settings.md#models)和
 [配置热加载](https://github.com/can1357/oh-my-pi/blob/v19.6.1/docs/settings.md#live-file-changes)。
 
+### 三台客户端的 Coding Auto 快照（2026-11-27）
+
+2026-11-27，Athena、Apollo、Artemis 的 `modelRoles`
+使用相同分工：default、smol、slow、plan、vision、advisor、judge、commit、widget、review、tiny、memory 均为
+`magpie/auto/glm-5.4:high`。当时主用角色走 J1900 的 **Coding Auto 路由组**，稳定请求 ID 为
+`auto/glm-5.4`，智谱耗尽后回退到 GPT 6.1 Sol。`task` 独立使用
+`magpie/codex/gpt-6.1-sol:high`，子任务经同一网关直接调用 GPT 6.1 Sol。
+
+当时三台均设置 `enabledProviders: [magpie]`、`modelProviderOrder: [magpie]` 与
+`enabledModels: [magpie/**]`；选择器只展示共享网关目录。各机已有直连 provider 定义不作为默认角色入口。这些是各机可写的
+`config.yml` 设置，不随 Nix rebuild 分发；此快照不覆盖上文本机 NewAPI 角色记录。
+
+三台当时的 `models.yml` 与当前共享模板对 Coding Auto 使用相同的 `modelOverrides`：名称 Coding
+Auto、支持思考和工具、文字与图片输入、500K 上下文、128K 输出上限，并显式发送 OpenAI 格式的思考档。这是对旧版 OMP 目录解析差异的配置覆盖；不复制其余网关模型清单，也不设置默认角色。
+
+2026-11-27 三机实测：使用保存的默认角色识别左右红蓝图片、实际执行 bash 工具并继续回复，均通过。J1900 对应六次请求均记录两个智谱账号已用 100%，只调用 Codex
+6.1 Sol，思考档 high、HTTP
+200，没有 NewAPI 尝试；三台角色配置的摘要一致。Athena 普通 TUI 显示 Coding Auto 与 500K。
+
+独立问题：Athena 的 `redteam-drill-omp` 插件在 OMP 19.2.1 启动时报告缺少 `truncateToWidth`
+导出；模型链路已通过，插件兼容性未在本次范围内修改。
+
+该次网关 fallback 采用 `routing=order`、`stays=turn`：
+
+1. `zhipu/glm-5.4#ed8c20a8fe`：智谱账号一。
+2. `zhipu/glm-5.4#a03073572b`：智谱账号二。
+3. `codex/gpt-6.1-sol`：Codex 订阅。
+
+成员按具体 key ID 绑定，避免账号一的入口自动改用账号二而使顺序不明确。NewAPI 不在此组，独立的 `glm`
+provider 也不参与。账号无额度或无法回答时，网关选择下一成员；当前回复的工具往返保持 `stays=turn`
+亲和，下次用户发言重新按顺序选择。工作窗口统一为 500000 token。
+
+该次 OMP 三台保持同样的错误重试：`enabled=true`、`maxRetries=10`、`baseDelayMs=500`、
+`maxDelayMs=300000`；`modelFallback=false`、`fallbackChains={}`，由网关负责跨模型选择。OMP 开关为 false 不会关闭网关的组内回退。
+
+已有会话若请求 `auto/glm-5.4`，网关按组路由；手动选中的具体型号保持其选择，需重新选 Coding
+Auto。实际后端以 J1900 路由审计为准。回滚时只调整此组的成员顺序或各机的角色选择，不覆盖其他配置。
+
 ## Magpie 共享网关
 
 J1900 上的单一 Magpie 实例独立管理上游、账号和路由；OMP 模板只声明 `magpie` provider，地址写
@@ -128,16 +166,15 @@ J1900 上的单一 Magpie 实例独立管理上游、账号和路由；OMP 模�
 
 `@MAGPIE_BASE_URL@` 由 `omp-sync.py` 按 hostname 渲染：`j1900` 得
 `http://127.0.0.1:3425/v1`（网关所在机，回环免 key），Apollo、Athena、Artemis 等客户端得
-`http://192.168.100.3:3425/v1`。
+`http://192.168.100.3:3425/v1`。2026-11-08 从 Athena 迁移；Athena、Apollo、Artemis 均已连接 J1900。
 
 `@MAGPIE_KEY@` 来自 `omp-keys.age` 的 `magpie:` 行，由 `omp-sync.py`
-注入，缺失时拒绝生成。Apollo、Artemis 共用同一把网关 key；各机 `.omp/agent/config.yml` 增量加入
-`modelProviderOrder: [..., magpie]` 与
-`enabledModels: [..., magpie/**]`。原有 provider、OAuth 登录、默认角色和用户自己的 retry 调整保持不变。
+注入，缺失时拒绝生成。Apollo、Artemis 共用同一把网关 key；本机 `config.yml`
+的白名单、provider 排序与角色需按各机策略手动维护，嵌套网关 ID 使用 `magpie/**`。模板的 Coding
+Auto 能力覆盖不会自动修改默认角色或 retry 设置。
 
-目录或路由变更后运行 `omp models refresh magpie`，选择器形如
-`magpie/newapi/deepseek-v4.1-flash`。回环 `127.0.0.1`
-只对网关所在机器有效；J1900 用回环，其他客户端必须用 J1900 的局域网地址。
+目录或路由变更后运行 `omp models refresh magpie`，选择器形如 `magpie/codex/gpt-6.1-sol`。回环
+`127.0.0.1` 只对网关所在机器有效；J1900 用回环，其他客户端必须用 J1900 的局域网地址。
 
 0.1.1846 在网关本机写自己的 LAN 地址时，会生成 `auth: none` +
 LAN 地址的无效组合，被网关以 401 拒绝；此约束随网关迁到 J1900。旧 Athena 的复现见
@@ -145,7 +182,9 @@ LAN 地址的无效组合，被网关以 401 拒绝；此约束随网关迁到 J
 
 网关 key 轮换、备份与已知限制见 [Magpie 共享模型网关](./magpie.md)。
 
-当前 Sol 三路与 Auto 组的共同工作窗口为 500K，Codex 优先、`stays=auto`。500K 是保守工作预算，不是实测硬上限；Codex 已验证 528147-token 输入，SCI 两路容量测试因小请求 EOF 阻塞。具体计数口径、已验证范围和旧会话处理见
+2026-10-29 的 Sol 三路与 `auto/gpt-6.1-sol`
+组曾统一为 500K、Codex 优先、`stays=auto`，区别于上述 Coding Auto 的
+`stays=turn`。500K 是保守工作预算，不是实测硬上限；Codex 已验证 528147-token 输入，SCI 两路容量测试因小请求 EOF 阻塞。具体计数口径、已验证范围和旧会话处理见
 [Sol 共同窗口实测](./magpie.md#sol-共同工作窗口与实测边界2026-10-29)。
 
 ## 新增 provider / 模型（标准流程）
@@ -158,7 +197,8 @@ OAuth 分流、两仓库发布顺序、增量合并、候选生成、选择器�
   key 时修改。已有 key 可复用时，不重写密钥包、不无意义更新 flake。
 - 本机 `config.yml` 的白名单与排序需增量更新，保留旧 provider、默认角色和 fallback。
 - 模型 ID 内含 `/` 时用 `provider/**`，例如 Apollo 的 `magpie/**`；`magpie/*` 的 `*` 不跨
-  `/`，会漏掉 `magpie/auto/gpt-6.1-sol` 和 `magpie/group/sol-any`。修正后重开普通会话，具体证据见
+  `/`，会漏掉嵌套模型 ID。此处是 `enabledModels`
+  的 glob 规则，区别于 retry 的 provider 通配符；具体历史证据见
   [Magpie Auto 路由验收](./magpie.md#apollo-auto-路由可见性与-lan-验收2026-10-29)。
 - 验收必须包括普通新会话的 `/model`；目录列表和显式 `--model` 请求成功不能代替它。
 
@@ -257,8 +297,8 @@ Flash 的正式 API ID 是 `deepseek-flash`，当前对应 V4.1-Flash-1017。本
   `sci-openai`（key 行与占位符同步改名），`openai` 这个名字让给将来的官方直连（内置 provider）。
 
 回滚：仅移除模板 `newapi` 块、`omp-sync.py` 的 `@NEWAPI_KEY@`
-校验和本机对应选择器项，再安全生成。保留官方 `deepseek` 和 OAuth 通道；`newapi:`
-key 仍被 Hindsight 等服务使用，不随模型配置删除。
+校验和本机对应选择器项，再安全生成。保留官方 `deepseek` 和 OAuth 通道；athena 的 Hindsight 已改用
+`magpie:` key，删除 `newapi:` key 前先确认没有其他服务在用。
 
 ## openai-codex provider（ChatGPT 官方 OAuth，2026-10-28）
 
@@ -277,6 +317,24 @@ ChatGPT 官方认证由 `omp login` 管理，OAuth 凭据存在 omp 凭据库（
 
 验证：`omp --model openai-codex/gpt-6-sol -p --no-session --thinking low 'Reply with exactly: ok'`
 实际返回。
+
+## google-ai-ultra provider（Google AI Ultra 试点 OAuth，2026-12-11）
+
+Google AI Ultra 试点的登录由 `omp login`
+管理，凭据归 OMP 登录流程，绑定登录的那台机器，不进入模板或密钥包，也不经 Magpie。模板不需要新增 provider，模型能力来自内置 catalog。
+
+选择器规则同 `openai-codex`：`enabledModels` 必须包含 `google-ai-ultra/*`，`modelProviderOrder`
+同步加
+`google-ai-ultra`。2026-12-11 已在 Athena、Apollo、Artemis 加入这两项；Athena 已完成登录，`omp models google-ai-ultra`
+列出 4 个模型。纯文本请求实测：`gemini-4-neon`、`gemini-4-hydrogen`、`gemini-4-carbon` 都返回
+`ok`；`gemini-3.5-flash-lite` 返回
+`404 … not supported by any configured account in this group`，当前不可用。验证命令：
+`omp --model google-ai-ultra/gemini-4-neon -p --no-session --thinking low 'Reply with exactly: ok'`。
+
+数组项用 `omp config set <key> '<JSON 数组>'` 设置，传入的是完整数组，会整体覆盖；改之前先
+`omp config get` 记下原值。回滚时把 `enabledModels` 和 `modelProviderOrder` 末尾的这两项去掉。
+
+试点的期限、数据条款和不要走的路线见 [Antigravity 接入调研](./antigravity-research.md)。
 
 ## 修改 key
 
@@ -297,26 +355,27 @@ ChatGPT 官方认证由 `omp login` 管理，OAuth 凭据存在 omp 凭据库（
 - NixOS 主机需开启 `modules.secrets.desktop.enable`（apollo 已开启）才会解密
   `omp-keys`；缺少该文件时激活只打印警告，不阻断 rebuild。
 
-## 一键部署的 sudo 自动化（sudoers 白名单）
+## 免密部署的 sudo 规则
 
-`darwin-rebuild switch`（`just local`）需要 root；为让 omp
-agent 无需人工输密码即可部署，仅对这条命令开放免密（最小权限，其余 sudo 照旧要密码）：
+`darwin-rebuild switch` 需要 root。为让 omp
+agent 无需人工输密码即可切换，仅对这条命令开放免密（最小权限，其余 sudo 照旧要密码或 Touch ID）。
 
-1. **一次性安装规则**（在你的终端执行，需输一次 sudo 密码）：
-   ```bash
-   # bash / zsh
-   echo 'vitus ALL=(ALL) NOPASSWD: /nix/store/*/bin/darwin-rebuild switch' | sudo tee /etc/sudoers.d/nix-darwin && sudo chmod 440 /etc/sudoers.d/nix-darwin
-   ```
-   ```nu
-   # nushell（不支持 &&，分两行执行）
-   echo 'vitus ALL=(ALL) NOPASSWD: /nix/store/*/bin/darwin-rebuild switch' | sudo tee /etc/sudoers.d/nix-darwin
-   sudo chmod 440 /etc/sudoers.d/nix-darwin
-   ```
-2. 规则用 `/nix/store/*/bin/darwin-rebuild switch`
-   通配任意 store 哈希（darwin-rebuild 每次重建路径哈希会变），且只匹配 `switch` 子命令。
-3. 回滚：`sudo rm /etc/sudoers.d/nix-darwin`。
+规则在 `hosts/darwin-artemis/default.nix` 的 `security.sudo.extraConfig` 里声明，nix-darwin 把它写进
+`/etc/sudoers.d/10-nix-darwin-extra-config`，随每次部署重新生成：
 
-⚠️ 该规则只放行 darwin-rebuild 切换，不涉及其他特权操作。
+```
+vitus ALL=(ALL) NOPASSWD: /nix/store/*/bin/darwin-rebuild switch
+```
+
+- `/nix/store/*` 通配任意 store 哈希（darwin-rebuild 每次重建路径哈希会变），且只匹配不带参数的
+  `switch`。
+- 切换命令是
+  `sudo -n /run/current-system/sw/bin/darwin-rebuild switch`，要在干净且位于目标提交的检出里执行。
+  `just remote-host artemis sync` 可以把远端部署检出同步到 `origin/main`。
+- `just local` 和 `just remote-host artemis` 走 `scripts/deploy.sh` /
+  `scripts/deploy-remote.sh`，提权部分不在这条规则里，人工执行时照常用 Touch ID 或密码。
+- 新装机器上还没有这条规则，第一次切换需输一次密码。
+- 回滚：删掉这段声明后部署一次。
 
 ## 配置入口
 

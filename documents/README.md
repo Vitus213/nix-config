@@ -8,18 +8,18 @@
 
 ## 部署与主机
 
-| 文档                                                                       | 内容                                                    |
-| -------------------------------------------------------------------------- | ------------------------------------------------------- |
-| [全新 NixOS 部署并启用 preservation](./fresh-nixos-preservation-deploy.md) | 新机器从 ISO 到首次切换的完整流程，**新机必读**         |
-| [通用 NixOS 桌面 Host](./generic-nixos-host.md)                            | `generic`：不带个人 secrets / preservation 的桌面模板   |
-| [athena（开发机 + 家庭服务）](./athena-host.md)                            | 与 Windows 双系统的部署、secrets、服务清单与 j1900 迁移 |
-| [hestia（NixOS-WSL）](./hestia-wsl.md)                                     | WSL 终端主机的部署与使用                                |
-| [主机共享模块与仓库清理](./host-shared-modules.md)                         | 共享入口、死代码退役、应用收敛和维护验证边界            |
-| [LUKS + Btrfs 分区示例](./luks-btrfs-layout.md)                            | 需要整盘加密或 Btrfs 子卷时替换默认 ext4 分区步骤       |
-| [rEFInd 引导方案](./refind-boot.md)                                        | `apollo` 上 NixOS、Windows、Arch 三系统引导与开机耗时   |
-| [梵想盘 Arch 玩具系统](./fanxiang-arch.md)                                 | `apollo` 梵想盘上的 Arch：内容、安装脚本与引导方式      |
-| [NixOS 内核策略](./nixos-kernel.md)                                        | 内核版本选择方式                                        |
-| [hermes（Ubuntu WSL）](./hermes-wsl.md)                                    | Ubuntu 24.04 独立 Home Manager、用户 secrets 与验证     |
+| 文档                                                                       | 内容                                                                   |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| [全新 NixOS 部署并启用 preservation](./fresh-nixos-preservation-deploy.md) | 新机器从 ISO 到首次切换的完整流程，**新机必读**                        |
+| [通用 NixOS 桌面 Host](./generic-nixos-host.md)                            | `generic`：不带个人 secrets / preservation 的桌面模板                  |
+| [athena（开发机 + 家庭服务）](./athena-host.md)                            | 与 Windows 双系统的部署、secrets、服务清单与 j1900 迁移                |
+| [hestia（NixOS-WSL）](./hestia-wsl.md)                                     | WSL 终端主机的部署与使用                                               |
+| [主机共享模块与仓库清理](./host-shared-modules.md)                         | 共享入口、死代码退役、应用收敛和维护验证边界                           |
+| [LUKS + Btrfs 分区示例](./luks-btrfs-layout.md)                            | 需要整盘加密或 Btrfs 子卷时替换默认 ext4 分区步骤                      |
+| [rEFInd 引导方案](./refind-boot.md)                                        | `apollo`、`athena` 的 NixOS、Windows（apollo 另有 Arch）引导与开机耗时 |
+| [梵想盘 Arch 玩具系统](./fanxiang-arch.md)                                 | `apollo` 梵想盘上的 Arch：内容、安装脚本与引导方式                     |
+| [NixOS 内核策略](./nixos-kernel.md)                                        | 内核版本选择方式                                                       |
+| [hermes（Ubuntu WSL）](./hermes-wsl.md)                                    | Ubuntu 24.04 独立 Home Manager、用户 secrets 与验证                    |
 
 ## 系统维护
 
@@ -34,11 +34,12 @@
 
 ## 网络与安全
 
-| 文档                                             | 内容                          |
-| ------------------------------------------------ | ----------------------------- |
-| [网络与代理策略](./network-proxy.md)             | 软路由透明代理与本机出网模型  |
-| [Homelab SSH Key](./homelab-ssh-key-romantic.md) | `ssh-key-romantic` 的管理方式 |
-| [Noctalia 锁屏解锁延迟修复](./lockscreen-pam.md) | PAM 配置与锁屏延迟问题        |
+| 文档                                             | 内容                                        |
+| ------------------------------------------------ | ------------------------------------------- |
+| [网络与代理策略](./network-proxy.md)             | 软路由透明代理与本机出网模型                |
+| [Tailnet 与跨网访问](./tailnet.md)               | 三机 Tailnet 地址、SSH 别名、J1900 子网路由 |
+| [Homelab SSH Key](./homelab-ssh-key-romantic.md) | `ssh-key-romantic` 的管理方式               |
+| [Noctalia 锁屏解锁延迟修复](./lockscreen-pam.md) | PAM 配置与锁屏延迟问题                      |
 
 ## Linux 桌面（Niri + Noctalia）
 
@@ -70,30 +71,33 @@
 
 ## macOS
 
-| 文档                                       | 内容                                 |
-| ------------------------------------------ | ------------------------------------ |
-| [AeroSpace 使用指南](./aerospace-usage.md) | 平铺窗口管理器的快捷键与规则         |
-| [macOS 入站 SSH](./darwin-ssh.md)          | 密码登录保留、系统默认文件恢复与验证 |
+| 文档                                                   | 内容                                   |
+| ------------------------------------------------------ | -------------------------------------- |
+| [AeroSpace 使用指南](./aerospace-usage.md)             | 平铺窗口管理器的快捷键与规则           |
+| [macOS 入站 SSH](./darwin-ssh.md)                      | 密码登录保留、系统默认文件恢复与验证   |
+| [artemis 磁盘清理与应用纳管](./darwin-disk-cleanup.md) | 应用保留集合、卸载边界、空间回收与恢复 |
 
 ## 终端与 AI Agent 工具
 
-| 文档                                                                 | 内容                                                     |
-| -------------------------------------------------------------------- | -------------------------------------------------------- |
-| [Go、Rust、Java、Python 开发环境](./development-environments.md)     | Apollo、Athena 的工具链、PATH、虚拟环境与部署            |
-| [Nushell 启动链路](./nushell-startup.md)                             | 启动关系与低风险排障方法                                 |
-| [Starship 提示符](./starship.md)                                     | 目录扫描超时、即时生效与回滚                             |
-| [Nushell AI Agent 快捷命令](./nushell-ai-agent-aliases.md)           | Agent CLI 的安装与快捷命令                               |
-| [omp 模型配置管理](./omp-models.md)                                  | `models.yml` 的生成、新增 provider 流程                  |
-| [OMP provider 变更技能](../.agents/skills/omp-provider/SKILL.md)     | 新增通道、my-secrets、增量同步、OAuth 保留与新会话验收   |
-| [Magpie 共享模型网关](./magpie.md)                                   | J1900 单实例、客户端接入、Web/TUI 与凭据边界             |
-| [Hindsight 记忆后端](./hindsight.md)                                 | Agent 长期记忆服务的部署                                 |
-| [Herdr Agent 终端运行时](./herdr.md)                                 | Herdr 会话管理、radar 侧边栏、手机 SSH 接入              |
-| [bb Agent IDE](./bb.md)                                              | 安装来源、更新与回滚                                     |
-| [Delta agent 协作环境](./delta.md)                                   | Zed 团队 Delta 的安装、命名冲突、更新与回滚              |
-| [Zed 编辑器](./zed.md)                                               | `settings.json` 托管、ESLint 语言服务器、Rust 解析与跳转 |
-| [Stencil Tern 安装与配置](./tern-research.md)                        | Linux 自更新、macOS 固定版本、安装与回滚                 |
-| [AI Agent 用量统计与 WakaTime](./agent-usage.md)                     | profile 用量卡片、ccusage 口径、WakaTime key             |
-| [Google AI Ultra 与 Antigravity 接入调研](./antigravity-research.md) | 官方政策边界、Ultra 试点通道、Magpie 结论                |
+| 文档                                                                     | 内容                                                     |
+| ------------------------------------------------------------------------ | -------------------------------------------------------- |
+| [Go、Rust、Java、Python 与 CUDA 开发环境](./development-environments.md) | Apollo、Athena 的工具链、CUDA 编译与执行、PATH 和部署    |
+| [Nushell 启动链路](./nushell-startup.md)                                 | 启动关系与低风险排障方法                                 |
+| [Starship 提示符](./starship.md)                                         | 目录扫描超时、即时生效与回滚                             |
+| [Nushell AI Agent 快捷命令](./nushell-ai-agent-aliases.md)               | Agent CLI 的安装与快捷命令                               |
+| [omp 模型配置管理](./omp-models.md)                                      | `models.yml` 的生成、新增 provider 流程                  |
+| [OMP provider 变更技能](../.agents/skills/omp-provider/SKILL.md)         | 新增通道、my-secrets、增量同步、OAuth 保留与新会话验收   |
+| [Magpie 共享模型网关](./magpie.md)                                       | J1900 单实例、客户端接入、Web/TUI 与凭据边界             |
+| [DSH 本机安装与 Magpie 接入](./dsh.md)                                   | `dsh` 的位置、官方 Node 运行时、provider 配置与 key 读取 |
+| [OMP 红队演练插件](./omp-redteam-drill.md)                               | `redteam-drill-omp` 的位置、用法、适配边界与回滚         |
+| [Hindsight 记忆后端](./hindsight.md)                                     | Agent 长期记忆服务的部署                                 |
+| [Herdr Agent 终端运行时](./herdr.md)                                     | Herdr 会话管理、radar 侧边栏、手机 SSH 接入              |
+| [bb Agent IDE](./bb.md)                                                  | 安装来源、更新与回滚                                     |
+| [Delta agent 协作环境](./delta.md)                                       | Zed 团队 Delta 的安装、命名冲突、更新与回滚              |
+| [Zed 编辑器](./zed.md)                                                   | `settings.json` 托管、ESLint 语言服务器、Rust 解析与跳转 |
+| [Stencil Tern 安装与配置](./tern-research.md)                            | Linux 自更新、macOS 固定版本、安装与回滚                 |
+| [AI Agent 用量统计与 WakaTime](./agent-usage.md)                         | profile 用量卡片、ccusage 口径、WakaTime key             |
+| [Google AI Ultra 与 Antigravity 接入调研](./antigravity-research.md)     | 官方政策边界、Ultra 试点通道、Magpie 结论                |
 
 ## 历史与计划
 

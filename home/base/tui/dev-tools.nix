@@ -14,6 +14,9 @@ let
       "athena"
     ];
 
+  # artemis 只加 Go 工具链，Java（maven、gradle、JDK）仍限开发主机。
+  goHost = developmentHost || (osConfig != null && (osConfig.networking.hostName or "") == "artemis");
+
   # herdr 配置不再以只读 symlink 部署：herdr-radar 插件与 herdr 自身都会改写
   # config.toml。这里只声明基础内容，由下方 activation 合并插件的托管块。
   # 约束：[ui] 必须是最后一个表——radar 的 tab-bar 块是 [ui] 下的裸键。
@@ -95,7 +98,7 @@ in
       # Antigravity CLI（agy）：Orca 的 Antigravity agent 底座；登录在 Orca 或 `agy acp --login` 里完成。
       (antigravity-nix.packages.${pkgs.stdenv.hostPlatform.system}.google-antigravity-cli)
     ]
-    ++ lib.optionals developmentHost [
+    ++ lib.optionals goHost [
       # Go：沿用 ryan4yin 的工具组合。
       gopls
       gomodifytags
@@ -103,7 +106,8 @@ in
       impl
       gotools
       delve
-
+    ]
+    ++ lib.optionals developmentHost [
       # Gradle 8 的运行 JVM 最高支持 Java 24，默认使用 JDK 21 LTS。
       maven
       gradle_8
@@ -159,7 +163,7 @@ in
 
   programs = {
     go = {
-      enable = developmentHost;
+      enable = goHost;
       package = pkgs.go;
       env.GOPATH = "${config.home.homeDirectory}/go";
     };

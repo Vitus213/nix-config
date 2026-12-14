@@ -1,7 +1,5 @@
 {
   config,
-  lib,
-  mylib,
   pkgs,
   ...
 }:
@@ -15,21 +13,8 @@
   #
   # mainly used to install npm packages that updates frequently
   # such as gemini-cli, claude-code, etc.
-  home.activation.backupExistingNpmrc =
-    lib.hm.dag.entryBetween [ "linkGeneration" ] [ "writeBoundary" ]
-      (
-        mylib.mkBackupExistingScript {
-          inherit pkgs;
-          target = "${config.home.homeDirectory}/.npmrc";
-          managedPatterns = [ "/nix/store/*-home-manager-files/.npmrc" ];
-          label = "npm configuration";
-        }
-      );
-
-  home.file.".npmrc" = {
-    force = true;
-    text = ''
-      prefix=${config.home.homeDirectory}/.npm
-    '';
-  };
+  #
+  # The prefix is an environment variable, not a `~/.npmrc` in the store:
+  # `npm login` writes its token into `~/.npmrc`, which has to stay writable.
+  home.sessionVariables.NPM_CONFIG_PREFIX = "${config.home.homeDirectory}/.npm";
 }
