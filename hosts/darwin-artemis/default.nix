@@ -1,5 +1,4 @@
 {
-  lib,
   pkgs,
   ...
 }:
@@ -20,11 +19,6 @@ in
       trusted = true;
     }
   ];
-
-  homebrew.onActivation = {
-    autoUpdate = lib.mkForce false;
-    upgrade = lib.mkForce false;
-  };
 
   environment.systemPackages = with pkgs; [
     colima

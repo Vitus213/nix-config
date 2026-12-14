@@ -4,39 +4,52 @@
   ...
 }@inputs:
 let
-  inherit (inputs.nixpkgs) lib;
+  inherit (nixpkgs) lib;
   mylib = import ../lib { inherit lib; };
   myvars = import ../vars { inherit lib; };
-
-  # Make shared variables and flake inputs available to all module constructors.
-  genSpecialArgs = _system: inputs // { inherit mylib myvars; };
-
-  # This is the args for all the haumea modules in this folder.
-  args = {
-    inherit
-      inputs
-      lib
-      mylib
-      myvars
-      genSpecialArgs
-      ;
+  specialArgs = inputs // {
+    inherit mylib myvars;
   };
 
-  # modules for each supported system
-  nixosSystems = {
-    x86_64-linux = import ./x86_64-linux (args // { system = "x86_64-linux"; });
+  # 两个系统模块共用 Home Manager 策略，独立 Home Manager 直接接收 specialArgs。
+  mkHome = modules: {
+    home-manager = {
+      useGlobalPkgs = true;
+      useUserPackages = true;
+      backupFileExtension = "home-manager.backup";
+      extraSpecialArgs = specialArgs;
+      users.${myvars.username}.imports = modules;
+    };
   };
-  darwinSystems = {
-    aarch64-darwin = import ./aarch64-darwin (args // { system = "aarch64-darwin"; });
-  };
-  allSystems = nixosSystems // darwinSystems;
-  allSystemNames = builtins.attrNames allSystems;
-  nixosSystemValues = builtins.attrValues nixosSystems;
-  darwinSystemValues = builtins.attrValues darwinSystems;
-  allSystemValues = nixosSystemValues ++ darwinSystemValues;
 
-  # Helper function to generate a set of attributes for each system
-  forAllSystems = func: (nixpkgs.lib.genAttrs allSystemNames func);
+  platforms = lib.mapAttrs (system: dir: import dir { inherit system specialArgs mkHome; }) {
+    x86_64-linux = ./x86_64-linux;
+    aarch64-darwin = ./aarch64-darwin;
+  };
+  forAllSystems = lib.genAttrs (builtins.attrNames platforms);
+  inherit (platforms.x86_64-linux) nixosConfigurations homeConfigurations;
+  inherit (platforms.aarch64-darwin) darwinConfigurations;
+
+  evalTestsBySystem = lib.mapAttrs (
+    system: outputs:
+    let
+      dir = ./. + "/${system}/tests";
+      suites = lib.filterAttrs (_: type: type == "directory") (builtins.readDir dir);
+      args = { inherit lib myvars outputs; };
+      tests = lib.mapAttrs' (
+        name: _:
+        lib.nameValuePair "test-${name}" {
+          expr = import (dir + "/${name}/expr.nix") args;
+          expected = import (dir + "/${name}/expected.nix") args;
+        }
+      ) suites;
+    in
+    assert tests != { };
+    builtins.seq (lib.debug.throwTestFailures {
+      description = "${system} eval tests";
+      failures = lib.runTests tests;
+    }) true
+  ) platforms;
 
   mkPreCommit =
     system: write:
@@ -44,7 +57,7 @@ let
       pkgs = nixpkgs.legacyPackages.${system};
     in
     pre-commit-hooks.lib.${system}.run {
-      src = mylib.relativeToRoot ".";
+      src = ../.;
       hooks = {
         nixfmt = {
           enable = true;
@@ -74,52 +87,31 @@ let
     };
 in
 {
-  # Add attribute sets into outputs, for debugging
-  debugAttrs = {
-    inherit
-      nixosSystems
-      darwinSystems
-      allSystems
-      allSystemNames
-      ;
-  };
+  inherit
+    nixosConfigurations
+    darwinConfigurations
+    homeConfigurations
+    evalTestsBySystem
+    ;
+  evalTests = lib.all lib.id (builtins.attrValues evalTestsBySystem);
+  packages = lib.mapAttrs (_: platform: platform.packages or { }) platforms;
 
-  # NixOS Hosts
-  nixosConfigurations = lib.attrsets.mergeAttrsList (
-    map (it: it.nixosConfigurations or { }) nixosSystemValues
-  );
-
-  # macOS Hosts
-  darwinConfigurations = lib.attrsets.mergeAttrsList (
-    map (it: it.darwinConfigurations or { }) darwinSystemValues
-  );
-
-  # home-manager standalone Hosts
-  homeConfigurations = lib.attrsets.mergeAttrsList (
-    map (it: it.homeConfigurations or { }) allSystemValues
-  );
-
-  # Packages
-  packages = forAllSystems (system: allSystems.${system}.packages or { });
-
-  # Eval Tests for all NixOS & darwin systems.
-  evalTests = lib.lists.all (it: it.evalTests == { }) allSystemValues;
+  # 部署命令只查主机类型，不求值系统闭包。
+  deploymentTargets =
+    lib.mapAttrs (_: _: "nixos") nixosConfigurations
+    // lib.mapAttrs (_: _: "darwin") darwinConfigurations
+    // lib.mapAttrs (_: _: "home") homeConfigurations;
 
   checks = forAllSystems (
     system:
     let
       pkgs = nixpkgs.legacyPackages.${system};
-      evalTestsPassed = allSystems.${system}.evalTests == { };
     in
-    {
-      # eval-tests per system
-      eval-tests = pkgs.runCommand "eval-tests" { } ''
-        if [ "${if evalTestsPassed then "true" else "false"}" != "true" ]; then
-          echo "eval tests failed for ${system}" >&2
-          exit 1
-        fi
-        touch "$out"
-      '';
+    (platforms.${system}.checks or { })
+    // {
+      eval-tests =
+        assert evalTestsBySystem.${system};
+        pkgs.runCommand "eval-tests" { } ''touch "$out"'';
 
       pre-commit-check = mkPreCommit system false;
     }

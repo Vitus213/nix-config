@@ -1,23 +1,18 @@
 {
-  pkgs,
   nixpak,
   ...
 }:
-let
-  callArgs = {
-    mkNixPak = nixpak.lib.nixpak {
-      inherit (pkgs) lib;
-      inherit pkgs;
-    };
-  };
-  wrapper = _pkgs: path: (_pkgs.callPackage path callArgs);
-in
 {
   # Add nixpaked Apps into nixpkgs, and reference them in home-manager or other nixos modules
   nixpkgs.overlays = [
-    (_: super: {
+    (final: prev: {
       nixpaks = {
-        telegram-desktop = wrapper super ./telegram-desktop.nix;
+        telegram-desktop = prev.callPackage ./telegram-desktop.nix {
+          mkNixPak = nixpak.lib.nixpak {
+            inherit (final) lib;
+            pkgs = final;
+          };
+        };
       };
     })
   ];

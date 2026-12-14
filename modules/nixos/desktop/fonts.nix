@@ -1,7 +1,15 @@
-{ myvars, ... }:
+{
+  config,
+  lib,
+  myvars,
+  ...
+}:
+let
+  fontsEnabled = config.modules.desktop.fonts.enable;
+in
 {
   # all fonts are linked to /nix/var/nix/profiles/system/sw/share/X11/fonts
-  fonts = {
+  fonts = lib.mkIf fontsEnabled {
     # use fonts specified by user rather than default ones
     enableDefaultPackages = false;
     fontDir.enable = true;
@@ -57,7 +65,7 @@
     enable = true;
     extraOptions = "--term xterm-256color";
     config = {
-      font-name = myvars.theme.terminalFont.family;
+      font-name = lib.mkIf fontsEnabled myvars.theme.terminalFont.family;
       font-size = 14;
       # Whether to use 3D hardware acceleration to render the console.
       hwaccel = true;

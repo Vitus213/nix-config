@@ -12,7 +12,6 @@
 #
 #############################################################
 let
-  hostName = "apollo"; # Define your hostname.
   refindMinimalTheme = refind-minimal;
   refindMinimalFiles = lib.filesystem.listFilesRecursive refindMinimalTheme;
   refindMinimalThemeFiles =
@@ -48,15 +47,12 @@ in
 
   modules.desktop.flclash.tun.enable = true;
 
-  # 固定到 LTS 系列：非 LTS 内核 EOL 后会被 nixpkgs 直接删除，导致求值失败
-  boot.kernelPackages = pkgs.linuxPackages_6_18;
   # Match Windows' default RTC behavior for dual boot.
   time.hardwareClockInLocalTime = true;
 
   boot.loader = {
     # 菜单只停 2 秒，默认进 NixOS
     timeout = 2;
-    grub.enable = false;
     systemd-boot.enable = false;
     refind = {
       enable = true;
@@ -82,10 +78,6 @@ in
         }
       '';
       additionalFiles = refindStockIconFiles // refindMinimalThemeFiles;
-    };
-    efi = {
-      canTouchEfiVariables = true;
-      efiSysMountPoint = "/boot";
     };
   };
 
@@ -118,20 +110,5 @@ in
     };
   };
 
-  networking = {
-    inherit hostName;
-
-    networkmanager.enable = true; # provides nmcli/nmtui for wifi adjustment
-    useDHCP = lib.mkDefault true;
-  };
-
-  networking.useNetworkd = false;
-
-  # This value determines the NixOS release from which the default
-  # settings for stateful data, like file locations and database versions
-  # on your system were taken. It‘s perfectly fine and recommended to leave
-  # this value at the release version of the first install of this system.
-  # Before changing this value read the documentation for this option
-  # (e.g. man configuration.nix or on https://nixos.org/nixos/options.html).
-  system.stateVersion = "25.11"; # Did you read the comment?
+  system.stateVersion = "25.11";
 }

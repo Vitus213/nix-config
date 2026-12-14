@@ -1,12 +1,10 @@
 {
-  config,
   lib,
   pkgs,
+  myvars,
   ...
 }:
 let
-  mkSymlink = config.lib.file.mkOutOfStoreSymlink;
-
   # j1900 的 Vaultwarden 异地备份：拉取 backup-vaultwarden.service（每日 23:00）产出的
   # /var/backup/vaultwarden，按日期存放，保留 30 天。apollo 的 ~/.ssh/id_ed25519 已授权 j1900 root。
   vaultwardenBackupPull = pkgs.writeShellApplication {
@@ -23,25 +21,32 @@ let
       mkdir -p "$dest"
       chmod 700 "$dest"
       rsync -a --delete -e "ssh -o BatchMode=yes -o ConnectTimeout=15" \
-        root@192.168.100.3:/var/backup/vaultwarden/ "$today/"
+        root@${myvars.networking.hostsAddr.j1900.ipv4}:/var/backup/vaultwarden/ "$today/"
       find "$dest" -mindepth 1 -maxdepth 1 -type d -mtime +30 -exec rm -rf {} +
     '';
   };
 in
 {
-  # programs.ssh.matchBlocks."github.com".identityFile =
-  #   "${config.home.homeDirectory}/.ssh/vitus-apollo";
-
-  programs.nushell.extraConfig = lib.mkBefore ''
-    source /etc/agenix/alias-for-work.nushell
-  '';
-
   modules.desktop.nvidia.enable = true;
   modules.desktop.forceX11Compat.enable = true;
   modules.desktop.workApps.enable = true; # Slack、Notion、Linear
 
-  xdg.configFile."niri/niri-hardware.kdl".source =
-    mkSymlink "${config.home.homeDirectory}/nix-config/hosts/olympians-apollo/niri-hardware.kdl";
+  # Tern #481：只隐藏运行中的计时器，保留工具结束后的耗时。
+  xdg.configFile."tern/plugins/hide-omp-timers/plugin.toml".text = ''
+    schema = 1
+    id = "hide-omp-timers"
+    name = "隐藏 OMP 实时计时器"
+    version = "1.0.0"
+    window = "window.luau"
+  '';
+  xdg.configFile."tern/plugins/hide-omp-timers/window.luau".text = ''
+    tern.css("timers", [[
+    .sf-dock [data-role="omp.working"] .sf-elapsed,
+    [data-surface^="omp"] .sf-tool.st-running .sf-elapsed {
+      display: none;
+    }
+    ]])
+  '';
 
   systemd.user.services.vaultwarden-backup-pull = {
     Unit.Description = "Pull j1900 Vaultwarden backup";

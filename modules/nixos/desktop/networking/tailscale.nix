@@ -1,8 +1,3 @@
-{
-  lib,
-  pkgs,
-  ...
-}:
 # =============================================================
 #
 # Tailscale - your own private network(VPN) that uses WireGuard
@@ -28,10 +23,7 @@
 #
 # =============================================================
 {
-  # make the tailscale command usable to users
-  environment.systemPackages = [ pkgs.tailscale ];
-
-  # enable the tailscale service
+  # enable the tailscale service (also installs pkgs.tailscale to systemPackages)
   services.tailscale = {
     enable = true;
     port = 41641;

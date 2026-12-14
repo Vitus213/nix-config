@@ -34,14 +34,10 @@
     # apollo (NixOS workstation) ~/.ssh/id_ed25519, generated 2026-06-21
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOUqUa+dbnW9E7TUJcZTDTcFOM4ZjIcH8NGhaMRp1wFA apollo"
   ];
-  # 仅用于三台局域网机器的普通用户互信，不追加到 root 或其他主机。
+  # 仅用于三台局域网机器的普通用户互信，不追加到 root 或其他主机（apollo 公钥已在 mainSshAuthorizedKeys 中）。
   lanSshAuthorizedKeys = [
-    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOUqUa+dbnW9E7TUJcZTDTcFOM4ZjIcH8NGhaMRp1wFA apollo"
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAII+RpWZKJxoaVGK7giHrAWI0Q4nlH8fszNJpTOlq+8qh vitus@athena-lan"
   ];
   # J1900 仅能登录 Apollo / Artemis 普通用户，不扩大 root 或 Athena 授权。
   j1900SshAuthorizedKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIII2VsrFPRhvbfoKjDXHUVlfA9mo7eeRUHCZw05WKjLG vitus@j1900-lan";
-  secondaryAuthorizedKeys = [
-    # the backup ssh keys for disaster recovery
-  ];
 }

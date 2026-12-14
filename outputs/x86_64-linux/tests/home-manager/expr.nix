@@ -2,9 +2,9 @@
   myvars,
   lib,
   outputs,
+  ...
 }:
-# generic 不得渲染需要个人 secret 的 homelab SSH 块，其余主机必须保留。
-# 背景：此前 generic 用 matchBlocks mkForce 覆盖无效，块仍被渲染。
+# 无密钥主机不能留下依赖个人凭据的 SSH 块或用户链接。
 let
   username = myvars.username;
   check =
@@ -14,12 +14,15 @@ let
     in
     {
       sshHasHomelabBlock = lib.hasInfix "Host 192.168.*" sshConfig;
+      hasSecretLinks = lib.any (lib.hasPrefix ".secrets/") (builtins.attrNames hm.home.file);
+      hasSudoLink = hm.home.file ? ".secrets/apollo-sudo-password";
     };
   hmUser = name: outputs.nixosConfigurations.${name}.config.home-manager.users.${username};
 in
 {
   apollo = check (hmUser "apollo");
   generic = check (hmUser "generic");
+  hestia = check (hmUser "hestia");
   athena = check (hmUser "athena");
   hermes = check outputs.homeConfigurations.hermes.config;
 }

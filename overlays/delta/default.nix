@@ -66,12 +66,6 @@ let
         done
       '';
 in
-{
-  delta-zed =
-    if system == "aarch64-darwin" then
-      darwin
-    else if builtins.elem system supported then
-      delta-zed
-    else
-      throw "delta-zed is only packaged for ${builtins.concatStringsSep ", " supported}";
+prev.lib.optionalAttrs (builtins.elem system supported) {
+  delta-zed = if system == "aarch64-darwin" then darwin else delta-zed;
 }

@@ -3,11 +3,21 @@
   nixos-modules = [
     ../../modules/nixos/desktop.nix
     ../../hardening/nixpaks
-    {
-      modules.desktop.fonts.enable = true;
-      modules.desktop.wayland.enable = true;
-      programs.niri.enable = true;
-    }
+    (
+      { lib, pkgs, ... }:
+      {
+        # 固定到 LTS，避免非 LTS 内核 EOL 后从 nixpkgs 移除。
+        boot.kernelPackages = pkgs.linuxPackages_6_18;
+        networking = {
+          networkmanager.enable = true;
+          useDHCP = lib.mkDefault true;
+          useNetworkd = false;
+        };
+        modules.desktop.fonts.enable = true;
+        modules.desktop.wayland.enable = true;
+        programs.niri.enable = true;
+      }
+    )
   ];
 
   home-modules = [

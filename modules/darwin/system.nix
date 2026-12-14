@@ -1,5 +1,4 @@
 {
-  pkgs,
   myvars,
   ...
 }:
@@ -8,7 +7,7 @@
 #  macOS's System configuration
 #
 #  All the configuration options are documented here:
-#    https://daiderd.com/nix-darwin/manual/index.html#sec-options
+#    https://nix-darwin.github.io/nix-darwin/manual/
 #  Incomplete list of macOS `defaults` commands :
 #    https://github.com/yannbertrand/macos-defaults
 #
@@ -20,10 +19,12 @@
 #     [System Preferences] -> [Keyboard] -> [Input Sources] -> [Edit] -> [Use 中/英 key to switch ] -> [Disable]
 ###################################################################################
 {
+  # Define a user account. Keep the system login shell as zsh so GUI apps do not break;
+  # terminal emulators launch nushell directly.
+  users.users."${myvars.username}".home = "/Users/${myvars.username}";
+
   # Add ability to used TouchID for sudo authentication
   security.pam.services.sudo_local.touchIdAuth = true;
-
-  time.timeZone = "Asia/Shanghai";
 
   system = {
     primaryUser = myvars.username;

@@ -11,10 +11,6 @@
         ];
       in
       {
-        GNOME = my_terminal_desktop ++ [
-          "com.raggesilver.BlackBox.desktop"
-          "org.gnome.Terminal.desktop"
-        ];
         niri = my_terminal_desktop;
         default = my_terminal_desktop;
       };
@@ -47,11 +43,5 @@
     # kitty as an example, it use xdg-open as default, but you can also custom this behavior
     # and vscode has open like `External Uri Openers`
     xdgOpenUsePortal = true;
-
-    # ls /run/current-system/sw/share/xdg-desktop-portal/portals/
-    extraPortals = with pkgs; [
-      xdg-desktop-portal-gtk # for provides file picker / OpenURI
-      xdg-desktop-portal-gnome # for screensharing
-    ];
   };
 }

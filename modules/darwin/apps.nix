@@ -8,8 +8,8 @@
 #
 #  Install all apps and packages here.
 #
-#  NOTE: Your can find all available options in:
-#    https://daiderd.com/nix-darwin/manual/index.html
+#  NOTE: You can find all available options in:
+#    https://nix-darwin.github.io/nix-darwin/manual/
 #
 ##########################################################################
 let
@@ -32,7 +32,7 @@ let
 in
 {
   environment.variables = {
-    # Fix https://github.com/LnL7/nix-darwin/wiki/Terminfo-issues
+    # Fix https://github.com/nix-darwin/nix-darwin/wiki/Terminfo-issues
     TERMINFO_DIRS = map (path: path + "/share/terminfo") config.environment.profiles ++ [
       "/usr/share/terminfo"
     ];
@@ -55,13 +55,13 @@ in
   ];
 
   # homebrew need to be installed manually, see https://brew.sh
-  # https://github.com/LnL7/nix-darwin/blob/master/modules/homebrew.nix
+  # https://github.com/nix-darwin/nix-darwin/blob/master/modules/homebrew.nix
   homebrew = {
     enable = true;
 
     onActivation = {
-      autoUpdate = true; # Fetch the newest stable branch of Homebrew's git repo
-      upgrade = true; # Upgrade outdated casks, formulae, and App Store apps
+      autoUpdate = lib.mkDefault false;
+      upgrade = lib.mkDefault false;
       # Leave unmanaged Homebrew packages alone during darwin activation.
       # This avoids activation failures on manually installed formulae like `steipete/tap/bird`.
       cleanup = "none";

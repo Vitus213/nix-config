@@ -11,10 +11,7 @@ with lib;
 let
   cfg = config.modules.secrets;
 
-  user_readable = {
-    mode = "0400";
-    owner = myvars.username;
-  };
+  catalog = import ./catalog.nix { inherit lib mysecrets; };
 in
 {
   imports = [
@@ -43,54 +40,13 @@ in
           "/etc/ssh/ssh_host_ed25519_key"
         ];
 
-    age.secrets = {
-      "nix-access-tokens" = {
-        file = "${mysecrets}/nix-access-tokens.age";
-      }
-      // user_readable;
+    nix.extraOptions = ''
+      !include /etc/agenix/nix-access-tokens
+    '';
 
-      "github_token" = {
-        file = "${mysecrets}/github_token.age";
-      }
-      // user_readable;
-
-      "ssh-key-romantic" = {
-        file = "${mysecrets}/ssh-key-romantic.age";
-      }
-      // user_readable;
-
-      "alias-for-work.nushell" = {
-        file = "${mysecrets}/alias-for-work.nushell.age";
-      }
-      // user_readable;
-
-      "totp-secrets.conf" = {
-        file = "${mysecrets}/totp-secrets.conf.age";
-      }
-      // user_readable;
-
-      # omp 各 provider 的 API key（与 omp-models.yml.in 的占位符对应）
-      "omp-keys" = {
-        file = "${mysecrets}/omp-keys.age";
-      }
-      // user_readable;
-
-      # WakaTime API key，经 /etc/agenix 供 wakatime-cli 的 api_key_vault_cmd 读取
-      "wakatime-api-key" = {
-        file = "${mysecrets}/wakatime-api-key.age";
-      }
-      // user_readable;
-
-      # BoxLite hosted API key 与生产 Backoffice 只读 key（单行），经 ~/.secrets 软链读取
-      "boxlite-api-key" = {
-        file = "${mysecrets}/boxlite-api-key.age";
-      }
-      // user_readable;
-
-      "boxlite-backoffice-api-key" = {
-        file = "${mysecrets}/boxlite-backoffice-api-key.age";
-      }
-      // user_readable;
+    age.secrets = catalog.userSecrets {
+      owner = myvars.username;
+      nixos = true;
     };
 
     system.activationScripts = mkIf cfg.preservation.enable {
@@ -111,32 +67,10 @@ in
     };
 
     # Keep consumer paths stable; plaintext lives only in agenix's runtime filesystem.
-    environment.etc = {
-      "agenix/nix-access-tokens" = {
-        source = config.age.secrets."nix-access-tokens".path;
-      };
-
-      "agenix/github_token" = {
-        source = config.age.secrets."github_token".path;
-      };
-
-      "agenix/ssh-key-romantic" = {
-        source = config.age.secrets."ssh-key-romantic".path;
-      };
-
-      # Home Manager consumers retain the same /etc entry points.
-      "agenix/alias-for-work.nushell" = {
-        source = config.age.secrets."alias-for-work.nushell".path;
-      };
-
-      # Used by noctalia TOTP scripts via ~/.config/totp/secrets.conf symlink.
-      "agenix/totp-secrets.conf" = {
-        source = config.age.secrets."totp-secrets.conf".path;
-      };
-
-      "agenix/wakatime-api-key" = {
-        source = config.age.secrets."wakatime-api-key".path;
-      };
-    };
+    environment.etc = builtins.listToAttrs (
+      map (
+        name: nameValuePair "agenix/${name}" { source = config.age.secrets.${name}.path; }
+      ) catalog.etcLinks
+    );
   };
 }

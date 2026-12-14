@@ -1,6 +1,6 @@
 {
-  lib,
   pkgs,
+  myvars,
   ...
 }:
 #############################################################
@@ -11,7 +11,6 @@
 #
 #############################################################
 let
-  hostName = "athena";
   muslCc = pkgs.pkgsCross.musl64.stdenv.cc;
 in
 {
@@ -23,33 +22,17 @@ in
     ./hindsight.nix
   ];
 
-  # 固定到 LTS 系列：非 LTS 内核 EOL 后会被 nixpkgs 直接删除，导致求值失败
-  boot.kernelPackages = pkgs.linuxPackages_6_18;
   # Match Windows' default RTC behavior for dual boot.
   time.hardwareClockInLocalTime = true;
 
-  boot.loader = {
-    grub.enable = false;
-    systemd-boot = {
-      enable = true;
-      # 与 Windows 共用的 ESP 只有 300M，限制保留的 generation 数，避免内核/initrd 写满
-      configurationLimit = 3;
-    };
-    efi = {
-      # systemd-boot 会自动把同一 ESP 上的 Windows Boot Manager 加进菜单
-      canTouchEfiVariables = true;
-      efiSysMountPoint = "/boot";
-    };
+  boot.loader.systemd-boot = {
+    enable = true;
+    # 与 Windows 共用的 ESP 只有 300M，限制保留的 generation 数。
+    configurationLimit = 3;
   };
 
-  networking = {
-    inherit hostName;
-    networkmanager.enable = true; # WiFi 由 NetworkManager 管理，nmcli / noctalia 面板连接
-    useDHCP = lib.mkDefault true;
-    useNetworkd = false;
-    # 有线网卡（RTL8111）魔术包唤醒；由 udev .link 设置，还需 BIOS 打开 PCIe 唤醒并关闭 ErP
-    interfaces.enp2s0.wakeOnLan.enable = true;
-  };
+  # 有线网卡（RTL8111）魔术包唤醒，还需 BIOS 打开 PCIe 唤醒并关闭 ErP。
+  networking.interfaces.enp2s0.wakeOnLan.enable = true;
 
   # 开发机基础工具链（编辑器、git、curl 等已由 modules/base/packages.nix 提供）
   environment.systemPackages = with pkgs; [
@@ -69,9 +52,6 @@ in
     (writeShellScriptBin "musl-gcc" ''
       exec ${muslCc}/bin/${muslCc.targetPrefix}cc "$@"
     '')
-    # apollo 用 kitty 作外层终端 ssh 过来时 TERM=xterm-kitty，
-    # 全屏 ncurses 程序需要 terminfo；只要输出产物，不装 kitty GUI。
-    kitty.terminfo
   ];
 
   modules.desktop.flclash.tun.enable = true;
@@ -82,7 +62,7 @@ in
   # - 远程 nix copy 闭包所需 trusted-users 已由 modules/base/nix.nix 全局提供
   security.sudo.extraRules = [
     {
-      users = [ "vitus" ];
+      users = [ myvars.username ];
       commands = [
         {
           command = "/nix/store/*/bin/nixos-rebuild switch *";

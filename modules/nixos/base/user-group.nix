@@ -1,24 +1,10 @@
 {
   myvars,
-  config,
   ...
 }:
 {
   # Don't allow mutation of users outside the config.
   users.mutableUsers = false;
-
-  # security.sudo.extraRules = [
-  #   {
-  #     # Allow the primary user to run sudo non-interactively for tools that invoke it internally.
-  #     users = [ myvars.username ];
-  #     commands = [
-  #       {
-  #         command = "ALL";
-  #         options = [ "NOPASSWD" ];
-  #       }
-  #     ];
-  #   }
-  # ];
 
   users.groups = {
     "${myvars.username}" = { };
@@ -55,6 +41,6 @@
   # root's ssh key are mainly used for remote deployment
   users.users.root = {
     inherit (myvars) initialHashedPassword;
-    openssh.authorizedKeys.keys = myvars.mainSshAuthorizedKeys ++ myvars.secondaryAuthorizedKeys;
+    openssh.authorizedKeys.keys = myvars.mainSshAuthorizedKeys;
   };
 }

@@ -15,7 +15,7 @@ if [ "$#" -gt 0 ]; then
 else
   repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
   cd "$repo_root"
-  nix build .#nixosConfigurations.apollo.config.system.build.toplevel --out-link /tmp/apollo-toplevel
+  nix build .#nixosConfigurations.apollo.config.system.build.toplevel --no-update-lock-file --out-link /tmp/apollo-toplevel
   toplevel="$(readlink -f /tmp/apollo-toplevel)"
 fi
 

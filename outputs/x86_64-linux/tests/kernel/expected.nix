@@ -1,6 +1,7 @@
 {
   lib,
   outputs,
+  ...
 }:
 let
   hostsNames = builtins.attrNames outputs.nixosConfigurations;

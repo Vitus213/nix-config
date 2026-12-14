@@ -14,12 +14,10 @@ let
       {
         imports = [
           ./modules/gui-base.nix
-          ./modules/network.nix
-          ./modules/common.nix
         ];
         app.package = telegram-desktop;
         flatpak = {
-          appId = appId;
+          inherit appId;
         };
         dbus = {
           enable = true;
@@ -31,13 +29,18 @@ let
         };
 
         bubblewrap = {
-          bind.rw = [
-            sloth.xdgDocumentsDir
-            sloth.xdgDownloadDir
-            sloth.xdgMusicDir
-            sloth.xdgVideosDir
-            sloth.xdgPicturesDir
-          ];
+          network = true;
+          bind = {
+            rw = [
+              sloth.xdgDocumentsDir
+              sloth.xdgDownloadDir
+              sloth.xdgMusicDir
+              sloth.xdgVideosDir
+              sloth.xdgPicturesDir
+            ];
+            # 摄像头设备仅收敛到需要视频通话的应用，不放在通用 GUI 基础模块。
+            dev = map (id: "/dev/video${toString id}") (lib.lists.range 0 9);
+          };
           sockets = {
             x11 = false;
             wayland = true;

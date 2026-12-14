@@ -1,7 +1,17 @@
 { lib, ... }:
 let
   expected = {
-    authLineCount = 2;
+    installed = true;
+    authStack = [
+      [
+        "sufficient"
+        "pam_unix.so"
+      ]
+      [
+        "required"
+        "pam_deny.so"
+      ]
+    ];
     hasGnomeKeyring = false;
     hasNullokProbe = false;
   };

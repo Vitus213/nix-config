@@ -18,20 +18,15 @@
     ];
   };
 
-  # This is the standard format for flake.nix. `inputs` are the dependencies of the flake,
-  # Each item in `inputs` will be passed as a parameter to the `outputs` function after being pulled and built.
   inputs = {
-    # There are many ways to reference flake inputs. The most widely used is github:owner/name/reference,
-    # which represents the GitHub repository URL + branch/commit-id/tag.
-
-    # Official NixOS package source, using nixos's unstable branch by default
-    # Find git commit hash with build status here(3 jobs per day):
-    # https://hydra.nixos.org/jobset/nixpkgs/unstable
-    # update via nix flake update nixpkgs --override-input nixpkgs github:NixOS/nixpkgs/<commit-hash>
+    # 系统与用户环境
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
 
     # for WSL (Windows Subsystem for Linux)
-    nixos-wsl.url = "github:nix-community/NixOS-WSL";
+    nixos-wsl = {
+      url = "github:nix-community/NixOS-WSL";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
     # for macos
     nixpkgs-darwin.url = "github:nixos/nixpkgs/nixpkgs-unstable";
@@ -40,13 +35,8 @@
       inputs.nixpkgs.follows = "nixpkgs-darwin";
     };
 
-    # home-manager, used for managing user configuration
     home-manager = {
       url = "github:nix-community/home-manager/master";
-
-      # The `follows` keyword in inputs is used for inheritance.
-      # Here, `inputs.nixpkgs` of home-manager is kept consistent with the `inputs.nixpkgs` of the current flake,
-      # to avoid problems caused by different versions of nixpkgs dependencies.
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -70,6 +60,8 @@
       # lock with git commit at May 18, 2025
       url = "github:ryantm/agenix/4835b1dc898959d8547a871ef484930675cb47f1";
       inputs.nixpkgs.follows = "nixpkgs";
+      inputs.darwin.follows = "nix-darwin";
+      inputs.home-manager.follows = "home-manager";
     };
 
     # add git hooks to format nix code before commit
@@ -78,11 +70,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    haumea = {
-      url = "github:nix-community/haumea/v0.2.2";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
+    # 桌面与应用
     nixpak = {
       url = "github:nixpak/nixpak";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -116,14 +104,12 @@
       flake = false;
     };
 
-    ########################  Some non-flake repositories  #########################################
-
     nu_scripts = {
       url = "github:nushell/nu_scripts";
       flake = false;
     };
 
-    ########################  My own repositories  #########################################
+    # 个人项目与资源
 
     # Voiceless 语音输入（替代 Type4Me），远程 flake 锁定已验证提交。
     # nixpkgs-voiceless 固定到 voiceless 自身 flake.lock 验证过的提交，避免主仓库

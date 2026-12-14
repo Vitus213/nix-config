@@ -1,11 +1,11 @@
 {
-  pkgs,
   config,
+  lib,
   myvars,
   ...
 }:
 {
-  nix.settings = {
+  nix.settings = lib.mkIf config.nix.enable {
     # enable flakes globally
     experimental-features = [
       "nix-command"

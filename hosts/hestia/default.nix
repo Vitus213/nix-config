@@ -12,9 +12,7 @@
   ];
 
   wsl.enable = true;
-  wsl.defaultUser = "vitus";
-
-  networking.hostName = "hestia";
+  wsl.defaultUser = myvars.username;
 
   environment.systemPackages = with pkgs; [
     gcc
@@ -22,13 +20,12 @@
     git
     python3
     nodejs # bb 服务运行时依赖
-    tailscale # tailnet 节点（scale.scutosc.cn）
   ];
 
   programs.nix-ld.enable = true;
 
   # 用户 vitus 与仓库 vars 的用户体系保持一致（WSL 内终端使用）
-  users.users.vitus = {
+  users.users.${myvars.username} = {
     isNormalUser = true;
     extraGroups = [ "wheel" ];
     initialHashedPassword = myvars.initialHashedPassword;
@@ -70,9 +67,9 @@
     wantedBy = [ "multi-user.target" ];
     after = [ "network.target" ];
     serviceConfig = {
-      User = "vitus";
-      WorkingDirectory = "/home/vitus/bb-app";
-      ExecStart = "/home/vitus/bb-app/start.sh";
+      User = myvars.username;
+      WorkingDirectory = "/home/${myvars.username}/bb-app";
+      ExecStart = "/home/${myvars.username}/bb-app/start.sh";
       Restart = "on-failure";
       RestartSec = 5;
     };
@@ -87,10 +84,10 @@
     wantedBy = [ "multi-user.target" ];
     after = [ "network.target" ];
     serviceConfig = {
-      User = "vitus";
+      User = myvars.username;
       Group = "users";
-      WorkingDirectory = "/home/vitus/hindsight";
-      ExecStart = "/home/vitus/hindsight/.venv/bin/hindsight-api --host 127.0.0.1 --port 8888";
+      WorkingDirectory = "/home/${myvars.username}/hindsight";
+      ExecStart = "/home/${myvars.username}/hindsight/.venv/bin/hindsight-api --host 127.0.0.1 --port 8888";
       EnvironmentFile = "/etc/hindsight.env";
       Restart = "on-failure";
       RestartSec = 5;

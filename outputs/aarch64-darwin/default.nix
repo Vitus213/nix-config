@@ -1,34 +1,36 @@
 {
-  lib,
-  inputs,
-  ...
-}@args:
+  system,
+  specialArgs,
+  mkHome,
+}:
 let
-  inherit (inputs) haumea;
-
-  # Contains all the flake outputs of this system architecture.
-  data = haumea.lib.load {
-    src = ./src;
-    inputs = args;
-  };
-  # nix file names is redundant, so we remove it.
-  dataWithoutPaths = builtins.attrValues data;
-
-  # Merge all the machine's data into a single attribute set.
-  outputs = {
-    darwinConfigurations = lib.attrsets.mergeAttrsList (
-      map (it: it.darwinConfigurations or { }) dataWithoutPaths
-    );
-  };
+  inherit (specialArgs)
+    nix-darwin
+    nixpkgs-darwin
+    home-manager
+    self
+    ;
 in
-outputs
-// {
-  inherit data; # for debugging purposes
-
-  evalTests = haumea.lib.loadEvalTests {
-    src = ./tests;
-    inputs = args // {
-      inherit outputs;
-    };
+{
+  darwinConfigurations.artemis = nix-darwin.lib.darwinSystem {
+    inherit system specialArgs;
+    modules = [
+      ../../secrets/darwin.nix
+      ../../modules/darwin
+      ../../hosts/darwin-artemis
+      {
+        modules.desktop.fonts.enable = true;
+        system.configurationRevision = self.rev or null;
+        nixpkgs.pkgs = import nixpkgs-darwin {
+          inherit system;
+          config.allowUnfree = true;
+        };
+      }
+      home-manager.darwinModules.home-manager
+      (mkHome [
+        ../../hosts/darwin-artemis/home.nix
+        ../../home/darwin
+      ])
+    ];
   };
 }

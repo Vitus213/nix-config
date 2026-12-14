@@ -1,5 +1,6 @@
 {
   pkgs,
+  myvars,
   ...
 }:
 # 家庭服务（接替 j1900 上的 Docker 部署）：Jellyfin / Immich / Uptime Kuma /
@@ -36,9 +37,9 @@ in
   # 媒体目录：Jellyfin 只读，下载器各写自己的子目录，统一 0755 让 Jellyfin 能读到。
   systemd.tmpfiles.rules = [
     "d ${mediaRoot} 0755 root root - -"
-    "d ${mediaRoot}/movies 0755 vitus users - -"
-    "d ${mediaRoot}/tv 0755 vitus users - -"
-    "d ${mediaRoot}/music 0755 vitus users - -"
+    "d ${mediaRoot}/movies 0755 ${myvars.username} users - -"
+    "d ${mediaRoot}/tv 0755 ${myvars.username} users - -"
+    "d ${mediaRoot}/music 0755 ${myvars.username} users - -"
     "d ${downloadRoot} 0755 root root - -"
     "d ${downloadRoot}/qbittorrent 0755 qbittorrent qbittorrent - -"
   ];
