@@ -1,0 +1,40 @@
+diff --git a/src/wayland/selection/data_device/device.rs b/src/wayland/selection/data_device/device.rs
+index c9542e0dad0b..30420b798105 100644
+--- a/src/wayland/selection/data_device/device.rs
++++ b/src/wayland/selection/data_device/device.rs
+@@ -155,6 +155,14 @@ where
+                             client = ?client,
+                             "denying setting selection by a non-focused client"
+                         );
++                        // Tell the client its source was not accepted, otherwise it assumes it
++                        // owns the selection. A reused source may still be the live selection.
++                        if let Some(source) = source
++                            .as_ref()
++                            .filter(|source| !handler.data_device_state().used_sources.contains_key(*source))
++                        {
++                            source.cancelled();
++                        }
+                         return;
+                     }
+                 };
+diff --git a/src/wayland/selection/primary_selection/device.rs b/src/wayland/selection/primary_selection/device.rs
+index 5d10d16258d8..54e4fffd6da8 100644
+--- a/src/wayland/selection/primary_selection/device.rs
++++ b/src/wayland/selection/primary_selection/device.rs
+@@ -63,6 +63,16 @@ where
+                             client = ?client,
+                             "denying setting selection by a non-focused client"
+                         );
++                        // Tell the client its source was not accepted, otherwise it assumes it
++                        // owns the selection. A reused source may still be the live selection.
++                        if let Some(source) = source.as_ref().filter(|source| {
++                            !handler
++                                .primary_selection_state()
++                                .used_sources
++                                .contains_key(*source)
++                        }) {
++                            source.cancelled();
++                        }
+                         return;
+                     }
+                 };

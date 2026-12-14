@@ -1,6 +1,7 @@
 {
   pkgs,
   config,
+  osConfig,
   lib,
   ...
 }:
@@ -25,6 +26,8 @@ in
       in
       {
         "niri/config.kdl".source = mkSymlink "${confPath}/config.kdl";
+        "niri/niri-hardware.kdl".source =
+          mkSymlink "${config.home.homeDirectory}/nix-config/hosts/olympians-${osConfig.networking.hostName}/niri-hardware.kdl";
         "niri/keybindings.kdl".source = mkSymlink "${confPath}/keybindings.kdl";
         "niri/noctalia-shell.kdl".source = mkSymlink "${confPath}/noctalia-shell.kdl";
         "niri/windowrules.kdl".source = mkSymlink "${confPath}/windowrules.kdl";

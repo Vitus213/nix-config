@@ -11,6 +11,16 @@ entry = "totp.luau"
 [widget.actions]
 middle = "none"
 
+[[panel]]
+id = "totp-panel"
+entry = "totp-panel.luau"
+width = 320
+height = 380
+placement = "attached"
+open_near_click = true
+dismiss_on_outside_click = false
+keyboard_focus = "none"
+
 [[widget]]
 id = "load"
 entry = "load.luau"
@@ -22,12 +32,12 @@ entry = "tail.luau"
 [[panel]]
 id = "tail-panel"
 entry = "tail-panel.luau"
-width = 390
-height = 460
+width = 370
+height = 430
 placement = "attached"
 open_near_click = true
-dismiss_on_outside_click = true
-capture_keys = ["escape", "r", "return"]
+dismiss_on_outside_click = false
+keyboard_focus = "none"
 
 [[widget]]
 id = "voiceless"
@@ -42,3 +52,14 @@ placement = "attached"
 open_near_click = true
 dismiss_on_outside_click = true
 capture_keys = ["escape", "r", "return"]
+
+# The hover surface must leave the keyboard and the next click with their targets.
+[[panel]]
+id = "voiceless-preview"
+entry = "voiceless-panel.luau"
+width = 390
+height = 440
+placement = "attached"
+open_near_click = true
+dismiss_on_outside_click = false
+keyboard_focus = "none"

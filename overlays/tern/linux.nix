@@ -1,11 +1,8 @@
 {
   lib,
-  stdenv,
-  requireFile,
-  autoPatchelfHook,
-  makeWrapper,
+  symlinkJoin,
+  writeShellApplication,
   makeDesktopItem,
-  copyDesktopItems,
   bashInteractive,
   git,
   zenity,
@@ -40,50 +37,34 @@ let
     pipewire
     libpulseaudio
   ];
-in
-stdenv.mkDerivation (finalAttrs: {
-  pname = "tern-stencil";
-  version = "0.9.21";
+  launcher = writeShellApplication {
+    name = "tern";
+    runtimeInputs = [
+      git
+      zenity
+      glib.bin
+    ];
+    runtimeEnv.SHELL = lib.getExe bashInteractive;
+    text = ''
+      tern="''${XDG_DATA_HOME:-$HOME/.local/share}/tern/build/tern"
+      if [[ ! -x "$tern" ]]; then
+        echo "请从 https://build.stencil.so/tern 下载 Linux x86_64 安装包，将 tern 安装到 $tern" >&2
+        exit 127
+      fi
 
-  src = requireFile {
-    name = "Tern-${finalAttrs.version}-linux-x86_64.tar.gz";
-    url = "https://build.stencil.so/tern";
-    sha256 = "655cf7fac7ad1aac3153e4d0d9fe4772c147b5bf925d5a0fd10bb9beeb133adf";
+      # 保留原版 ELF，供更新器原地替换。仅给 nix-ld 补齐动态加载的库。
+      export NIX_LD_LIBRARY_PATH="${lib.makeLibraryPath runtimeLibraries}:/run/opengl-driver/lib:''${NIX_LD_LIBRARY_PATH:-/run/current-system/sw/share/nix-ld/lib}"
+      export GIO_EXTRA_MODULES="${glib-networking}/lib/gio/modules''${GIO_EXTRA_MODULES:+:$GIO_EXTRA_MODULES}"
+      export XDG_DATA_DIRS="${gsettings-desktop-schemas}/share/gsettings-schemas/${gsettings-desktop-schemas.name}''${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}"
+      export GST_PLUGIN_SYSTEM_PATH_1_0="${lib.getLib gst_all_1.gst-plugins-base}/lib/gstreamer-1.0''${GST_PLUGIN_SYSTEM_PATH_1_0:+:$GST_PLUGIN_SYSTEM_PATH_1_0}"
+      exec "$tern" "$@"
+    '';
   };
-
-  nativeBuildInputs = [
-    autoPatchelfHook
-    makeWrapper
-    copyDesktopItems
-  ];
-  buildInputs = [ stdenv.cc.cc.lib ];
-  # 图形、浏览器、音频库由 dlopen 加载，ELF NEEDED 不包含它们。
-  appendRunpaths = [
-    (lib.makeLibraryPath runtimeLibraries)
-    "/run/opengl-driver/lib"
-  ];
-  dontConfigure = true;
-  dontBuild = true;
-
-  installPhase = ''
-    runHook preInstall
-    install -Dm755 tern "$out/libexec/tern"
-    makeWrapper "$out/libexec/tern" "$out/bin/tern" \
-      --prefix PATH : ${
-        lib.makeBinPath [
-          git
-          zenity
-          glib.bin
-        ]
-      } \
-      --set SHELL ${lib.getExe bashInteractive} \
-      --prefix GIO_EXTRA_MODULES : ${glib-networking}/lib/gio/modules \
-      --prefix XDG_DATA_DIRS : ${gsettings-desktop-schemas}/share/gsettings-schemas/${gsettings-desktop-schemas.name} \
-      --prefix GST_PLUGIN_SYSTEM_PATH_1_0 : ${lib.getLib gst_all_1.gst-plugins-base}/lib/gstreamer-1.0
-    runHook postInstall
-  '';
-
-  desktopItems = [
+in
+symlinkJoin {
+  name = "tern-stencil";
+  paths = [
+    launcher
     (makeDesktopItem {
       name = "so.stencil.tern";
       desktopName = "Tern";
@@ -111,11 +92,9 @@ stdenv.mkDerivation (finalAttrs: {
   ];
 
   meta = {
-    description = "Stencil native terminal workspace with persistent sessions and OMP surfaces";
+    description = "NixOS launcher for the user-installed Stencil Tern terminal";
     homepage = "https://stencil.so/tern";
-    license = lib.licenses.unfree;
-    sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];
     platforms = [ "x86_64-linux" ];
     mainProgram = "tern";
   };
-})
+}

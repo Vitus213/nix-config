@@ -9,6 +9,8 @@ let
     "x86_64-linux"
     "aarch64-darwin"
   ];
+  # Linux 的原版程序可自更新，macOS 的签名应用仍由 Nix 管理。
+  autoUpdate = builtins.toJSON pkgs.stdenv.hostPlatform.isLinux;
   configDir =
     if pkgs.stdenv.hostPlatform.isDarwin then
       "${config.home.homeDirectory}/Library/Application Support/Tern"
@@ -26,9 +28,9 @@ in
       tern_settings="$tern_config/settings.json"
       tern_tmp="$(mktemp "$tern_config/.settings.XXXXXX")"
       if [ -f "$tern_settings" ]; then
-        ${lib.getExe pkgs.jq} '. + {auto_update: false}' "$tern_settings" > "$tern_tmp"
+        ${lib.getExe pkgs.jq} '.auto_update = ${autoUpdate}' "$tern_settings" > "$tern_tmp"
       else
-        printf '{"auto_update": false}\n' > "$tern_tmp"
+        printf '{"auto_update": ${autoUpdate}}\n' > "$tern_tmp"
       fi
       run install -m 600 "$tern_tmp" "$tern_settings"
       rm -f "$tern_tmp"

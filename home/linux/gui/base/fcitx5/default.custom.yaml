@@ -1,6 +1,6 @@
 patch:
   __include: rime_ice_suggestion:/
-  menu/page_size: 9
+  menu/page_size: 7
   schema_list:
     - schema: double_pinyin_flypy
   ascii_composer/switch_key/Caps_Lock: noop
@@ -10,3 +10,5 @@ patch:
   ascii_composer/switch_key/Shift_R: noop
   key_binder/bindings/+:
     - { accept: Control+space, toggle: ascii_mode, when: always }
+    # Semicolon selects the 2nd candidate when the menu is open; apostrophe stays free as delimiter.
+    - { accept: semicolon, send: 2, when: has_menu }

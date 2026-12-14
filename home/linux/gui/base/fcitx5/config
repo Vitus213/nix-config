@@ -31,5 +31,22 @@ DeactivateKeys=
 # Active By Default
 ActiveByDefault=True
 
-# Share Input State
-ShareInputState=All
+# Share Input State per application (paired with rime.conf InputState=Follow Global Configuration)
+ShareInputState=Program
+
+# Keep client inline preedit enabled for both Rime and voiceless-fcitx5-bridge
+PreeditEnabledByDefault=True
+
+# Minimize status popups: show compact indicator on explicit switch, never on focus change
+ShowInputMethodInformation=True
+ShowFirstInputMethodInformation=False
+showInputMethodInformationWhenFocusIn=False
+CompactInputMethodInformation=True
+
+[Behavior/DisabledAddons]
+0=clipboard
+1=quickphrase
+2=unicode
+3=kimpanel
+4=spell
+5=emoji

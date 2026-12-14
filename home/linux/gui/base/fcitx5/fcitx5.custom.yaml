@@ -1,0 +1,14 @@
+# Fcitx5-Rime per-application defaults (matched against Fcitx5 DebugInfo program names).
+# Effective when ShareInputState=Program and rime.conf InputState="Follow Global Configuration".
+patch:
+  app_options:
+    kitty:
+      ascii_mode: true
+    code:
+      ascii_mode: true
+    Code:
+      ascii_mode: true
+    dev.zed.Zed:
+      ascii_mode: true
+    dev.zed.Delta:
+      ascii_mode: true

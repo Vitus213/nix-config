@@ -22,14 +22,15 @@
     # GTK4 Vulkan renderer crashes on NVIDIA (VK_ERROR_OUT_OF_DATE_KHR);
     # force GL backend for GTK4 apps (foliate, remmina, ...).
     "GSK_RENDERER" = "gl";
-    # Force Catppuccin GTK theme for GTK apps; pairs with gtk.theme in
-    # home/base/core/theme.nix.
+    # Force Catppuccin GTK theme for GTK apps; pairs with gtk.theme in gtk.nix.
     "GTK_THEME" = config.gtk.theme.name;
   };
 
   home.packages = with pkgs; [
     fuzzel # dmenu-style launcher used by TOTP selector
     wl-clipboard # copying and pasting
+    wtype # Wayland virtual keyboard typing for TOTP auto-paste
+    xdotool # XWayland typing fallback for TOTP auto-paste (Chrome/Feishu)
     brightnessctl
     # audio
     alsa-utils # provides amixer/alsamixer/...

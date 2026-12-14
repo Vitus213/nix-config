@@ -6,7 +6,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/lib/totp-common.sh"
 
 if ! validate_totp_config; then
-  notify-send "TOTP" "配置文件不存在或为空：~/.config/totp/secrets.conf" -u critical
+  notify-send "TOTP" "配置文件不存在或为空：${TOTP_CONFIG_FILE}" -u critical
   exit 1
 fi
 
@@ -16,35 +16,22 @@ if [[ -z "$next_index" ]]; then
   exit 1
 fi
 
-service_info=$(get_service_info "$next_index" || true)
-if [[ -z "$service_info" ]]; then
-  notify-send "TOTP" "切换后服务配置无效" -u critical
+if ! payload=$(python3 -B "$SCRIPT_DIR/totp-helper.py" code "$next_index"); then
+  err=$(printf '%s' "$payload" | jq -r '.error // "验证码生成失败"' 2>/dev/null || echo "验证码生成失败")
+  notify-send "TOTP" "$err" -u critical
   exit 1
 fi
 
-service_name=$(echo "$service_info" | cut -d':' -f1)
-secret_key=$(echo "$service_info" | cut -d':' -f2)
+readarray -t fields < <(
+  printf '%s' "$payload" | jq -r '.name // "", .code // "", ((.remaining // 0) | tostring)'
+)
+service_name="${fields[0]:-}"
+totp_code="${fields[1]:-}"
+remaining="${fields[2]:-0}"
 
-if totp_code=$(generate_totp_code "$secret_key"); then
-  status=0
-else
-  status=$?
+if [[ -z "$totp_code" ]]; then
+  notify-send "TOTP" "验证码生成失败：${service_name}" -u critical
+  exit 1
 fi
-case "$status" in
-  0)
-    remaining=$(get_totp_remaining_time)
-    notify-send "TOTP" "已切换到: ${service_name}\\n验证码: ${totp_code}\\n剩余: ${remaining}s" -t 3000
-    ;;
-  2)
-    notify-send "TOTP" "缺少 oathtool，请安装 oath-toolkit" -u critical
-    exit "$status"
-    ;;
-  3)
-    notify-send "TOTP" "${service_name} 的密钥格式无效" -u critical
-    exit "$status"
-    ;;
-  *)
-    notify-send "TOTP" "验证码生成失败：${service_name}" -u critical
-    exit "$status"
-    ;;
-esac
+
+notify-send "TOTP" "已切换到: ${service_name}\n验证码: ${totp_code}\n剩余: ${remaining}s" -t 3000

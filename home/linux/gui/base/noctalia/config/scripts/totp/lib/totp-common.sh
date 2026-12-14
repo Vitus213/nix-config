@@ -2,29 +2,8 @@
 
 set -euo pipefail
 
-TOTP_CONFIG_FILE="$HOME/.config/totp/secrets.conf"
-TOTP_CURRENT_INDEX_FILE="$HOME/.config/totp/current_index"
-
-init_totp_config() {
-  local config_dir
-  config_dir="$(dirname "$TOTP_CONFIG_FILE")"
-  mkdir -p "$config_dir"
-  chmod 700 "$config_dir"
-
-  if [[ ! -f "$TOTP_CONFIG_FILE" ]]; then
-    cat > "$TOTP_CONFIG_FILE" << 'EOC'
-# TOTP key configuration file
-# Format: service_name:key
-# Example:
-# Google:JBSWY3DPEHPK3PXP
-# GitHub:ABCDEFGHIJKLMNOP
-# Please replace with your actual keys
-EOC
-    chmod 600 "$TOTP_CONFIG_FILE"
-    return 1
-  fi
-  return 0
-}
+TOTP_CONFIG_FILE="${TOTP_CONFIG_FILE:-$HOME/.config/totp/secrets.conf}"
+TOTP_CURRENT_INDEX_FILE="${TOTP_CURRENT_INDEX_FILE:-$HOME/.config/totp/current_index}"
 
 validate_totp_config() {
   if [[ ! -f "$TOTP_CONFIG_FILE" ]] || [[ ! -s "$TOTP_CONFIG_FILE" ]]; then
@@ -42,22 +21,6 @@ get_totp_services() {
   fi
 
   grep -v '^#' "$TOTP_CONFIG_FILE" | grep ':'
-}
-
-list_totp_services_with_index() {
-  local services
-  services=$(get_totp_services || true)
-  if [[ -z "$services" ]]; then
-    return 1
-  fi
-
-  local i=1
-  while IFS= read -r line; do
-    local service_name
-    service_name=$(echo "$line" | cut -d':' -f1)
-    printf "%s\t%s\n" "$i" "$service_name"
-    i=$((i + 1))
-  done <<< "$services"
 }
 
 pick_from_menu() {
@@ -86,8 +49,9 @@ get_current_index() {
 
   local total_services
   total_services=$(get_totp_services | wc -l)
-  if [[ "$current_index" -gt "$total_services" ]] || [[ "$current_index" -lt 1 ]]; then
+  if [[ ! "$current_index" =~ ^[0-9]+$ ]] || [[ "$current_index" -gt "$total_services" ]] || [[ "$current_index" -lt 1 ]]; then
     current_index=1
+    mkdir -p "$(dirname "$TOTP_CURRENT_INDEX_FILE")"
     echo "$current_index" > "$TOTP_CURRENT_INDEX_FILE"
   fi
 
@@ -99,103 +63,60 @@ set_current_index() {
   local total_services
   total_services=$(get_totp_services | wc -l)
 
-  if [[ "$index" -gt "$total_services" ]] || [[ "$index" -lt 1 ]]; then
+  if [[ ! "$index" =~ ^[0-9]+$ ]] || [[ "$index" -gt "$total_services" ]] || [[ "$index" -lt 1 ]]; then
     return 1
   fi
 
+  mkdir -p "$(dirname "$TOTP_CURRENT_INDEX_FILE")"
   echo "$index" > "$TOTP_CURRENT_INDEX_FILE"
   return 0
 }
 
-get_service_info() {
-  local index="$1"
-  local services
-  services=$(get_totp_services)
-
-  if [[ -z "$services" ]]; then
-    return 1
-  fi
-
-  local service_line
-  service_line=$(echo "$services" | sed -n "${index}p")
-  if [[ -z "$service_line" ]]; then
-    return 1
-  fi
-
-  local service_name secret_key
-  service_name=$(echo "$service_line" | cut -d':' -f1)
-  secret_key=$(echo "$service_line" | cut -d':' -f2)
-
-  if ! validate_totp_key "$secret_key"; then
-    return 1
-  fi
-
-  echo "$service_name:$secret_key"
+copy_totp_to_clipboard() {
+  local code="$1"
+  printf '%s' "$code" | wl-copy >/dev/null 2>&1
 }
 
-validate_totp_key() {
-  local key="$1"
-  [[ "$key" =~ ^[A-Z2-7]+=*$ ]] && [[ ${#key} -ge 16 ]]
+focused_window_is_xwayland() {
+  if ! command -v niri >/dev/null 2>&1 || ! command -v jq >/dev/null 2>&1; then
+    return 1
+  fi
+  local pid comm
+  pid=$(niri msg --json focused-window 2>/dev/null | jq -r '.pid // empty' 2>/dev/null || true)
+  if [[ -z "$pid" || ! -r "/proc/${pid}/comm" ]]; then
+    return 1
+  fi
+  comm=$(cat "/proc/${pid}/comm" 2>/dev/null || true)
+  [[ "$comm" == *xwayland-satel* ]]
 }
 
-generate_totp_code() {
-  local secret_key="$1"
-
-  if ! command -v oathtool >/dev/null 2>&1; then
-    return 2
+paste_totp_code() {
+  local code="$1"
+  # wtype generates a custom virtual-keyboard keymap that xwayland-satellite ignores
+  # (mapping keycode 1 to Escape on X11). Route XWayland windows to xdotool instead.
+  if focused_window_is_xwayland; then
+    if [[ -n "${DISPLAY:-}" ]] && command -v xdotool >/dev/null 2>&1; then
+      # First XTEST event on XWayland triggers XkbNewKeyboardNotify device switch and is dropped.
+      xdotool keyup Shift_L >/dev/null 2>&1 || true
+      sleep 0.03
+      if xdotool type --delay 15 -- "$code" >/dev/null 2>&1; then
+        return 0
+      fi
+    fi
+    return 1
   fi
 
-  if ! validate_totp_key "$secret_key"; then
-    return 3
-  fi
-
-  local totp_code
-  if totp_code=$(oathtool --totp -b "$secret_key" 2>/dev/null); then
-    if [[ -n "$totp_code" ]]; then
-      echo "$totp_code"
+  if command -v wtype >/dev/null 2>&1; then
+    if wtype -- "$code" >/dev/null 2>&1; then
       return 0
     fi
   fi
-
-  return 1
-}
-
-get_totp_remaining_time() {
-  local current_time
-  current_time=$(date +%s)
-  echo $((30 - (current_time % 30)))
-}
-
-get_totp_color() {
-  local remaining="$1"
-  if [[ "$remaining" -le 5 ]]; then
-    echo "error"
-  elif [[ "$remaining" -le 10 ]]; then
-    echo "tertiary"
-  else
-    echo "primary"
-  fi
-}
-
-generate_services_list() {
-  local current_index="$1"
-  local services
-  services=$(get_totp_services)
-  local services_list=""
-  local i=1
-
-  while IFS= read -r line; do
-    local svc_name
-    svc_name=$(echo "$line" | cut -d':' -f1)
-    if [[ "$i" -eq "$current_index" ]]; then
-      services_list+="▶ ${svc_name} (current)\\n"
-    else
-      services_list+="  ${svc_name}\\n"
+  if [[ -n "${DISPLAY:-}" ]] && command -v xdotool >/dev/null 2>&1; then
+    if xdotool type --delay 15 -- "$code" >/dev/null 2>&1; then
+      return 0
     fi
-    i=$((i + 1))
-  done <<< "$services"
-
-  echo "$services_list"
+  fi
+  return 1
 }
 
 switch_to_next_service() {
@@ -210,14 +131,4 @@ switch_to_next_service() {
 
   set_current_index "$next_index"
   echo "$next_index"
-}
-
-json_escape() {
-  local s="$1"
-  s=${s//\\/\\\\}
-  s=${s//\"/\\\"}
-  s=${s//$'\n'/\\n}
-  s=${s//$'\r'/}
-  s=${s//$'\t'/\\t}
-  echo "$s"
 }

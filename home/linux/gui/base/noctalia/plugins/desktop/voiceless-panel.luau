@@ -5,7 +5,8 @@ local SAGE_BRIGHT = "#8AD9C2"
 local CORAL = "#E57373"
 local AMBER = "#E8B968"
 local CAT_COLORS = { "#5EC6A8", "#7AB3F0", "#E8B968", "#B39CF0" }
-local DONUT_PATH = "/tmp/voiceless-donut.png"
+local client = require("./voiceless-client.luau")
+local DONUT_PATH = (noctalia.getenv("XDG_RUNTIME_DIR") or noctalia.pluginDataDir()) .. "/voiceless-donut.png"
 
 local summary = nil
 local donutRev = 0
@@ -17,11 +18,40 @@ local statusRequest = nil
 local actionPending = false
 local actionAfterClose = nil
 
-local FIND_BIN = table.concat({
-    'if [ -x "$HOME/.local/bin/voiceless-ui" ]; then BIN="$HOME/.local/bin/voiceless-ui";',
-    'elif [ -x "$HOME/work/voiceless/voiceless-ui/target/release/voiceless-ui" ]; then BIN="$HOME/work/voiceless/voiceless-ui/target/release/voiceless-ui";',
-    'else printf "%s\\n" "找不到 voiceless-ui" >&2; exit 127; fi;',
-}, " ")
+-- Crossing the bar edge briefly leaves both surfaces. Only tick during that gap.
+local preview = false
+local target = nil
+local dismissAt = nil
+local function trackPointer()
+    local leaving = preview and not target and noctalia.state.get("voiceBar") ~= "inside"
+    dismissAt = if leaving then noctalia.nowMs() + 320 else nil
+    panel.setNeedsFrameTick(leaving)
+end
+
+function onFrameTick()
+    if dismissAt and noctalia.nowMs() >= dismissAt then
+        dismissAt = nil
+        panel.setNeedsFrameTick(false)
+        panel.close()
+    end
+end
+
+function onPanelHover(inside, key)
+    if inside == "true" then
+        target = key
+    elseif target == key then
+        target = nil
+    end
+    trackPointer()
+end
+
+noctalia.state.watch("voiceBar", function(value)
+    if value == "details" then
+        panel.close()
+    elseif preview then
+        trackPointer()
+    end
+end)
 
 local function fmtNum(n)
     local v = math.floor(tonumber(n) or 0)
@@ -79,24 +109,7 @@ local function processError(result, fallback)
 end
 
 local function openFullDashboard()
-    local started = noctalia.runAsync({
-        "sh",
-        "-c",
-        FIND_BIN .. [=[
-            if ! pgrep -ax voiceless-ui | grep -qvE ' (--ctl|--summary-json|--donut)( |$)'; then
-                setsid -f "$BIN" >/dev/null 2>&1
-            fi
-        ]=],
-    }, function(result)
-        if result.exitCode == 0 then
-            panel.close()
-        else
-            noctalia.notifyError("Voiceless · 详情", processError(result, "无法启动 voiceless-ui"))
-        end
-    end)
-    if not started then
-        noctalia.notifyError("Voiceless · 详情", "无法启动 voiceless-ui")
-    end
+    client.open(panel.close)
 end
 
 local function openConsole()
@@ -127,7 +140,7 @@ local function runCtl(action, restoreFocus, onResult)
     -- A panel click takes keyboard focus. Give the compositor time to restore the input target.
     local delay = if restoreFocus then " sleep 0.15;" else ""
     local started = noctalia.runAsync({
-        "sh", "-c", FIND_BIN .. delay .. ' exec "$BIN" --ctl "$1"', "voiceless-panel", action,
+        "sh", "-c", client.find .. delay .. ' exec "$BIN" --ctl "$1"', "voiceless-panel", action,
     }, function(result)
         local data = decodeOutput(result)
         if result.exitCode == 0 and data ~= nil and data.ok == true then
@@ -143,6 +156,29 @@ local function runCtl(action, restoreFocus, onResult)
     end
 end
 
+local function label(text, size, color, weight)
+    return ui.label({ text = text, fontSize = size, color = color or "on_surface_variant", fontWeight = weight or "medium", maxLines = 1 })
+end
+
+local function week(data)
+    local voice = data.spark7 or {}
+    local manual = data.spark7_manual or {}
+    local peak = 1
+    for i = 1, 7 do peak = math.max(peak, voice[i] or 0, manual[i] or 0) end
+    local function bar(value, color)
+        local n = value or 0
+        return ui.box({ width = 5, radius = 2, height = math.max(2, math.floor(23 * n / peak + 0.5)),
+            fill = if n > 0 then color else "on_surface/0.13" })
+    end
+    local days = {}
+    for i = 1, 7 do
+        days[i] = ui.row({ gap = 2, align = "end" }, { bar(voice[i], SAGE), bar(manual[i], CAT_COLORS[2]) })
+    end
+    return ui.row({ gap = 5, align = "center" }, {
+        label("近 7 天", 11.5), ui.row({ gap = 5, height = 24, align = "end" }, days),
+    })
+end
+
 local function render()
     local data = summary
     local online = state == "idle" or state == "recording" or state == "stopping"
@@ -156,7 +192,6 @@ local function render()
     local manualToday = if data ~= nil then (tonumber(data.manual_today_chars) or 0) else 0
     local manualIme = if data ~= nil then (tonumber(data.manual_today_ime) or 0) else 0
     local manualDirect = if data ~= nil then (tonumber(data.manual_today_direct) or 0) else 0
-    local voiceSharePct = if data ~= nil then (tonumber(data.voice_share_pct) or 0) else 0
     local streak = if data ~= nil then (tonumber(data.streak) or 0) else 0
     local avgCpm = if data ~= nil then (tonumber(data.avg_cpm) or 0) else 0
     local stateLabel = if statusError ~= nil then "状态不可用" elseif state == nil then "连接中" else "状态未知"
@@ -192,6 +227,7 @@ local function render()
         }),
         ui.spacer({ flexGrow = 1 }),
         ui.button({
+            onHover = "onPanelHover",
             key = "refresh-btn",
             glyph = "refresh",
             controlSize = "sm",
@@ -201,6 +237,7 @@ local function render()
             end,
         }),
         ui.button({
+            onHover = "onPanelHover",
             key = "open-full-btn",
             text = "详情",
             glyph = "external-link",
@@ -212,6 +249,7 @@ local function render()
 
     local actions = ui.row({ gap = 6, align = "center" }, {
         ui.button({
+            onHover = "onPanelHover",
             key = "dictation-btn",
             text = if recording then "停止听写" else "开始听写",
             enabled = not actionPending and (recording or (state == "idle" and paused ~= true)),
@@ -223,6 +261,7 @@ local function render()
             end,
         }),
         ui.button({
+            onHover = "onPanelHover",
             key = "pause-btn",
             text = if paused then "恢复" else "暂停",
             enabled = online and type(paused) == "boolean" and not actionPending,
@@ -233,6 +272,7 @@ local function render()
             end,
         }),
         ui.button({
+            onHover = "onPanelHover",
             key = "repaste-btn",
             text = "重新粘贴",
             enabled = online and not actionPending,
@@ -243,6 +283,7 @@ local function render()
             end,
         }),
         ui.button({
+            onHover = "onPanelHover",
             key = "console-btn",
             text = "控制台",
             controlSize = "sm",
@@ -252,84 +293,34 @@ local function render()
     })
 
     local heroChildren = {}
-    if noctalia.fileExists(DONUT_PATH) then
+    if data and donutRev > 0 then
         heroChildren[#heroChildren + 1] = ui.image({
             key = "voiceless-donut-" .. tostring(donutRev),
             path = DONUT_PATH,
-            width = 132,
-            height = 132,
+            width = 112,
+            height = 112,
+        })
+    elseif data then
+        heroChildren[1] = ui.column({ width = 112, height = 112, gap = 4, align = "center", justify = "center" }, {
+            label(tostring(data.voice_share_pct or 0) .. "%", 23, SAGE_BRIGHT, "bold"),
+            label("语音占比", 12),
         })
     end
 
-    -- The stats column is only ~135 px wide (360 - panel and card paddings - 132
-    -- donut - gap), so every label is short enough to stay on one row: the
-    -- share and the streak are separate labels instead of one joined line.
-    local statsCol = {}
-    if manualToday > 0 then
-        statsCol[#statsCol + 1] = ui.label({
-            text = "语音 " .. fmtNum(todayChars) .. " 字",
-            fontSize = 19,
-            fontWeight = "bold",
-            color = SAGE_BRIGHT,
-        })
-        statsCol[#statsCol + 1] = ui.label({
-            text = "手动 " .. fmtNum(manualToday) .. " 字",
-            fontSize = 13,
-            fontWeight = "semibold",
-            color = "#7AB3F0",
-        })
-        statsCol[#statsCol + 1] = ui.label({
-            text = string.format("IME %s · 直出 %s", fmtNum(manualIme), fmtNum(manualDirect)),
-            fontSize = 11.5,
-            color = "on_surface_variant",
-        })
-        statsCol[#statsCol + 1] = ui.label({
-            text = string.format("语音占比 %d%%", voiceSharePct),
-            fontSize = 11.5,
-            fontWeight = "semibold",
-            color = "on_surface",
-        })
-        statsCol[#statsCol + 1] = ui.label({
-            text = string.format("连续 %d 天", streak),
-            fontSize = 11.5,
-            color = "on_surface_variant",
-        })
-        statsCol[#statsCol + 1] = ui.label({
-            text = "累计 " .. fmtNum(totalChars) .. " 字",
-            fontSize = 11.5,
-            fontWeight = "semibold",
-            color = "on_surface",
-        })
+    local stats = {}
+    if data == nil then
+        stats[1] = label(if loading then "正在读取统计…" else "暂无统计", 13)
     else
-        statsCol[#statsCol + 1] = ui.label({
-            text = fmtNum(todayChars) .. " 字",
-            fontSize = 22,
-            fontWeight = "bold",
-            color = SAGE_BRIGHT,
-        })
-        statsCol[#statsCol + 1] = ui.label({
-            text = string.format("今日 %d 次 · %s", todayRecs, fmtDuration(todayDur)),
-            fontSize = 12,
-            color = "on_surface_variant",
-        })
-        statsCol[#statsCol + 1] = ui.row({ gap = 6, align = "center" }, {
-            ui.glyph({ name = "sparkles", size = 13, color = "#B39CF0" }),
-            ui.label({
-                text = string.format("累计 %s 字", fmtNum(totalChars)),
-                fontSize = 11.5,
-                fontWeight = "semibold",
-                color = "on_surface",
-            }),
-        })
-        statsCol[#statsCol + 1] = ui.label({
-            text = string.format("连续 %d 天", streak),
-            fontSize = 11.5,
-            color = "on_surface_variant",
-        })
+        stats[1] = label("语音  " .. fmtNum(todayChars) .. " 字", 18, SAGE_BRIGHT, "bold")
+        stats[2] = label(string.format("%d 次 · %s · 连续 %d 天", todayRecs, fmtDuration(todayDur), streak), 11.5)
+        stats[3] = label(string.format("手动  %s 字", fmtNum(manualToday)), 14, CAT_COLORS[2], "semibold")
+        stats[4] = label(string.format("输入法 %s · 直出 %s", fmtNum(manualIme), fmtNum(manualDirect)), 11.5)
+        stats[5] = week(data)
     end
-    heroChildren[#heroChildren + 1] = ui.column({ gap = 5, flexGrow = 1, justify = "center" }, statsCol)
+    heroChildren[#heroChildren + 1] = ui.column({ gap = 5, flexGrow = 1, justify = "center" }, stats)
 
     local heroCard = ui.row({
+        minHeight = 145,
         gap = 14,
         padding = 12,
         radius = 16,
@@ -348,25 +339,30 @@ local function render()
     }, {
         ui.box({ width = 8, height = 8, radius = 4, fill = stateColor }),
         ui.label({
-            text = "Daemon " .. stateLabel,
+            text = stateLabel,
+            maxLines = 1,
             fontSize = 11.5,
             color = "on_surface_variant",
             flexGrow = 1,
         }),
         ui.label({
-            text = if avgCpm > 0 then (tostring(avgCpm) .. " 字/分") else "",
+            text = if data then "累计 " .. fmtNum(totalChars) .. " 字" else "",
             fontSize = 11.5,
             color = "on_surface_variant",
         }),
     })
 
     local scrollItems = {}
+    if avgCpm > 0 then
+        scrollItems[1] = label("平均 " .. tostring(avgCpm) .. " 字/分", 11.5)
+    end
 
     if data ~= nil and type(data.providers) == "table" and #data.providers > 0 then
         for i, item in ipairs(data.providers) do
             local dotColor = CAT_COLORS[((i - 1) % #CAT_COLORS) + 1]
             scrollItems[#scrollItems + 1] = ui.row({
                 key = "prov-" .. tostring(i),
+                onHover = "onPanelHover",
                 gap = 8,
                 paddingH = 10,
                 paddingV = 6,
@@ -395,6 +391,7 @@ local function render()
         for i, rec in ipairs(data.recent) do
             scrollItems[#scrollItems + 1] = ui.row({
                 key = "rec-" .. tostring(i),
+                onHover = "onPanelHover",
                 gap = 8,
                 paddingH = 10,
                 paddingV = 7,
@@ -426,7 +423,7 @@ local function render()
         })
     end
 
-    local contents = { header, actions, heroCard, statusRow }
+    local contents = { header, heroCard, statusRow, actions }
     if statusError ~= nil then
         contents[#contents + 1] = ui.label({
             key = "ctl-error",
@@ -445,6 +442,7 @@ local function render()
     }, scrollItems)
     panel.render(ui.column({
         key = "voiceless-panel-root",
+        onHover = "onPanelHover",
         gap = 10,
         paddingH = 14,
         paddingV = 12,
@@ -461,12 +459,13 @@ local function refreshStats(reportError)
     local started = noctalia.runAsync({
         "sh",
         "-c",
-        FIND_BIN .. ' "$BIN" --donut ' .. DONUT_PATH .. ' --size 132 >/dev/null 2>&1; exec "$BIN" --summary-json',
+        client.find .. ' "$BIN" --donut "$1" --size 112 >/dev/null 2>&1 || rm -f -- "$1"; exec "$BIN" --summary-json',
+        "voiceless-panel", DONUT_PATH,
     }, function(result)
         loading = false
-        donutRev = donutRev + 1
         local data = decodeOutput(result)
         if result.exitCode == 0 and data ~= nil then
+            donutRev = if noctalia.fileExists(DONUT_PATH) then donutRev + 1 else 0
             summary = data
         elseif reportError then
             noctalia.notifyError("Voiceless · 刷新", processError(result, "无法读取听写统计"))
@@ -546,10 +545,18 @@ function update()
 end
 
 function onOpen()
+    noctalia.state.set("voicePanelOpen", true)
+    preview = noctalia.state.get("voiceOpening") == true
+    noctalia.state.set("voiceOpening", false)
+    target = nil
+    trackPointer()
     refreshAll()
 end
 
 function onClose()
+    noctalia.state.set("voicePanelOpen", false)
+    preview, target, dismissAt = false, nil, nil
+    panel.setNeedsFrameTick(false)
     if actionAfterClose ~= nil then
         local action = actionAfterClose
         actionAfterClose = nil

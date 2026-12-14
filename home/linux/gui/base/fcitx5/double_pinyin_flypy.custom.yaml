@@ -1,0 +1,8 @@
+# Double Pinyin Flypy (小鹤双拼) schema customization for rime-ice 2026.06.30 + librime 1.17.0
+patch:
+  # Keep raw 2-key double-pinyin codes inline instead of expanding to longer full pinyin.
+  translator/preedit_format: []
+  # Enable multi-sentence candidates (supported since librime 1.17.0).
+  translator/max_sentences: 3
+  # Disable Emoji suggestions by default to keep candidates clean (switches/@3 is emoji in rime-ice).
+  switches/@3/reset: 0
