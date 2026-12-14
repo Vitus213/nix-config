@@ -10,11 +10,13 @@ Ubuntu 24.04 WSL2 使用独立 Home Manager 配置 `homeConfigurations.hermes`�
 
 本机使用 `~/.ssh/hermes`
 作为 agenix 身份，权限为 0600。公钥加入 my-secrets 的共享 recipients 后重新加密共享 secrets，保留已有接收者。私钥只保存在本机，不提交仓库。my-secrets 的全部密文现已在
-`systems` 中共享，hermes 可解密所有 `.age`；声明的 secret 同样出现在 `~/.secrets/<name>`。
+`recipients.nix` 中共享，Hermes 只挂载 `secrets/catalog.nix` 中的公共项，软链位于
+`~/.secrets/<name>`。
 
 ```sh
-nix build .#homeConfigurations.hermes.activationPackage
-./result/activate
+just plan hermes build
+just local-host hermes build   # 只构建
+just local-host hermes         # 构建并激活当前用户环境
 ```
 
 首次激活前备份已有 dotfiles，避免覆盖本地配置。agenix 通过用户 systemd 服务解密，默认暴露在

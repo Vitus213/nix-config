@@ -91,7 +91,7 @@
 | [bb Agent IDE](./bb.md)                                              | 安装来源、更新与回滚                                     |
 | [Delta agent 协作环境](./delta.md)                                   | Zed 团队 Delta 的安装、命名冲突、更新与回滚              |
 | [Zed 编辑器](./zed.md)                                               | `settings.json` 托管、ESLint 语言服务器、Rust 解析与跳转 |
-| [Stencil Tern 安装与配置](./tern-research.md)                        | 三机 Nix 打包、受限安装包导入、更新与回滚                |
+| [Stencil Tern 安装与配置](./tern-research.md)                        | Linux 自更新、macOS 固定版本、安装与回滚                 |
 | [AI Agent 用量统计与 WakaTime](./agent-usage.md)                     | profile 用量卡片、ccusage 口径、WakaTime key             |
 | [Google AI Ultra 与 Antigravity 接入调研](./antigravity-research.md) | 官方政策边界、Ultra 试点通道、Magpie 结论                |
 

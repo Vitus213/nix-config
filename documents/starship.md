@@ -3,6 +3,16 @@
 共享配置入口为 `home/base/core/starship.nix`，由 Home Manager 生成
 `~/.config/starship.toml`，用于 Bash、Zsh 和 Nushell。
 
+## 配色
+
+`home/base/core/theme.nix` 直接使用 Catppuccin 锁定源码中的
+[预生成色板](https://github.com/catppuccin/starship/tree/5906cc369dd8207e063c0e6e2d27bd0c0b567cb8/themes)。颜色跟随
+`vars/theme.nix` 的 `flavor`。当前为
+`catppuccin_mocha`。首次求值可能下载带哈希校验的主题源码，无需编译主题生成器。
+
+更新 Catppuccin 后运行
+`just test`，确认求值无需构建。若上游变更了色板目录，回滚到上一个可用的 Catppuccin 锁定版本。
+
 ## 目录扫描超时
 
 顶层

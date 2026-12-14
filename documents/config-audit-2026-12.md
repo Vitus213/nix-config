@@ -1,5 +1,10 @@
 # 2026-12 配置审计
 
+> 下表保留审计时的状态。主机装配、跨平台密钥清单、`just local`
+> 模式分派，以及 NixPak 权限收紧与去重、`vars/networking.nix`
+> 统一主机表、跨层去重与测试收口均已落地，当前入口见[主机共享配置与部署](./host-shared-modules.md)与[2026-12 变更记录](./changelog/2026-12.md#architecture-cleanup-2026-12-14)。Hermes 的运行时链接仍按 UID
+> 1000 配置。
+
 本文记录 2026-12-01 对本仓库的一次完整审计：架构、工具入口、死配置、文档与性能，以及据此执行和留待裁决的变更。目标是“统一入口、删掉不用的、补齐实时时间记录”。配置变更的索引见
 [变更记录](./changelog/2026-12.md#2026-12-01)（2026-12-01 段）。
 
@@ -51,8 +56,9 @@ cask 与 Joplin/Cursor 窗口规则按同一“统一入口”原则移除，但
   `documents/changelog/YYYY-MM.md`，根文件只保留最近标题、月份导航与写入规则，旧锚点链接全部迁移。
 - CI（`.github/workflows/flake_evaltests.yml`）拆成两个 job：只读格式检查（`checks.x86_64-linux.pre-commit-check`，nixfmt
   `--check`、typos、prettier `--check`）与 `nix eval .#evalTests` 断言；Darwin 新增
-  `outputs/aarch64-darwin/tests/policy`，断言 SSH 保留密码登录、shell 与终端配置、不安装 Joplin/Cursor。修正了 git-hooks 的 prettier 在只读模式下同时传
-  `--check` 与 `--list-different` 的冲突，并补了 `ratatui` 的 typos 白名单。
+  `outputs/aarch64-darwin/tests/policy`，断言 SSH 保留密码登录、隔离 Apollo 专用 sudo 密文与软链、不安装 Joplin/Cursor
+  cask。修正了 git-hooks 的 prettier 在只读模式下同时传 `--check` 与 `--list-different`
+  的冲突，并补了 `ratatui` 的 typos 白名单。
 - `modules/darwin/security.nix`
   保留密码登录策略，只修正误导性的命名与注释；Linux 桌面的密码登录与防火墙策略保持不变。
 - 新增 `vars/theme.nix`（经 `myvars.theme` 读取）作为主题与字体的唯一来源（Catppuccin
@@ -74,7 +80,7 @@ cask 与 Joplin/Cursor 窗口规则按同一“统一入口”原则移除，但
 | 中     | secrets 三平台各自维护清单，HM 写死 UID 1000                                         | `secrets/home.nix:77`、`hosts/olympians-hermes/home.nix:35`                                         | 共享清单，消费者用 `config.age.secrets.*.path`                               |
 | 中     | 主机地址散落在 SSH 文本、knownHosts、备份与 OMP 同步脚本                             | `vars/networking.nix:3,31,58`、`omp-sync.py:13`                                                     | 统一主机表                                                                   |
 | 中     | `overlays/wemeet` 用正则改写上游 `preFixup`，主题锁死 3.26.10.401                    | `overlays/wemeet/default.nix:4-9`、`theme.json:2`                                                   | 升级即失败，建议改为上游已有配置项或固定版本                                 |
-| 低     | `overlays/slack` 锁定的 4.53.287 已与 nixos-unstable 分支一致                        | `overlays/slack/default.nix:10-13`                                                                  | 下次更新 nixpkgs 后删除                                                      |
+| 低     | `overlays/slack` 锁定 4.53.287 并修补剪贴板（当前锁定 nixpkgs 为 4.51.180）          | `overlays/slack/default.nix:10-13`                                                                  | 待上游升级至修复版本且剪贴板锁死解决后再评估删除                             |
 | 低     | 29 个 just recipe 中 `local` 的 mode 只区分 debug，其他值全部 switch                 | `utils.nu:21,26`                                                                                    | 改名或严格枚举                                                               |
 
 ## 性能：TaiL v1 → tailctl
@@ -102,8 +108,6 @@ v1 的 AFK 任务只有空循环，窗口切换时又先重置活动时间再判
 - `wl-clipboard`、`btop`、`fzf`、`tealdeer`、`gdu`、`gnumake`、`neovim`
   在系统与 home 两层重复安装（同一 store 路径，无额外开销）；30 余条 `gc*`
   别名在未装 gcloud 的主机上为空操作。
-- `~/.config/systemd/user/tern-remote.service` 钉死 store 路径，Tern 升级后需重跑
-  `tern remote install --user`，文档未记录。
 - 调研类文档（workspace-highlight 两份、wechat-image-clipboard、linux-font-selection、linux-bluetooth）与退役说明（orca、croc、btrbk）可归档合并。
 
 ## 参考

@@ -43,8 +43,7 @@
   `share/xdg-desktop-portal/niri-portals.conf`：Niri 官方提供的 backend 路由，ScreenCast 使用 GNOME，其余接口由已有 GTK/GNOME
   backend 处理。
 - `home/linux/gui/base/misc.nix`：飞书包覆盖，加入 `--enable-features=WebRTCPipeWireCapturer`。
-- `home/linux/gui/base/creative.nix`：OBS 与插件。
-- `home/linux/gui/base/media.nix`：腾讯会议包。
+- `home/linux/gui/base/media.nix`：OBS 与插件、腾讯会议包。
 - `overlays/niri/default.nix`：ScreenCast 的 SHM 回退补丁。
 
 系统 JACK 音频兼容通过 `pw-jack <应用>` 按需启用，PipeWire 不再向整个会话注入
@@ -129,7 +128,7 @@ Niri）无法建立共享流：
 source。其余高级插件已从声明列表移除，并非功能等价替代。
 
 本轮不删除或重写用户 OBS 场景、配置及录制文件。打开依赖已移除插件的旧场景时，可能出现缺失 source/filter 提示；请先保存场景备份，再按需将对应插件重新加入
-`home/linux/gui/base/creative.nix` 并部署，不要用缺插件的场景覆盖原场景。
+`home/linux/gui/base/media.nix` 并部署，不要用缺插件的场景覆盖原场景。
 
 在 Sources 面板新增：
 

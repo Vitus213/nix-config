@@ -117,8 +117,9 @@ omp -p "帮我检查这个仓库"
 
 ## AI 通道环境变量（alias-for-work.nushell）
 
-本机 nushell 启动时会 `source /run/agenix/alias-for-work.nushell` （密文来自
-`my-secrets/alias-for-work.nushell.age`，经 agenix 解密），向 shell 注入默认的 AI 通道环境变量：
+本机 nushell 启动时由 `home/base/core/shells/default.nix` 条件 `source`
+`~/.secrets/alias-for-work.nushell`（软链指向 `/run/agenix/alias-for-work.nushell`，密文来自
+`my-secrets/alias-for-work.nushell.age`，无密钥主机自动跳过），向 shell 注入默认的 AI 通道环境变量：
 
 - `OPENAI_API_KEY` / `OPENAI_BASE_URL`：scitrace 中转（`https://sub.scitrace.cc`），key 与
   `~/.omp/agent/models.yml` 的 openai provider 一致。

@@ -27,12 +27,14 @@ vars/
 
 主要内容:
 
-- `hostsAddr.apollo.ipv4`：生成 Apollo 的 SSH alias 和 known-host 地址
-- `ssh.extraConfig`：Apollo、Artemis、Athena 与 j1900 的 SSH alias
-- `ssh.knownHosts`：GitHub 和现有主机公钥
+- `hostsAddr`：统一登记 `apollo`、`artemis`、`athena` 与 `j1900` 的 `ipv4`、`publicKey`（及可选
+  `extraHostNames`）
+- `ssh.extraConfig`：由 `hostsAddr` 自动生成各局域网主机的 SSH alias
+- `ssh.knownHosts`：由 `hostsAddr` 与 GitHub 公钥自动派生
 
-实际消费者是 `modules/base/users.nix` 的 `programs.ssh`。未消费的网关、DNS、IPv6、网卡和
-`hostsInterface` 生成器已经删除；主机真实网络配置仍在
+消费者包括 `modules/base/users.nix`（`programs.ssh`）、`home/base/tui/ssh.nix` 与
+`hosts/olympians-apollo/home.nix`（备份目标地址）。未消费的网关、DNS、IPv6、网卡和 `hostsInterface`
+生成器已经删除；主机真实网络配置仍在
 `hosts/*/default.nix`，本文件不接管地址或 DNS。重新添加网关等字段前应先有明确消费者；回滚只需恢复声明，不涉及网络或应用数据删除。
 [此处的公钥属于公开 SSH host key，并非 secret](../secrets/README.md)。
 

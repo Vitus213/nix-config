@@ -115,11 +115,8 @@ Apollo 原未提交的网关迁移增量已保存为独立提交并合入统一�
 /home/vitus/my-secrets/ssh-key-romantic.age
 ```
 
-`my-secrets/secrets.nix` 中声明:
-
-```nix
-"ssh-key-romantic.age".publicKeys = systems;
-```
+`my-secrets/catalog.nix` 的 `nixos` 组登记 `ssh-key-romantic.age`。`secrets.nix` 读取
+`recipients.nix`，生成该文件的 `publicKeys` 规则。
 
 NixOS secrets 配置:
 

@@ -50,7 +50,11 @@ Stop 保持原有 pause 语义。锁屏命令立即锁定，菜单倒计时与�
 `all`。TOTP 操作只发给 `focused`，避免多屏重复复制或切换：
 
 ```bash
+noctalia msg panel-toggle vitus/desktop:totp-panel
+noctalia msg plugin vitus/desktop:totp focused toggle
 noctalia msg plugin vitus/desktop:totp focused refresh
+noctalia msg plugin vitus/desktop:totp focused copied
+noctalia msg plugin vitus/desktop:totp focused paste 1
 noctalia msg plugin vitus/desktop:totp focused copy
 noctalia msg plugin vitus/desktop:totp focused select-copy
 noctalia msg plugin vitus/desktop:totp focused switch

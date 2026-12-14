@@ -2,7 +2,7 @@
 
 `hestia` 是运行在 Windows WSL 2 里的 NixOS 终端主机，不含桌面环境。入口：
 
-- `outputs/x86_64-linux/src/hestia.nix`
+- `outputs/x86_64-linux/default.nix` 中的 `hosts.hestia`
 - `hosts/hestia/default.nix`
 - `hosts/hestia/home.nix`
 
@@ -28,10 +28,9 @@
 
 ## my-secrets
 
-- `my-secrets/secrets.nix` 新增 `hestia-wsl` recipient，对应当前 WSL 的
-  `/home/vitus/.ssh/id_ed25519`（2026-09-13 生成，无口令，供 agenix 非交互解密）
-- 用 `master_key` 解密后 rekey 了全部 5 个 `.age` 文件
-- 验证：`agenix -d nix-access-tokens.age -i ~/.ssh/id_ed25519` 可正常解密
+`my-secrets/recipients.nix` 中的 `hestia-wsl` 对应本机
+`~/.ssh/id_ed25519`。共享授权允许手工解密，Hestia 不自动挂载这些密文。可在私库执行 `just check`
+核对清单。
 
 ## omp + hindsight（AI 助手与记忆）
 

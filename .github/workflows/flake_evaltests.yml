@@ -29,16 +29,13 @@ jobs:
             access-tokens = github.com=${{ secrets.GITHUB_TOKEN }}
             experimental-features = nix-command flakes
 
-      - name: Check package source policy
-        run: bash scripts/check-nixpkgs-policy.sh
-
-      - name: Run readonly formatting and quality checks
+      - name: Check formatting, spelling and generated PAM files
         run:
-          nix build .#checks.x86_64-linux.pre-commit-check --no-link --print-build-logs
-          --no-write-lock-file
+          nix build .#checks.x86_64-linux.pre-commit-check .#checks.x86_64-linux.pam-files --no-link
+          --print-build-logs --no-update-lock-file
 
   eval-tests:
-    name: Evaluate Linux and Darwin policies
+    name: Test deployment modes and evaluate Linux and Darwin policies
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -56,6 +53,5 @@ jobs:
       # GITHUB_TOKEN only reads this repository; no private-input credentials are supplied.
       # Keep these assertions on public configuration fields, without realizing host outputs.
 
-      - name: Run Nix Flake Eval Tests
-        run: |
-          nix eval .#evalTests --apply 'passed: assert passed; passed' --show-trace --print-build-logs --no-write-lock-file
+      - name: Check deployment modes, package sources and both platforms
+        run: bash scripts/test.sh

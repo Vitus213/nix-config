@@ -89,42 +89,36 @@ IDA、Hopper 未安装，JEB 缺调用者激活并启动的 MCP 服务；macOS �
 `mcp.json`、依赖及绝对路径仍非 Nix 托管，其他机器或重装后需按其本机路径重新初始化。回滚只移除
 `mcpServers.rea` 后重新加载，勿用完整旧备份覆盖后续其他配置。
 
-### 本机轻量角色（smol）
+### 角色与自动回退
 
-`~/.omp/agent/config.yml` 的 `modelRoles.smol` 使用
-`newapi/deepseek-v4.1-flash:low`：通过已有 NewAPI 中转和网关 key 调用 DeepSeek
-Flash，采用低思考档，不再让轻任务使用 Opus 的最高思考档。
-[DeepSeek 官方思考参数说明](https://api-docs.deepseek.com/guides/thinking_mode) 支持
-`low`；中转是否兼容以 OMP 实际请求为准。
+默认配置文件 `~/.omp/agent/config.yml` 里的 `modelRoles` 指定主模型，`retry.fallbackChains`
+为每个角色指定另一个模型。三端使用的选择器为 `magpie/auto/glm-5.4`（GLM）和
+`magpie/codex/gpt-6.3-astra`（Astra）。两者共用 J1900 网关，网关本身不可达时，换模型也无法恢复连接。
 
-这次仅改 `smol`，保留用户当前的默认角色
-`newapi/deepseek-v4.1-flash:max`，以及其余角色、白名单、排序和 fallback。新开 OMP 会话会读取该设置；已运行会话不保证自动刷新角色。
-`config.yml` 不受 Nix 托管，本节是本机变更的仓库回填记录，其他机器仍需手动设置同一个
-`modelRoles.smol`，不会随 rebuild 自动同步。
+| 角色                       | 主模型和思考档                                                 | 回退模型和思考档                           |
+| -------------------------- | -------------------------------------------------------------- | ------------------------------------------ |
+| `default`                  | Astra，保留各机档位（Apollo `xhigh`、Athena `medium`）         | GLM `high`                                 |
+| `slow`                     | Astra `xhigh`                                                  | GLM `high`                                 |
+| `plan`、`vision`、`review` | Astra `high`                                                   | GLM `high`                                 |
+| `advisor`                  | Astra `medium`                                                 | GLM `high`                                 |
+| `smol`、`judge`、`memory`  | GLM `high`                                                     | Astra `medium`                             |
+| `commit`、`widget`、`tiny` | GLM `low`                                                      | Astra `low`                                |
+| `task`                     | 保留各机选择（Apollo 用 Astra `medium`，Athena 用 GLM `high`） | GLM `high` 或 Astra `medium`，与主模型互补 |
 
-验证：OMP 18.13.1 从保存的 `smol` 选择器及思考档发起真实请求，临时禁用 retry /
-modelFallback 后，响应的 provider / model 为 `newapi` / `deepseek-v4.1-flash`，返回
-`NEWAPI_SMOL_OK`；完整烟测进程耗时 11.42 秒，包含启动开销，不作为模型吞吐基准。临时配置已移除，未修改模板、密钥包或 flake，也未切换系统。
+`retry.modelFallback: true` 允许在请求失败时切换模型。`judge` 单独配置回退链，`vision`
+的两个候选都必须支持图片输入。`compaction.modelThresholds` 中 GLM 的阈值保留为 `f220000`。
+`config.yml` 按机器维护，rebuild 和 `omp-sync-models` 都不会分发这些设置。Artemis 的部署状态见
+[变更记录](./changelog/2026-12.md#omp-dual-model-roles)。
 
-回滚：仅将本机 `modelRoles.smol` 改回 `scitrace/claude-opus-5-5:max`，再新开会话；保留其余设置。
+用 `omp config get modelRoles --json`、`omp config get retry.fallbackChains --json` 核对生效值，再用
+`omp models magpie` 检查型号、档位和图片能力。新开普通会话，在 `/model`
+查看角色和候选，确认启动时没有未知或不兼容模型的提示。OMP
+19.6.1 会重新加载后续调用的路由，已运行的子任务和当前对话不会被强制切换。
 
-### 本机自动模型 fallback
-
-`~/.omp/agent/config.yml` 设置 `retry.modelFallback: false`，并移除 `retry.fallbackChains`。此前
-`newapi/* → sci-openai/gpt-5.6-sol`
-的自动备选链已关闭：原模型调用失败时，不再自动换到其他模型或 provider。`retry.enabled: true` 与
-`retry.maxRetries: 10`
-保留，可重试错误仍在同一模型上重试；不可重试错误直接报出。默认角色、`smol`、白名单和所有 key 不变。
-
-这是本机手工配置，不属于 `models.yml`
-模板；其他机器需自行同步这两个变更，不会随 rebuild 自动分发。重开 OMP 会话确保读取新设置。
-
-验证：OMP 18.13.1 CLI 读取的有效开关为 false、备选链为空；受控本地 HTTP
-400 失败烟测中，即使临时测试配置保留一条可用备选链，禁用开关后也只请求原模型、返回原错误，不访问备选模型。同一测试开启开关时确实会调用备选模型成功，排除了备选链本身不可用造成的假通过。烟测不调用真实供应商，不使用真实 key，临时服务和文件均已清理。
-
-回滚：将 `retry.modelFallback`
-改回 true，并按需恢复明确的备选链，再重开会话；只打开开关而没有链不会恢复原来的 NewAPI →
-GPT 中转路由。语义依据：[OMP 18.13.1 重试策略](https://github.com/can1357/oh-my-pi/blob/v18.13.1/docs/non-compaction-retry-policy.md)。
+回滚时只从本机 `config.yml.bak-20261214-roles.*`
+备份恢复对应角色、回退链和压缩阈值。恢复前先确认网关仍提供这些模型，否则会重新出现启动告警。参见
+[OMP 角色设置](https://github.com/can1357/oh-my-pi/blob/v19.6.1/docs/settings.md#models)和
+[配置热加载](https://github.com/can1357/oh-my-pi/blob/v19.6.1/docs/settings.md#live-file-changes)。
 
 ## Magpie 共享网关
 
@@ -134,7 +128,7 @@ J1900 上的单一 Magpie 实例独立管理上游、账号和路由；OMP 模�
 
 `@MAGPIE_BASE_URL@` 由 `omp-sync.py` 按 hostname 渲染：`j1900` 得
 `http://127.0.0.1:3425/v1`（网关所在机，回环免 key），Apollo、Athena、Artemis 等客户端得
-`http://192.168.100.3:3425/v1`。2026-11-08 从 Athena 迁移，Artemis 离线待部署。
+`http://192.168.100.3:3425/v1`。
 
 `@MAGPIE_KEY@` 来自 `omp-keys.age` 的 `magpie:` 行，由 `omp-sync.py`
 注入，缺失时拒绝生成。Apollo、Artemis 共用同一把网关 key；各机 `.omp/agent/config.yml` 增量加入
@@ -147,7 +141,7 @@ J1900 上的单一 Magpie 实例独立管理上游、账号和路由；OMP 模�
 
 0.1.1846 在网关本机写自己的 LAN 地址时，会生成 `auth: none` +
 LAN 地址的无效组合，被网关以 401 拒绝；此约束随网关迁到 J1900。旧 Athena 的复现见
-[Magpie 共享模型网关](./magpie.md#已知上游缺陷agent-sync-写出免鉴权地址却要求-key01846)。
+[Magpie 共享模型网关](./magpie.md#已知上游缺陷agent-sync-写出免鉴权地址却要求-key011846)。
 
 网关 key 轮换、备份与已知限制见 [Magpie 共享模型网关](./magpie.md)。
 
@@ -257,8 +251,8 @@ Flash 的正式 API ID 是 `deepseek-flash`，当前对应 V4.1-Flash-1017。本
   时网关把错误路径吞成空 200 流，表现为模型空响应、`outputTokens=0`、empty-stop 重试耗尽。
 - 中转目录里列出的型号不一定有可用通道（如 `qwen3-coder-480b-a35b-instruct`、 `qwen3.5-plus`
   实测 404），新增型号前先 `curl /v1/chat/completions` 实测。
-- 官方 `deepseek` 与 `newapi` 独立并存，分别使用各自的 key；本机已关闭自动模型 fallback，不再配置
-  `newapi/* → sci-openai/gpt-5.6-sol` 备选链。
+- 官方 `deepseek` 与 `newapi`
+  独立并存，分别使用各自的 key。当前[角色与自动回退](#角色与自动回退)使用 Magpie。
 - 原 `openai` provider（scitrace 中转 GPT 系，`api: openai-responses`）已于 2026-10-27 改名为
   `sci-openai`（key 行与占位符同步改名），`openai` 这个名字让给将来的官方直连（内置 provider）。
 
@@ -287,7 +281,7 @@ ChatGPT 官方认证由 `omp login` 管理，OAuth 凭据存在 omp 凭据库（
 ## 修改 key
 
 1. 在 my-secrets 仓库更新明文并重新加密：`age -e -o omp-keys.age $(recipients) 明文文件`（recipients 取自
-   `secrets.nix` 的 `systems`）。
+   `recipients.nix` 的共享公钥列表）。
 2. 提交推送 my-secrets。
 3. nix-config 更新 `mysecrets` flake input。
 4. 目标机器重新解密（`darwin-rebuild switch` / `nixos-rebuild switch` 触发 agenix）后运行
@@ -328,6 +322,6 @@ agent 无需人工输密码即可部署，仅对这条命令开放免密（最�
 
 - `home/base/core/omp.nix`：activation 生成逻辑 + `omp-sync-models` 脚本
 - `home/base/core/omp-models.yml.in`：模型模板
-- `secrets/darwin.nix`、`secrets/nixos.nix`：`age.secrets."omp-keys"` 声明（解密至
+- `secrets/catalog.nix` 为 Darwin 和 NixOS 生成 `age.secrets."omp-keys"` 声明（解密至
   `/run/agenix/omp-keys`，owner 为用户）
 - `my-secrets/secrets.nix`：`"omp-keys.age".publicKeys`

@@ -33,6 +33,29 @@ Orca（[stablyai/orca](https://github.com/stablyai/orca)，MIT，[orca.dev](http
 - **版本随 `flake.lock`**：更新 `agy` 执行 `nix flake update antigravity-nix`；更新 Orca 改
   `overlays/stably-orca/default.nix` 里的 `version` 和 `hash`。
 
+## Apollo 上的 CLI 全局权限
+
+`~/.gemini/antigravity-cli/settings.json` 是当前用户的可写文件。以下五项适用于本机新开的 `agy`
+会话，Nix 不会将这些权限同步到其他主机。
+
+```json
+{
+  "agentMode": "accept-edits",
+  "toolPermission": "always-proceed",
+  "allowNonWorkspaceAccess": true,
+  "enableTerminalSandbox": false,
+  "artifactReviewPolicy": "always-proceed"
+}
+```
+
+CLI 可以读写工作区外的文件，执行命令时关闭终端沙箱，默认自动批准工具调用和编辑，生成计划后可直接继续。显式的
+`ask`、`deny` 规则和系统权限仍然生效。只在信任项目内容时使用。新开 `agy` 后用 `/config`
+检查。恢复默认行为时只删除这五项，保留 `permissions` 和其他偏好，重新启动 CLI。详见
+[官方设置说明](https://antigravity.google/docs/settings?tab=cli)。
+
+`agy` 启动时会省略等于默认值的字段。1.5.28 中 `enableTerminalSandbox` 默认为 `false`，因此在
+`accept-edits` 模式下，即使该字段消失，终端沙箱仍默认关闭。
+
 ## 用 Antigravity 额度
 
 Orca 不替你装 `agy`，也不接管登录。首次使用：

@@ -97,11 +97,32 @@ Niri 快捷键的新命令清单见
 
 ## 本地 TOTP、负载与社区番茄钟
 
-`vitus/desktop` 只有 `totp` 和 `load` 两个 bar entry，manifest API 24。本地 TOTP 每秒 direct
-argv 调用原脚本，失败清除旧码；文字按 UTF-8 字符数限制为水平 16、竖向 12，截断服务名且保留完整六位码。完整名称和操作说明保留在 tooltip。左键复制、中键选择并复制、右键切换；中键释放默认 settings 动作，菜单以 detached 方式运行，不受捕获输出的 5 秒超时限制。
+`vitus/desktop`（manifest API 24）的本地 TOTP 顶栏组件（`totp.luau`）精简为单个 `lock`
+图标，不在顶栏显示服务名或数字，待机时不每秒轮询。鼠标悬浮约 160ms 自动弹出附着滚动面板
+`vitus/desktop:totp-panel`（`totp-panel.luau`，`placement = "attached"`、`keyboard_focus = "none"`），移出约 300ms 自动收起；左键直接开关面板，中键保留 fuzzel 菜单选择。
+
+面板仅在展开期间每秒调用 `python3 -B totp-helper.py list`（纯 Python RFC 6238 / Steam 实现，兼容
+`Name[|Account]:BASE32`、`otpauth://totp/...` 与 `steam://...`；已移除旧 `totp.sh` 与 `oath-toolkit`
+依赖，`totp-copy.sh`、`totp-select-copy.sh`、`totp-switch.sh` 统一委托 `totp-helper.py` 且禁用
+`.pyc` 缓存），在顶部展示 30 秒倒计时条，在 `ui.scroll`
+列表展示全部 2FA 服务名与实时动态码。点击任一条目后该行内联显示绿色 `✔`
+高亮（约 220ms 后自动收起），同时顶栏锁图标短暂切为绿色
+`✔`（约 1.2s），成功时不弹系统通知弹窗；后台调用 `totp-paste.sh <index>`
+重新计算最新验证码、写入 Wayland 剪贴板，并按当前焦点窗口类型分流自动输入（Wayland 走
+`wtype`，XWayland 走 `xdotool`，避免 `wtype` 自定义 keymap 在 `xwayland-satellite` 下误发
+`Escape`）。
+
+运行
+`uv run ~/nix-config/scripts/sync-totp-from-vaultwarden.py --dry-run`，在本机终端输入 Bitwarden 个人主密码，核对最新备份中的服务名和数量。追加
+`--live-j1900` 可读取实时快照。同步时保留仅存在于原密文中的本地条目。去掉 `--dry-run` 后按
+`my-secrets/secrets.nix` 的接收者加密，先用本机 SSH 密钥解密比对，再替换
+`my-secrets/totp-secrets.conf.age`。发布私库后更新 `mysecrets` 锁定并切换系统。
 
 ```bash
+noctalia msg panel-toggle vitus/desktop:totp-panel
+noctalia msg plugin vitus/desktop:totp focused toggle
 noctalia msg plugin vitus/desktop:totp focused refresh
+noctalia msg plugin vitus/desktop:totp focused paste 1
 noctalia msg plugin vitus/desktop:totp focused copy
 noctalia msg plugin vitus/desktop:totp focused select-copy
 noctalia msg plugin vitus/desktop:totp focused switch
@@ -155,7 +176,7 @@ generation 以及新系统保留 GC root，验收前不 GC。
 仅为首次 test 代，不再作为后续部署目标。
 
 真实密码验收已通过，详见
-[PAM 记录](./lockscreen-pam.md#本轮验收状态与阻断条件)。用户随后在本地终端对同一修正版完成以下
+[PAM 记录](./lockscreen-pam.md#升级前验收记录与复测边界)。用户随后在本地终端对同一修正版完成以下
 `switch`，无需重新构建：
 
 ```bash

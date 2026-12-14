@@ -2,7 +2,7 @@
 
 `generic` 是从 `apollo` 复制并裁剪出的通用 NixOS 桌面配置，入口是:
 
-- `outputs/x86_64-linux/src/olympians-generic.nix`
+- `outputs/x86_64-linux/default.nix` 中的 `hosts.generic`
 - `hosts/olympians-generic/default.nix`
 - `hosts/olympians-generic/home.nix`
 
@@ -51,7 +51,7 @@ sudo nixos-rebuild switch --flake .#generic --show-trace --verbose
 
 - `hosts/olympians-<name>/default.nix`
 - `hosts/olympians-<name>/home.nix`
-- `outputs/x86_64-linux/src/olympians-<name>.nix`
+- 在 `outputs/x86_64-linux/default.nix` 中参照 `hosts.generic` 登记新主机，键名决定 hostname
 - `hardware-configuration.nix`
 
 需要个人 secrets 或 preservation 时，再按专题文档单独接回，不要直接在 `generic` 上启用。

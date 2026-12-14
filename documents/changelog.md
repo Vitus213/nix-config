@@ -4,8 +4,26 @@
 
 ## 最近变更
 
+2026-12-14：
+
+- [全仓架构精简、跨平台去重、NixPak 收紧与文档测试收口](./changelog/2026-12.md#architecture-cleanup-2026-12-14)
+- [优化 Fcitx5 与 Squirrel 输入法前端外观、交互与自动部署](./changelog/2026-12.md#fcitx5-frontend-polish)
+- [Fcitx5 首项高亮贴齐候选窗左边框](./changelog/2026-12.md#fcitx5-flush-highlight)
+- [Apollo 的 Tern 隐藏 OMP 实时计时器](./changelog/2026-12.md#tern-hide-omp-timers)
+- [OMP 角色在 GLM 5.4 和 GPT-6.3 Astra 之间回退](./changelog/2026-12.md#omp-dual-model-roles)
+- [Fcitx5 候选窗改用霞鹜文楷屏幕阅读版](./changelog/2026-12.md#fcitx5-wenkai)
+- [修正 Vaultwarden TOTP 同步与密文校验](./changelog/2026-12.md#vaultwarden-totp-sync)
+- [Apollo 的 Antigravity CLI 默认自动批准编辑和工具调用](./changelog/2026-12.md#agy-user-permissions)
+- [Fcitx5 使用深色圆角候选窗和柔粉高亮](./changelog/2026-12.md#fcitx5-mocha-pink)
+- [Linux 版 Tern 改用应用内自动更新](./changelog/2026-12.md#tern-linux-auto-update)
+- [恢复重启后缺失的部署检出，增加部署模式回归检查](./changelog/2026-12.md#deploy-recovery)
+
 2026-12-12：
 
+- [精简 TOTP 顶栏为锁图标，新增悬浮滚动列表、内联 ✔ 反馈与自动复制粘贴](./changelog/2026-12.md#totp-hover-panel-auto-paste)
+- [集中主机与密钥配置，分开测试、构建和切换](./changelog/2026-12.md#host-registry-deployment)
+- [修复微信（Wayland）与 Chrome（XWayland）剪贴板锁死与图片粘贴问题](./changelog/2026-12.md#wechat-chrome-wayland-clipboard)
+- [Voiceless 顶栏悬停显示彩色面板，左键打开详情](./changelog/2026-12.md#voiceless-hover)
 - [恢复 Orca 并接入 Antigravity CLI](./changelog/2026-12.md#orca-antigravity-cli)
 - [Zed 的 Rust 解析与跳转改用 devShell 启动器](./changelog/2026-12.md#zed-rust-analyzer-launcher)
 
@@ -46,7 +64,7 @@
 
 | 月份                              | 记录日期       |
 | --------------------------------- | -------------- |
-| [2026-12](./changelog/2026-12.md) | 12-01 至 12-10 |
+| [2026-12](./changelog/2026-12.md) | 12-01 至 12-14 |
 | [2026-11](./changelog/2026-11.md) | 11-03 至 11-30 |
 | [2026-10](./changelog/2026-10.md) | 10-01 至 10-30 |
 | [2026-09](./changelog/2026-09.md) | 09-08 至 09-30 |

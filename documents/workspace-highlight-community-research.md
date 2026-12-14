@@ -54,8 +54,8 @@ icon。[W3]
 
 ### 默认设置与当前仓库对比
 
-默认值来自上游 `BarWidgetRegistry.qml`，不是从截图反推。[N1] 本仓库配置见
-[`settings.json`](../home/linux/gui/base/noctalia/config/settings.json)。
+默认值来自上游 `BarWidgetRegistry.qml`，不是从截图反推。[N1] 本仓库历史配置路径为
+`home/linux/gui/base/noctalia/config/settings.json`（Noctalia v5 迁移后已移除）。
 
 | 项目                         | Noctalia v4 默认 | 当前仓库    | 实际影响                                                            |
 | ---------------------------- | ---------------- | ----------- | ------------------------------------------------------------------- |

@@ -1,23 +1,13 @@
-# 辅助函数库
+# 公共 Nix 辅助函数
 
-这个目录提供 `flake.nix` 和 `outputs/`
-使用的辅助函数，目标是减少重复代码，并让新增主机时的结构保持一致。
+`default.nix` 导出两类辅助函数（经 `mylib` 注入各模块）：
 
-## 核心生成器
+- `mylib.scanPaths`：在模块入口中使用 `imports = mylib.scanPaths ./.;` 时，按名称顺序导入当前目录中
+  `default.nix` 以外的 `.nix` 文件，以及包含 `default.nix` 的子目录（不含 `default.nix`
+  的普通或空子目录会被忽略）。
+- `mylib.mkBackupExistingScript`：生成 Home Manager activation 阶段的统一备份脚本，供
+  `home/base/core/{npm,git,secrets-links}.nix` 与 `home/base/gui/zed.nix`
+  在接管非托管文件前安全备份为 `*.home-manager.backup`。
 
-| 文件              | 用途                     |
-| ----------------- | ------------------------ |
-| `macosSystem.nix` | 生成 nix-darwin 系统配置 |
-| `nixosSystem.nix` | 生成 NixOS 系统配置      |
-| `default.nix`     | 汇总并导出所有 helper    |
-
-## 支持的平台
-
-- `x86_64-linux`: 主要 NixOS 桌面
-- `aarch64-darwin`: Apple Silicon macOS 主机
-
-## 使用原则
-
-- 新增主机时优先复用这些生成器
-- 不要在 `outputs/` 里重复实现系统生成逻辑
-- 如果某个 helper 只服务单个主机，先放在主机目录里，确认有复用价值后再提升到 `lib/`
+不希望自动导入的辅助表达式放在扫描范围外。平台和主机由 [outputs](../outputs/README.md)
+显式登记，主机专用逻辑留在 [hosts](../hosts/README.md)。

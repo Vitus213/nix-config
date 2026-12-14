@@ -16,25 +16,26 @@ modules/
 跨平台共享配置，主要包括:
 
 - 字体
-- Nix 基础设置
+- 时区（`i18n.nix`）
+- Nix 基础设置（仅在 `nix.enable = true` 时生效）
 - overlays
-- 常用系统包
+- 常用系统包（`curl`/`wget`/`aria2`/`gnused`/`gnutar` 仅限 Linux，macOS 走 Homebrew）
 - 用户基础信息
 
-这些模块应避免引用明显的平台专属选项。需要平台判断时优先使用 `pkgs.stdenv.isLinux` 或
-`pkgs.stdenv.isDarwin`。
+这些模块应避免引用明显的平台专属选项。需要平台判断时优先使用 `pkgs.stdenv.hostPlatform.isLinux` 或
+`pkgs.stdenv.hostPlatform.isDarwin`。
 
 ## `darwin/`
 
 macOS 专用配置，主要包括:
 
 - macOS 应用
-- nix-darwin 系统设置
+- nix-darwin 系统与用户设置
 - Nix core 配置
-- SSH
-- 用户
-- 安全设置
-- 移除 darwin 上不兼容的包（overlay 在 `lib/macosSystem.nix` 中统一定义）
+- SSH（含入站认证策略）
+- 安全设置（GnuPG）
+- Darwin 的包集由 `outputs/aarch64-darwin/default.nix` 选择，跨平台 overlay 见
+  `modules/base/overlays.nix`
 
 入口说明见 [modules/darwin/README.md](./darwin/README.md)。
 

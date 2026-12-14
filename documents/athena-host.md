@@ -15,12 +15,12 @@ noctalia），需要时直接接显示器。
 
 入口：
 
-- `outputs/x86_64-linux/src/olympians-athena.nix`：与 apollo 相同的模块组合（`secrets/nixos.nix`、
+- `outputs/x86_64-linux/default.nix` 的 `hosts.athena` 与 Apollo 共用桌面组合（`secrets/nixos.nix`、
   `modules/nixos/desktop.nix`、`hardening/nixpaks`、niri、`home/linux/gui.nix`）；微信直接使用新版包，不再导入 bwrap 模块。
 - `hosts/olympians-athena/default.nix`：引导、网络、禁止睡眠、开发工具
 - `hosts/olympians-athena/hardware-configuration.nix`：`nixos-generate-config` 结果，按 UUID 挂载
 - `hosts/olympians-athena/services.nix`：家庭服务
-- `hosts/olympians-athena/home.nix`：NVIDIA、X11 兼容、niri 硬件文件
+- `hosts/olympians-athena/home.nix` 启用 NVIDIA 和 X11 兼容，Niri 由共享模块链接本机硬件文件
 - `hosts/olympians-athena/niri-hardware.kdl`：只声明命名工作区，不固定 output
 
 ## 当前行为
@@ -225,13 +225,16 @@ nixos-rebuild switch --flake .#athena --target-host root@192.168.100.11
 
 ## 从 apollo 部署
 
-athena 平时远程使用，常规改动在 apollo 上一条命令完成（ssh 同步目标机 worktree →
-athena 本地构建并切换）：
+在 Apollo 执行下列命令。远程操作使用 Athena 拉取的
+`origin/main`，会保留个人检出的未提交修改。若部署检出有本地改动或正在部署，命令会停止。
 
 ```bash
-just remote-host athena          # 等价 sudo nixos-rebuild switch，在 athena 上免密切换
-just remote-host athena test     # 只构建并切换运行时，不写 boot entry（免密仅放行 switch）
-just remote-host athena boot     # 需密码，建议直接在 athena 上手动执行
+just plan athena switch remote   # 不连接 Athena
+just remote-host athena sync     # 只同步部署检出
+just remote-host athena build    # 只构建，无需 sudo
+just remote-host athena test     # 临时切换，需要交互认证
+just remote-host athena boot     # 写入下次启动，需要交互认证
+just remote-host athena          # 通过 sudo -n 切换并设置启动项
 ```
 
 前提（已随 athena 配置落地，见 `hosts/olympians-athena/default.nix`）：
@@ -239,8 +242,8 @@ just remote-host athena boot     # 需密码，建议直接在 athena 上手动�
 - `security.sudo.extraRules`：vitus 对 `/nix/store/*/bin/nixos-rebuild switch *` 与
   `/nix/store/*/bin/switch-to-configuration *`
   免密（最小权限，其余 sudo 照旧要密码，模式同 artemis 的 `/etc/sudoers.d/nix-darwin`）。
-- worktree 位于目标机
-  `/tmp/nixcfg-deploy`（指向 origin/main），由命令自动同步；注意 /tmp 重启清空，命令会自动重建。
+- 部署从拉取 `origin/main` 到构建或切换结束全程持锁。目标机重启清空 `/tmp/nixcfg-deploy`
+  后，即使 Git 仍保留登记，也会自动重建缺失的检出。已锁定的缺失检出、现有符号链接、其他仓库或未提交修改会阻止部署。
 - Niri 和 Noctalia 的 out-of-store 链接固定指向
   `~/nix-config`，临时 worktree 只决定构建输入。切换前须私密备份并核对主工作树的本地增量，再将这些运行配置同步至同一提交；仅更新
   `/tmp/nixcfg-deploy` 不会更新桌面配置。
@@ -295,5 +298,5 @@ Kuma 返回正常 302；系统及用户 failed unit 均为空。
   `nix flake update mysecrets`
 - 已迁走的 Vaultwarden /
   Magpie：旧数据保留，但回滚系统不能直接恢复服务双活；先停 J1900，并将最新状态与订阅凭据安全回传，再按私密备份恢复。不要因回滚 Athena 删除当前在用的域名或隧道。
-- 仓库：删除 `hosts/olympians-athena/`、`outputs/x86_64-linux/src/olympians-athena.nix` 和测试里的
-  `athena` 条目
+- 仓库回退时移除 `hosts/olympians-athena/`、`outputs/x86_64-linux/default.nix` 中的 `hosts.athena`
+  和测试里的 `athena` 条目

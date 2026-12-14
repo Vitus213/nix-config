@@ -5,12 +5,11 @@
 ## 主要文件
 
 - `default.nix`: Darwin 模块入口
-- `apps.nix`: macOS 应用
+- `apps.nix`: macOS 应用与 Homebrew（默认 `autoUpdate`/`upgrade` 关闭）
 - `nix-core.nix`: Nix 基础配置
-- `security.nix`: 安全设置
-- `ssh.nix`: SSH 配置；[入站登录与系统默认文件恢复](../../documents/darwin-ssh.md)
-- `system.nix`: 系统设置
-- `users.nix`: 用户设置
+- `security.nix`: GnuPG 安全设置
+- `ssh.nix`: SSH 服务与入站认证策略；[入站登录与系统默认文件恢复](../../documents/darwin-ssh.md)
+- `system.nix`: 系统设置与主用户目录
 - Darwin 使用真实 nixpkgs 包，不再以 `emptyDirectory`
   替换不兼容包，也不覆盖 direnv 构建；共享 overlays 仍按原机制追加。`ncdu`
   使用上游包，GDB 在编辑器调用方限定为 Linux。

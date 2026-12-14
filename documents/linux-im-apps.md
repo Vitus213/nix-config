@@ -38,6 +38,13 @@
   原样保留，不自动迁移、合并或删除；普通家目录已有的微信数据不会被配置脚本覆盖。
 - 微信局部设置 `QT_QPA_PLATFORM=wayland`、`QT_IM_MODULE=text-input-unstable-v3`，保留
   `WAYLAND_DISPLAY`，不再强制 xcb/Fcitx 模块。
+- 微信主二进制静态链接 Qt 5.15（`QWaylandClipboard`），其聊天图片粘贴路径直接调用
+  `QMimeData::hasImage()` / `imageData()`。Niri `26.04` 原版 vendored Smithay 拒绝无焦点客户端的
+  `wl_data_device.set_selection` 时不发送 `cancelled`，会导致
+  `QWaylandDataDevice::selectionSource()`
+  残留非空，微信随后永久返回自身旧剪贴板缓存而忽略外部截图（`image/png`）。`overlays/niri`
+  已对 vendored Smithay 回移 `Smithay/smithay#2319`
+  修复该路径；需重启/重新登录 Niri 会话使新合成器生效。
 - 微信局部设置 `NIXOS_OZONE_WL=1`，供上游 WeChatAppEx 子进程包装选择 Wayland；保留 GL/EGL 与 FFmpeg
   ABI 修补。
 - NVIDIA 使用系统驱动与 EGL 配置；不再需要 FHS 层透传，也不用包内 Mesa 代替宿主驱动。

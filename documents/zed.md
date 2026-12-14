@@ -13,8 +13,9 @@
 | ESLint 语言服务器 | 服务器 `3.0.34`，包 `vscode-langservers-extracted 1.143.17232` | `pkgs.vscode-langservers-extracted`，`bin/vscode-eslint-language-server`（Linux） |
 | rust-analyzer     | `2026-11-02`                                                   | `pkgs.rust-analyzer`，经启动器 `zed-rust-analyzer` 启动，见下文                   |
 
-- Linux 的 `editors.nix` 把 `pkgs.zed-editor` 与 `pkgs.vscode-langservers-extracted` 加入
-  `home.packages`；Zed 的 CLI 在 nixpkgs 里叫 `zeditor`，没有 `zed` 命令。
+- Linux 的 `home/linux/gui/base/editors.nix` 加入 `pkgs.zed-editor`，共享的
+  `home/base/tui/editors/packages.nix` 提供
+  `pkgs.vscode-langservers-extracted`；Zed 的 CLI 在 nixpkgs 里叫 `zeditor`，没有 `zed` 命令。
 - **`settings.json` 的托管逻辑在 `home/base/gui/zed.nix`，Linux 与 macOS 共用。**
   各平台只声明文件：Linux 是
   `modules.zed.settingsFile = "home/linux/gui/base/zed-settings.json"`，macOS 是

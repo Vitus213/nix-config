@@ -83,7 +83,7 @@ agent 用量卡片的数据来源，以及 WakaTime 在本仓库中的接入方�
 
 ## 新增主机或 agent
 
-- 新主机：确认 `my-secrets/secrets.nix` 的 recipients 包含该主机，`modules.secrets` 已启用，然后
+- 新主机：确认 `my-secrets/recipients.nix` 包含该主机，`modules.secrets` 已启用，然后
   `just local`。定时任务会推送 `data/<hostname>.json`，汇总时自动计入。
 - 新 agent：在 `agent_usage.py` 的 `AGENTS` 里加一项，并在 `collect()` 和 `agent_session_files()`
   里接上数据源。

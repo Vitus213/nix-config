@@ -13,15 +13,12 @@
 | `xdg/`              | XDG 文件关联和 autostart                                                |
 | `browsers.nix`      | 浏览器                                                                  |
 | `desktop-tools.nix` | 日常桌面工具                                                            |
-| `dev-tools.nix`     | GUI 开发工具                                                            |
 | `editors.nix`       | GUI 编辑器                                                              |
 | `zed-settings.json` | Zed `settings.json`，由 `home/base/gui/zed.nix` 链接到 `~/.config/zed/` |
-| `media.nix`         | 媒体应用                                                                |
+| `media.nix`         | 媒体与录屏应用（mpv、OBS 等）                                           |
 | `voice-input.nix`   | Voiceless 语音输入与 overlay 服务                                       |
-| `creative.nix`      | 创作软件                                                                |
-| `note-taking.nix`   | 笔记应用                                                                |
 | `timetrack.nix`     | tailctl 时间采集与 ActivityWatch                                        |
-| `misc.nix`          | 电子书、远程桌面、Orca 与即时通信应用                                   |
+| `misc.nix`          | 笔记（Obsidian）、电子书、远程桌面、Android 工具、Orca 与即时通信应用   |
 | `nvidia.nix`        | NVIDIA 相关用户级配置                                                   |
 
 ## Noctalia Shell
@@ -49,8 +46,11 @@ Greeter 图形登录声明及部署边界见 [登录与钥匙环](../../../../do
 本地 `vitus/desktop` 插件桥接现有 TOTP 脚本与系统负载；番茄钟使用固定社区插件
 `thepunkoff/pomodoro`。TOTP 密钥仍由 agenix 提供，旧番茄钟统计仅保存在本机私有备份中。
 
-TOTP 四个脚本仍由本地 Luau 插件调用，菜单使用 fuzzel，验证码依赖 oath-toolkit。命令生成失败会区分缺少 oathtool、无效密钥和其他错误，复制动作不会在生成失败时写入空值；剪贴板写入失败也不会提示“已复制”。菜单缺少程序返回 127，取消菜单保持正常退出。展示脚本仍用退出 0 的 error
-JSON 报告预期配置/生成错误，供 Luau 显示具体原因。
+TOTP 顶栏插件（`totp.luau` + `totp-panel.luau`）精简为单个 `lock` 图标与悬浮滚动列表面板，由
+`totp-helper.py` 统一计算 RFC 6238 / `otpauth://` / Steam 验证码；点击条目通过 `totp-paste.sh` 写入
+`wl-copy`（并镜像 X11 剪贴板）后调用 `wtype`（`desktop-tools.nix` 声明，回退
+`xdotool`）自动输入到当前焦点窗口。保留 `totp-copy.sh`、`totp-select-copy.sh`、`totp-switch.sh`
+与 fuzzel 菜单兼容（统一委托 `totp-helper.py`）。
 
 ## 桌面工具边界
 

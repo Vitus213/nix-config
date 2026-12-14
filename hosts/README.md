@@ -35,9 +35,8 @@
 flake output 名去掉前缀：`hosts/olympians-apollo` → `.#apollo`，`hosts/darwin-artemis` →
 `.#artemis`。
 
-注意 `olympians-hermes/` 只有 `home.nix`：`hermes`
-是 Ubuntu 上的**独立 home-manager**，不是 NixOS，由 `outputs/x86_64-linux/src/olympians-hermes.nix`
-生成 `homeConfigurations.hermes`。
+注意 `olympians-hermes/` 只有 `home.nix`：`hermes` 是 Ubuntu 上的**独立 home-manager**，由
+`outputs/x86_64-linux/default.nix` 生成 `homeConfigurations.hermes`。
 
 ## 添加新主机
 
@@ -51,8 +50,9 @@ WSL 主机不需要 `hardware-configuration.nix`：改为导入 `nixos-wsl` 模�
 1. 在 `hosts/` 下创建新目录，例如 `hosts/olympians-<name>/`
 2. 放入当前机器生成的 `hardware-configuration.nix`
 3. 编写 `default.nix`，导入硬件配置、主机专用模块和可选的 `hosts/_shared/preservation.nix`
-4. 如果需要 home-manager，添加 `home.nix`
-5. 在 `outputs/<system>/src/<name>.nix` 中添加 flake output
+4. 添加 `home.nix`，桌面主机同时准备 `niri-hardware.kdl`
+5. 在 `outputs/<system>/default.nix` 中登记主机，NixOS 的 `hosts` 键名决定主机名，见
+   [outputs](../outputs/README.md)
 6. 如需固定网络信息，在 `vars/networking.nix` 中补充主机地址
 
 ### 常用模板

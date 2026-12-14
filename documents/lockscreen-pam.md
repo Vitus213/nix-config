@@ -18,6 +18,11 @@ helper 部署到 Apollo，新 Noctalia 服务运行且 IPC 正常；尚未重新
 `pam_open_session`。非特权 account 检查的 `PAM_AUTHINFO_UNAVAIL`、`PAM_CRED_INSUFFICIENT`
 被允许，其他非成功结果拒绝解锁。源码依据：[正式 helper](https://github.com/noctalia-dev/noctalia/blob/6bcea5968d17b7750e27f19f1827dce1a31bbc98/src/auth/pam_helper_main.cpp)。
 
+`just test linux` 对 Apollo、Athena 和 Generic 检查服务安装路径和认证顺序，要求仅有一次 `pam_unix`
+和末尾的 `pam_deny`，禁止 `auth` 中出现 `nullok`。Linux 上的 `just check`
+和 CI 还会核对生成文件与服务文本是否逐字节一致。单独核对文件可运行
+`nix build .#checks.x86_64-linux.pam-files --no-link`。这些检查不会触发锁屏或密码认证。
+
 Meson 将 `${prefix}/${libexecdir}/noctalia/noctalia-pam-helper`
 编译为绝对路径，并在该目录安装 helper。正常 Nix 包无需设置 `NOCTALIA_PAM_HELPER_PATH`
 或修改 PATH；shell 先查自身旁边的 helper，再查编译时安装路径。来源：[Meson 定义](https://github.com/noctalia-dev/noctalia/blob/6bcea5968d17b7750e27f19f1827dce1a31bbc98/meson.build#L310)、

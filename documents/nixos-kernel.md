@@ -5,7 +5,7 @@
 ## 当前方案
 
 - 主 `nixpkgs` 输入跟踪 `nixos-unstable`，具体锁定版本以 `flake.lock` 为准。
-- `apollo` 和 `generic` 显式固定到 **6.18 LTS**：`pkgs.linuxPackages_6_18`。2026-11-16
+- `apollo`、`athena` 和 `generic` 共用 **6.18 LTS** 的 `pkgs.linuxPackages_6_18`。2026-11-16
   Apollo 实际运行版本为 `6.18.63`，NVIDIA 模块为 `595.112.07`。
 - rEFInd 主菜单只显示最新 1 个 NixOS 图标，最近 5 代 generation 在 NixOS 图标的子菜单里（`boot.loader.refind.maxGenerations = 5`），内核升级前不用再临时调高。
 - `nixos-unstable` 更新移除了旧的 `services.kmscon.fonts` 和 `services.kmscon.extraConfig`
@@ -33,7 +33,7 @@ nix eval --raw .#nixosConfigurations.apollo.pkgs.linuxPackages_latest.kernel.ver
 
 ## 配置入口
 
-`hosts/olympians-apollo/default.nix`、`hosts/olympians-generic/default.nix`：
+三台桌面主机使用 `hosts/_shared/desktop.nix` 中的声明。
 
 ```nix
 boot.kernelPackages = pkgs.linuxPackages_6_18;
@@ -62,7 +62,7 @@ nix flake update home-manager
 nix eval --raw .#nixosConfigurations.apollo.config.boot.kernelPackages.kernel.version
 ```
 
-如果将来要改到最新主线内核，把 `apollo` 配置改为：
+将来若三台桌面都要改到最新主线内核，可修改共享声明。
 
 ```nix
 boot.kernelPackages = pkgs.linuxPackages_latest;
@@ -101,7 +101,7 @@ Tab）；要保留更早的回滚入口时临时把它调高。
 
 如果新内核无法启动，在 rEFInd 的 NixOS 图标上按 F2 / Insert / Tab，选择旧的 NixOS generation。
 
-启动到旧 generation 后，将 `hosts/olympians-apollo/default.nix` 恢复为默认内核：
+启动到旧 generation 后，可在 `hosts/_shared/desktop.nix` 恢复三台桌面的默认内核。
 
 ```nix
 boot.kernelPackages = pkgs.linuxPackages;

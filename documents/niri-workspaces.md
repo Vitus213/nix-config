@@ -8,7 +8,7 @@
 | ----------- | ------------ | --------------------------------------------- |
 | `1terminal` | 终端 / Agent | `kitty`、`Delta`、`Tern`                      |
 | `2browser`  | 浏览器       | `Zen`、`Chrome`                               |
-| `3code`     | 代码编辑器   | `VSCode`、`Cursor`、`Zed`                     |
+| `3code`     | 代码编辑器   | `VSCode`、`Zed`                               |
 | `4codex`    | Codex GUI    | `ChatGPT`、`Codex`、`Claude` 等 AI 图形客户端 |
 | `5docs`     | 文档笔记     | `Obsidian`、Notion、Linear                    |
 | `6chat`     | 聊天沟通     | `Slack`、`Telegram`、飞书、微信               |

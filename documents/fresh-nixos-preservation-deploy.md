@@ -157,23 +157,19 @@ cp /mnt/etc/nixos/hardware-configuration.nix \
 - `hosts/<new-host>/default.nix`
 - `hosts/<new-host>/hardware-configuration.nix`
 - 如需持久化，导入共享的 `hosts/_shared/preservation.nix`
-- `outputs/x86_64-linux/src/<new-host>.nix`
+- `outputs/x86_64-linux/default.nix` 的 `hosts.<new-host>`，键名决定 hostname
 - `vars/networking.nix`，如果需要固定网络信息
 
 如果这台新机器还没有任何能访问 private `mysecrets` 的 SSH key，第一次安装可以先临时关掉 desktop
-secrets。以 `apollo` 为例，在 `/tmp/nix-config/outputs/x86_64-linux/src/olympians-apollo.nix`
-里临时改成:
+secrets。以 Apollo 为例，在 `hosts/olympians-apollo/default.nix` 的主机配置中临时增加以下设置，保留
+`hosts.apollo.personal = true` 以便使用 preservation 选项。
 
 ```nix
 modules.secrets.desktop.enable = false;
 ```
 
-这只是 bootstrap 用的临时改动。完成 `~/.ssh/id_ed25519` 生成、private secrets rekey 和
-`nix flake update mysecrets` 后，必须改回:
-
-```nix
-modules.secrets.desktop.enable = true;
-```
+这会同时停用 FlClash 订阅和 Apollo 的 sudo 密文。完成 `~/.ssh/id_ed25519` 生成、私库授权和
+`nix flake update mysecrets` 后删除这行临时设置，恢复平台默认值。
 
 ## 5. 确认 preservation 配置
 
@@ -299,18 +295,20 @@ ls -la ~/.ssh/id_ed25519 ~/.ssh/id_ed25519.pub
 
 ## 9. Rekey private secrets
 
-在能解密现有 secrets 的机器上，进入 private secrets 仓库，把新机器的 public key 加入 `secrets.nix`:
+在能解密现有 secrets 的机器上，进入 private secrets 仓库，把新机器的 public key 加入
+`recipients.nix`。
 
 ```bash
 cat ~/.ssh/id_ed25519.pub
 ```
 
-然后 rekey:
+只在真实交互式终端中 rekey，避免空标准输入覆盖明文。
 
 ```bash
 cd /path/to/my-secrets
-agenix -r -i ~/.ssh/id_ed25519
-git add .
+just check
+just rekey ~/.ssh/id_ed25519
+git add recipients.nix -- *.age
 git commit -m "rekey secrets for <host>"
 git push
 ```
@@ -370,11 +368,8 @@ cp /etc/nixos/hardware-configuration.nix \
 nix flake update mysecrets
 ```
 
-如果 ISO 阶段临时关掉过 desktop secrets，现在先把它改回:
-
-```nix
-modules.secrets.desktop.enable = true;
-```
+如果 ISO 阶段临时关闭了 desktop secrets，删除主机模块中临时加入的
+`modules.secrets.desktop.enable = false`。
 
 先求值确认 agenix identity:
 
@@ -397,12 +392,13 @@ sudo nixos-rebuild switch --flake .#$(hostname) --show-trace --verbose
 或者用仓库的 Justfile:
 
 ```bash
-nix shell nixpkgs#just nixpkgs#nushell
+nix shell nixpkgs#just nixpkgs#bash
+just plan
 just local debug
 ```
 
-`just local` 会按当前 `hostname` 匹配 `nixosConfigurations`。如果主机名和 flake
-output 名不一致，先用显式 flake 名称切换。
+`just local` 优先使用 `NIXCFG_HOSTNAME`，否则按 `hostname` 匹配。也可用
+`just local-host <主机> build` 先构建指定配置。
 
 如果以后启用 MySQL、MariaDB、PostgreSQL 或其他服务密钥，也按同一原则处理: 不要把明文写进本仓库；先把新机器的 public
 key 加入 private secrets recipients，rekey 并更新 `mysecrets` input，再启用依赖这些 secret 的模块。
@@ -480,7 +476,7 @@ could not create target /etc/agenix/totp-secrets.conf
 2026-12-01 的实例:apollo 把 `.local/share/activitywatch`
 加入 preservation 后首次 switch，aw-server-rust 的 SQLite 被盖住，提交报
 `disk I/O error`、数据锁中毒后所有请求 503，采集器随之反复重启。见
-[ActivityWatch 与 tailctl 时间记录](./activitywatch-tailctl.md#部署状态)。
+[ActivityWatch 与 tailctl 时间记录](./activitywatch-tailctl.md#验证)。
 
 ### `~/nix-config` 变成空目录
 
@@ -521,7 +517,7 @@ sudo nixos-rebuild switch --flake .#apollo
 
 ```bash
 nix eval .#nixosConfigurations.apollo.config.age.identityPaths --json
-nix eval .#evalTests --show-trace --print-build-logs --verbose
+just test linux
 ```
 
 ## 12. 最小检查清单

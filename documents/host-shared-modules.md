@@ -1,6 +1,7 @@
 # 主机共享配置与仓库清理
 
-本文说明共享系统模块的当前行为，以及 2026-11 清理的退役范围。Apollo 已完成构建和切换，其他主机未部署；不删除运行数据，不改变防火墙、密码、密钥或 Athena 家庭服务。
+`just hosts` 列出四台 NixOS 主机、独立 Home
+Manager 的 Hermes 和 nix-darwin 的 Artemis。平台入口与测试布局见 [outputs](../outputs/README.md)。
 
 ## 当前主机边界
 
@@ -16,19 +17,23 @@
 
 Generic 默认不导入 NVIDIA、preservation，也不启用个人 secrets。Athena 使用自己的常驻系统与家庭服务配置，不导入 Apollo 的 preservation。
 
-三台桌面 output 显式导入 `hosts/_shared/desktop.nix`，再追加各自主机模块。该 profile 返回
-`nixos-modules`、`home-modules` 两个列表，直接交给现有 `mylib.nixosSystem`
-组装；它不是 NixOS 模块，不应放进 `imports` 或由 `scanPaths` 扫描。`hosts/_shared/`
-本身没有自动扫描入口，因此新增 profile 不会影响终端主机或 Darwin。
+`outputs/x86_64-linux/default.nix` 从 `hosts` 生成系统和构建目标。Apollo、Athena、Generic 的
+`desktop` 组合共用 6.18
+LTS、EFI、NetworkManager、Wayland、字体、Nixpak 和 Niri。`home/linux/gui/niri/default.nix`
+按主机名链接
+`~/nix-config/hosts/olympians-<name>/niri-hardware.kdl`。各主机保留硬件、引导器、自动登录和专用服务。
 
-Profile 统一启用字体、Wayland 和系统/HM 两侧的 Niri，导入现有 NixOS desktop、Nixpak overlay 和 HM
-GUI 入口。共享 overlays 仍由 `modules/base/overlays.nix` 提供，GNOME Keyring、greetd PAM 集成与 SSH
-agent 仍由 `modules/nixos/desktop/security.nix`
-维护，避免增加第二份声明。Apollo、Athena 的 secrets 以及 Apollo、Generic 的 EFI/USB
-ISO 设置由各自 output 明确追加；硬件、内核、引导器、网络、自动登录、NVIDIA 和 preservation 保留在主机或原能力模块中。
+`personal` 为 Apollo 和 Athena 启用 `secrets/nixos.nix`。首次安装可在主机模块中设
+`modules.secrets.desktop.enable = false`，这也会停用 FlClash 订阅、Apollo 的 sudo 密文和工作别名。`hosts/_shared/without-secrets.nix`
+会关掉依赖密钥的 SSH、GitHub 和 TOTP 用户配置。Generic 和 Hestia 默认走这条路径。跨平台清单见
+[secrets](../secrets/README.md)。
 
-启动菜单等待时间只由 `modules/nixos/base/core.nix`
-声明，默认仍为最终生效的 10 秒；桌面层不再先继承 8 秒再强制覆盖。Hestia 不导入这套 NixOS
+`iso` 仅对 Apollo 和 Generic 启用。`hosts/_shared/desktop.nix`
+返回系统与用户模块列表，由平台入口组合。共享 overlays 由 `modules/base/overlays.nix` 提供，GNOME
+Keyring、greetd PAM 和 SSH agent 由 `modules/nixos/desktop/security.nix` 维护。
+
+安装镜像单独使用 10 秒引导超时。安装后的桌面系统由 `modules/nixos/base/core.nix`
+默认设置 10 秒，Apollo 的 rEFInd 菜单为 2 秒。Hestia 不导入这套 NixOS
 base，其启动设置不受影响。Athena 的 `nix-ld` 统一继承桌面 FHS 模块的启用与库清单，不再重复声明
 `enable`。
 
@@ -91,8 +96,8 @@ Avahi 使用 `settings.publish`
 
 ## Darwin 与共享入口
 
-`lib/macosSystem.nix` 继续追加共享 overlays，但删除十四项以 `emptyDirectory`
-遮盖不兼容包的规则和旧 direnv CGO overlay。 `ncdu` 恢复真实上游包，`gdb`
+`outputs/aarch64-darwin/default.nix` 使用 `nixpkgs-darwin` 和上游 `darwinSystem`，共用
+`outputs/default.nix` 中的 Home Manager 选项。`ncdu` 使用上游包，`gdb`
 仅由 Linux 编辑器配置引用。Darwin 保留 `nix.enable = false`，使用已有外部 Lix daemon；删除无效的 Nix
 daemon settings/extraOptions，保留自定义 GC。Darwin agenix 数据改用 `0400`，应用直接读取
 `/run/agenix`；删除旧 `/etc` alias 过渡和 postActivation chown。
@@ -111,15 +116,15 @@ Home Linux GUI 入口继续继承 TUI 入口，再追加 GUI 配置。新增 Nix
 ## 维护与验证
 
 `just up`、`just upp`、`just up-nix` 只更新 flake lock，不再自动 commit，便于先审查变更。
-`just test` 执行 nixpkgs policy 检查，并断言 flake evalTests 的 `passed`
-为真。CI 对 main 的 push 和面向 main 的 PR 执行同样的两项检查，Markdown 修改也会触发；另构建
+`just test` 检查部署模式和 nixpkgs 包源，并断言 `evalTests`
+为真。CI 对 main 的 push 和面向 main 的 PR 执行相同检查，Markdown 修改也会触发；另构建
 `checks.x86_64-linux.pre-commit-check`，执行仓库已有的 nixfmt、typos、Prettier。检查使用 nixfmt
 `--check`、typos `write = false`、Prettier `check = true` /
 `write = false`，格式或拼写不合格直接失败，不修改 checkout。`nix develop`
 安装的本地提交 hook 仍自动格式化和修正拼写。
 
-Darwin 的 eval 测试沿用 `haumea.lib.loadEvalTests` / `lib.runTests`，与 Linux 断言一起汇总到
-`evalTests`；CI 用 `assert passed` 将失败转换为非零退出。测试读取 Artemis 求值后的全部
+`scripts/test.sh` 统一执行本地和 CI 检查。Nix 按 `tests/` 下的子目录生成 `lib.runTests`
+用例，失败时显示平台、用例、预期和实际值。Linux 覆盖内核、锁屏 PAM、SSH 与个人密钥链接。Darwin 检查 Apollo 专用密文隔离，并读取 Artemis 求值后的全部
 `ssh/sshd_config.d/` 片段，要求保留 `PasswordAuthentication yes` /
 `KbdInteractiveAuthentication no`；Linux runner 只求值这些 Darwin 字段，不构建 macOS 包。
 
@@ -129,14 +134,37 @@ key，也不以假 input 替代私库。求值 job 独立于质量检查，只�
 `age.secrets.*.file`、不解密 secret、不构建主机 toplevel/activation，也不部署。若新增测试强制访问私库，受限 PR 会因无权限而失败，应将此类验收留在有授权的本机；不可改用
 `pull_request_target` 给 PR 代码提供秘密。受限 CI 通过不等于完整主机部署验收。
 
-可在授权本机分别运行以下命令；前者只构建质量检查 derivation，后者只求值全部平台的行为断言：
+`just test deploy`
+使用真实主机登记，在临时目录中截获部署命令，验证构建与切换的区别、非法模式、预演和退出码。Linux 还用本地 Git 仓库验证部署检出的重建、锁和改动保护。检查不会连接目标机或执行提权。
 
-```bash
-nix build .#checks.x86_64-linux.pre-commit-check --no-link --print-build-logs --no-write-lock-file
-nix eval .#evalTests --apply 'passed: assert passed; passed' --show-trace --no-write-lock-file
-```
+求值检查禁用
+[Import from Derivation](https://nix.dev/manual/nix/2.35/language/import-from-derivation)，即使本机已有构建缓存也能发现意外的构建依赖。首次求值仍可能下载锁定的源码，包括
+[Starship 色板](./starship.md#配色)。
 
-常规部署命令不变，新增主机步骤见 [hosts 说明](../hosts/README.md)。
+`just test linux` 和 `just test darwin` 只求值指定平台，`just test`
+覆盖两个平台及部署模式。`just lint` 单独构建本平台只读质量检查，`just check`
+顺序运行测试与质量检查。Linux 和 CI 还会构建
+`checks.x86_64-linux.pam-files`，逐字节核对生成的[锁屏 PAM 文件](./lockscreen-pam.md)。测试与部署均要求锁文件可用，缺少对应输入时应明确更新锁定版本。
+
+## 部署命令
+
+`just plan [主机] [模式] [local|remote]`
+只求值主机类型并打印计划，不连接目标或执行激活。省略主机时 Linux 优先用 `NIXCFG_HOSTNAME`，其次用
+`hostname`，macOS 选 Artemis。`just local-host <主机> [模式]`
+在**本机**使用指定配置，`just remote-host <主机> [模式]` 在目标机运行。省略模式时执行
+`switch`，`debug` 也会切换并增加诊断输出。未知组合直接报错。
+
+| 目标       | 来源                                                           | 模式与影响                                                                                                                       |
+| ---------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| 本机 NixOS | 当前 Git 工作树                                                | `dry-build` 预估构建，`build` 构建系统，`dry-activate` 预演激活，`test` 临时切换，`boot` 写下次启动，`switch` 同时切换并写启动项 |
+| 远程 NixOS | 目标机 `origin/main` 固定提交，`/tmp/nixcfg-deploy`            | 同上，另有 `sync` 仅同步。构建无需 sudo，`switch` 使用 `sudo -n`，其余激活操作需要交互认证                                       |
+| Hermes     | 本机工作树                                                     | `dry-build`、`build`、`switch`。构建结果链接在用户状态目录 `nix-config/hermes/result`，切换直接激活该结果                        |
+| Artemis    | 本机或远程均用 Artemis 的 `origin/main`，`~/nix-config-deploy` | `sync`、`build`、`switch`。激活前校验目标提交和当前系统，切换后检查系统及 SSH                                                    |
+
+远程部署会拒绝使用其他仓库的检出或覆盖未提交改动。Niri、Noctalia 和 AeroSpace 的外部链接仍读取个人检出，需要单独同步。NixOS 回滚用
+`sudo nixos-rebuild switch --rollback`，Artemis 用 `just darwin-rollback`，Hermes 用
+`home-manager generations` 找到旧代并执行其 `activate`。新增主机见
+[hosts 说明](../hosts/README.md)。
 
 Home Manager 锁定到
 [`b787c48`](https://github.com/nix-community/home-manager/commit/b787c48e2ec57a9d098f5c2721882a3bc1e16f97)，使用正式修复在 GTK2 被标记 broken 后跳过输入法缓存；GTK 配置只维护 GTK3/4，不放宽包检查。GitHub

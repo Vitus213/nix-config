@@ -5,25 +5,25 @@
 
 ## 当前安装与维护边界
 
-| 应用或能力                       | 配置入口与来源                                                | 维护方式                                                            |
-| -------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------- |
-| VSCode、Cursor、Zed、LibreOffice | `home/linux/gui/base/editors.nix`，主 nixpkgs                 | 跟随主输入；VSCode 的 X11/libsecret 参数保留                        |
-| Delta                            | 官方 `delta-nix` input，`overlays/delta` 仅改名为 `delta-zed` | 更新官方 input；保留与 git-delta 的命名隔离                         |
-| Catppuccin VSCode 主题           | `catppuccin/nix` 上游配方                                     | 已包含 nodejs-slim 修复，不再复制扩展构建实现                       |
-| Zen / Chrome                     | 社区 Zen input / 主 nixpkgs                                   | Zen 是默认浏览器；Chrome 提供 Notion、Linear web app                |
-| Telegram                         | `nixpaks.telegram-desktop`                                    | 唯一保留的 NixPak 包装，版本随 nixpkgs                              |
-| 微信                             | 主 nixpkgs，`overlays/wechat` 保留启动差异                    | 不再维护整份回移配方；无 NixPak 沙箱                                |
-| 飞书                             | 主 nixpkgs，安装点加 portal/PipeWire 参数                     | 保留 XWayland 与屏幕共享适配                                        |
-| 腾讯会议                         | 主 nixpkgs + `overlays/wemeet`                                | 保留采集、Mesa/XWayland 与固定二进制主题适配                        |
-| Zoom、Sioyek、mpv、imv、Foliate  | 主 nixpkgs，`media.nix` / `misc.nix`                          | Sioyek 保留 xcb 包装；Zoom 不再单独构造包集                         |
-| Noctalia                         | 官方固定源码 input，独立 nixpkgs                              | 正式 PAM helper + `pam_service=noctalia-lock`；仅保留工作区样式补丁 |
-| Dux Files                        | nixpkgs 包及原生 NixOS 模块                                   | 目录默认应用；不再额外导入项目 flake，ScreenCast portal 保留        |
-| Rime Ice                         | nixpkgs `rime-ice`                                            | Linux/Darwin 复用数据包，并显式引入建议 defaults                    |
-| Voiceless                        | 独立固定 input 与其验证过的 nixpkgs                           | 保留当前 CUDA 包、daemon、Fcitx 桥和浮层；私有配置不进入 store      |
-| Tern                             | `overlays/tern` 的受限官方安装包                              | 用户下载真实产物后更新双平台 hash；保留自启动与工作区规则           |
-| FlClash                          | `modules/nixos/desktop/networking/flclash.nix`                | Athena、Apollo 固定官方 DEB 并启用 TUN helper；其他桌面用 AppImage  |
-| Croc、ccusage                    | nixpkgs 上游配方                                              | 已退役本地 vendor 补丁和四平台二进制表                              |
-| OMP、bb、Herdr                   | 用户级 Bun/npm/官方安装                                       | 与系统运行时分离；OMP 模型模板与同步行为保持不变                    |
+| 应用或能力                      | 配置入口与来源                                                | 维护方式                                                            |
+| ------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------- |
+| VSCode、Zed、LibreOffice        | `home/linux/gui/base/editors.nix`，主 nixpkgs                 | 跟随主输入；VSCode 的 X11/libsecret 参数保留                        |
+| Delta                           | 官方 `delta-nix` input，`overlays/delta` 仅改名为 `delta-zed` | 更新官方 input；保留与 git-delta 的命名隔离                         |
+| Catppuccin VSCode 主题          | `catppuccin/nix` 上游配方                                     | 已包含 nodejs-slim 修复，不再复制扩展构建实现                       |
+| Zen / Chrome                    | 社区 Zen input / 主 nixpkgs                                   | Zen 是默认浏览器；Chrome 提供 Notion、Linear web app                |
+| Telegram                        | `nixpaks.telegram-desktop`                                    | 唯一保留的 NixPak 包装，版本随 nixpkgs                              |
+| 微信                            | 主 nixpkgs，`overlays/wechat` 保留启动差异                    | 不再维护整份回移配方；无 NixPak 沙箱                                |
+| 飞书                            | 主 nixpkgs，安装点加 portal/PipeWire 参数                     | 保留 XWayland 与屏幕共享适配                                        |
+| 腾讯会议                        | 主 nixpkgs + `overlays/wemeet`                                | 保留采集、Mesa/XWayland 与固定二进制主题适配                        |
+| Zoom、Sioyek、mpv、imv、Foliate | 主 nixpkgs，`media.nix` / `misc.nix`                          | Sioyek 保留 xcb 包装；Zoom 不再单独构造包集                         |
+| Noctalia                        | 官方固定源码 input，独立 nixpkgs                              | 正式 PAM helper + `pam_service=noctalia-lock`；仅保留工作区样式补丁 |
+| Dux Files                       | nixpkgs 包及原生 NixOS 模块                                   | 目录默认应用；不再额外导入项目 flake，ScreenCast portal 保留        |
+| Rime Ice                        | nixpkgs `rime-ice`                                            | Linux/Darwin 复用数据包，并显式引入建议 defaults                    |
+| Voiceless                       | 独立固定 input 与其验证过的 nixpkgs                           | 保留当前 CUDA 包、daemon、Fcitx 桥和浮层；私有配置不进入 store      |
+| Tern                            | `overlays/tern` 的 Linux 启动器与 macOS 签名应用              | Linux 使用官方自动更新，macOS 更新 DMG 版本与哈希                   |
+| FlClash                         | `modules/nixos/desktop/networking/flclash.nix`                | Athena、Apollo 固定官方 DEB 并启用 TUN helper；其他桌面用 AppImage  |
+| Croc、ccusage                   | nixpkgs 上游配方                                              | 已退役本地 vendor 补丁和四平台二进制表                              |
+| OMP、bb、Herdr                  | 用户级 Bun/npm/官方安装                                       | 与系统运行时分离；OMP 模型模板与同步行为保持不变                    |
 
 ## 已移除的默认安装和无效配置
 
@@ -72,7 +72,7 @@ ssh eric-kvm-dev
 
 当前未使用 NixPak 的主要图形应用:
 
-- Zed、Cursor、VSCode、LibreOffice、Delta、飞书
+- Zed、VSCode、LibreOffice、Delta、飞书
 - Zen Browser、Chrome
 - WeChat：直接运行上游包及小型启动适配，不使用 NixPak、bubblewrap 或 FHS 沙箱
 - FlClash、Noctalia Shell、Voiceless

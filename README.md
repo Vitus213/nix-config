@@ -24,35 +24,31 @@
 
 ## 仓库架构
 
-| 路径         | 作用                                                                                   |
-| ------------ | -------------------------------------------------------------------------------------- |
-| `flake.nix`  | flake inputs、二进制缓存配置；`outputs` 直接转交给 `outputs/`                          |
-| `flake.lock` | 锁定 nixpkgs、home-manager、preservation、agenix、mysecrets 等输入                     |
-| `outputs/`   | 按平台生成 `nixosConfigurations`、`darwinConfigurations`、eval tests 等输出            |
-| `lib/`       | `nixosSystem` / `macosSystem` 生成器和 `scanPaths`、`relativeToRoot` 等工具            |
-| `hosts/`     | 每台机器的系统入口、硬件配置、网络、preservation 和主机专用模块                        |
-| `modules/`   | 可复用的 NixOS / nix-darwin **系统级**模块                                             |
-| `home/`      | 可复用的 home-manager **用户级**配置，分 `base`（共享）/ `linux` / `darwin`            |
-| `secrets/`   | agenix 模块定义；密文本体来自 private `mysecrets` flake input                          |
-| `vars/`      | 用户名、网络地址等跨模块变量（以 `myvars` 注入所有模块）                               |
-| `overlays/`  | 上游尚未覆盖的局部打包、补丁与命名适配                                                 |
-| `hardening/` | Telegram 的 NixPak / bubblewrap 沙箱                                                   |
-| `documents/` | **唯一的文档目录**：专题文档、排障记录、变更记录，入口是 [索引](./documents/README.md) |
-| `scripts/`   | 仓库自检脚本，例如禁止引入 stable/master nixpkgs 的策略检查                            |
-| `Justfile`   | 常用命令入口，例如 `just local`、`just test`、`just local-host ...`                    |
-| `AGENTS.md`  | 自动化代理（和人）在本仓库工作时的约定：验证方式、文档同步、changelog 规则             |
+| 路径         | 作用                                                                                                                        |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `flake.nix`  | flake inputs、二进制缓存配置；`outputs` 直接转交给 `outputs/`                                                               |
+| `flake.lock` | 锁定 nixpkgs、home-manager、preservation、agenix、mysecrets 等输入                                                          |
+| `outputs/`   | 按平台生成 `nixosConfigurations`、`darwinConfigurations`、eval tests 等输出                                                 |
+| `lib/`       | `scanPaths` 扫描显式采用自动导入的模块目录                                                                                  |
+| `hosts/`     | 每台机器的系统入口、硬件配置、网络、preservation 和主机专用模块                                                             |
+| `modules/`   | 可复用的 NixOS / nix-darwin **系统级**模块                                                                                  |
+| `home/`      | 可复用的 home-manager **用户级**配置，分 `base`（共享）/ `linux` / `darwin`                                                 |
+| `secrets/`   | agenix 模块定义；密文本体来自 private `mysecrets` flake input                                                               |
+| `vars/`      | 用户名、网络地址等跨模块变量（以 `myvars` 注入所有模块）                                                                    |
+| `overlays/`  | 上游尚未覆盖的局部打包、补丁与命名适配                                                                                      |
+| `hardening/` | Telegram 的 NixPak / bubblewrap 沙箱                                                                                        |
+| `documents/` | **唯一的文档目录**：专题文档、排障记录、变更记录，入口是 [索引](./documents/README.md)                                      |
+| `scripts/`   | 测试、部署与运维脚本（`test.sh`、`test-deploy.sh`、`deploy*.sh`、`activate-apollo.sh`、`sync-totp-from-vaultwarden.py` 等） |
+| `Justfile`   | 常用命令入口，例如 `just local`、`just test`、`just local-host ...`                                                         |
+| `AGENTS.md`  | 自动化代理（和人）在本仓库工作时的约定：验证方式、文档同步、changelog 规则                                                  |
 
 ### 一台主机是怎么拼出来的
 
-```text
-flake.nix
-  └─ outputs/default.nix            注入 mylib / myvars / 全部 inputs（specialArgs）
-       └─ outputs/<system>/default.nix   haumea 自动加载 src/ 下每个主机文件
-            └─ outputs/<system>/src/<host>.nix
-                 ├─ nixos-modules : secrets/*.nix + modules/nixos/desktop.nix + hosts/<host>/
-                 └─ home-modules  : home/linux/gui.nix（或 tui.nix）+ hosts/<host>/home.nix
-                      └─ lib/nixosSystem.nix 组装成 nixosConfigurations.<host>
-```
+`outputs/default.nix` 统一提供模块参数和系统内的 Home
+Manager 设置。Linux 的四台 NixOS 主机和独立用户环境登记在
+`outputs/x86_64-linux/default.nix`，Artemis 在
+`outputs/aarch64-darwin/default.nix`。主机目录只放各自的硬件、服务和用户差异。详见
+[输出与测试](./outputs/README.md)。
 
 `modules/` 和 `home/` 下的聚合目录（如
 `modules/nixos/desktop/`、`home/base/tui/`、`home/linux/gui/base/`）的 `default.nix` 使用
@@ -148,23 +144,21 @@ secrets 没 rekey，第一次切换后很容易看到 `nix-config` 目录变空�
 | 文件系统和持久化           | 当前主机使用 ext4；Apollo 用 `/persistent` 映射选定路径，未启用清空根分区或 Btrfs 快照                                                        |
 | Secure Boot                | 当前未启用（历史方案为 [lanzaboote][lanzaboote]，已随主机清理移除）                                                                           |
 
-## 部署
-
-NixOS:
+## 测试与部署
 
 ```bash
-# 显式部署某个 NixOS 配置
-sudo nixos-rebuild switch --flake .#apollo
-
-# 通用桌面配置，不启用个人 secrets 和 preservation
-sudo nixos-rebuild switch --flake .#generic
-
-# 按当前 hostname 匹配 nixosConfigurations
-just local
-
-# 带更多构建和 trace 输出
-just local debug
+just hosts                         # 列出主机和类型
+just test                          # 部署模式、包源与双平台求值
+just test deploy                   # 单独检查部署命令，不连接目标或切换系统
+just check                         # 再检查格式和拼写，Linux 还会比对锁屏 PAM 文件
+just plan                          # 查看本机默认部署命令
+just plan athena build remote      # 只显示远程计划，不发起 SSH
+just local build                   # 仅构建本机系统或用户环境
+just local                         # 立即切换
 ```
+
+`just local test` 会改变当前运行的 NixOS。只检查配置用 `just test`。远端使用目标机的
+`origin/main`，不会带上本地未提交的文件。完整模式、配置来源和回滚见[部署命令](./documents/host-shared-modules.md#部署命令)。
 
 相关文档（全部专题见 [文档索引](./documents/README.md)）:
 

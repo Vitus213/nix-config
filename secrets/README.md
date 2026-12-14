@@ -6,6 +6,16 @@ secrets 仓库里，并作为 flake input 传入本仓库。
 应用、网站和密码仓库相关内容见
 [home/base/tui/password-store](../home/base/tui/password-store/README.md)。
 
+## 清单与挂载
+
+`secrets/catalog.nix`
+按用途生成配置。公共七项由 Apollo、Athena、Artemis 和 Hermes 使用，NixOS 桌面另有 SSH 与 TOTP。三台物理机使用
+`flclash.nix`，只有 Apollo 导入 `apollo-sudo.nix`。Generic 和 Hestia 不自动挂载个人密钥。
+
+私库的 `catalog.nix` 按用途显式登记密文文件名，`recipients.nix` 保存共享公钥，`secrets.nix`
+生成 agenix 规则。授权范围与主机自动挂载范围分开维护。`just list` 按组展示清单，`just check`
+只用文件名、类型及公钥检查漏项和重复项，不解密，也无法验证密文是否能被相应私钥解开。
+
 ## 当前约定
 
 - 普通 NixOS 主机和 Darwin 主机使用 `/etc/ssh/ssh_host_ed25519_key` 作为 agenix identity
@@ -60,8 +70,8 @@ secrets 仓库里，并作为 flake input 传入本仓库。
 
 ## BoxLite API key
 
-`secrets/nixos.nix`、`secrets/darwin.nix` 与 `secrets/home.nix` 声明两条单行密文，运行时文件归
-`vitus`，权限 `0400`，经 `~/.secrets/` 读取：
+`secrets/catalog.nix` 的公共组包含两条单行密文，运行时文件归 `vitus`，权限 `0400`，经 `~/.secrets/`
+读取：
 
 - `boxlite-api-key`：hosted API key（`api.boxlite.ai`，含 `box:exec`），对应 BoxLite CLI 的
   `BOXLITE_API_KEY`。
@@ -216,24 +226,8 @@ nix shell github:ryantm/agenix#agenix
 nix shell github:yaxitech/ragenix#ragenix
 ```
 
-在 private secrets 仓库的 `secrets.nix` 中为新文件添加 recipients，例如:
-
-```nix
-let
-  apollo = "ssh-ed25519 AAAA... vitus@apollo";
-  artemis = "ssh-ed25519 AAAA... vitus@artemis";
-  recovery_key = "ssh-ed25519 AAAA... recovery";
-
-  systems = [
-    apollo
-    artemis
-    recovery_key
-  ];
-in
-{
-  "./xxx.age".publicKeys = systems;
-}
-```
+在私库 `catalog.nix` 对应组中添加文件名，如 `xxx.age`，与命令参数完全一致，不带 `./`。新文件沿用
+`recipients.nix` 中的全部接收者。创建密文后用 `just check` 核对，再单独决定需要挂载它的主机。
 
 普通 NixOS / Darwin 主机获取 public key:
 
@@ -250,19 +244,19 @@ cat ~/.ssh/id_ed25519.pub
 交互式编辑 secret:
 
 ```bash
-sudo agenix -e ./xxx.age -i /etc/ssh/ssh_host_ed25519_key
+just edit xxx.age
 
 # preservation NixOS
-agenix -e ./xxx.age -i ~/.ssh/id_ed25519
+just edit xxx.age ~/.ssh/id_ed25519
 ```
 
 从已有明文生成 secret:
 
 ```bash
-cat xxx | sudo agenix -e ./xxx.age -i /etc/ssh/ssh_host_ed25519_key
+cat xxx | sudo agenix -e xxx.age -i /etc/ssh/ssh_host_ed25519_key
 
 # preservation NixOS
-cat xxx | agenix -e ./xxx.age -i ~/.ssh/id_ed25519
+cat xxx | agenix -e xxx.age -i ~/.ssh/id_ed25519
 ```
 
 ## 在本仓库使用 secret
@@ -301,7 +295,7 @@ NixOS 模块示例:
 1. 在新主机上准备 agenix identity
    - 普通主机: `/etc/ssh/ssh_host_ed25519_key.pub`
    - preservation NixOS: `~/.ssh/id_ed25519.pub`
-2. 把 public key 加入 private secrets 仓库的 `secrets.nix`
+2. 把 public key 加入 private secrets 仓库的 `recipients.nix`，运行 `just check`
 3. 在一台能解开旧 secrets 的机器上执行 rekey
 
 普通主机:

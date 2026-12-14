@@ -14,16 +14,15 @@ hardening/
     ├── default.nix
     ├── telegram-desktop.nix
     └── modules/
-        ├── common.nix
-        ├── gui-base.nix
-        └── network.nix
+        └── gui-base.nix
 ```
 
 `nixpaks/default.nix` 导出 `pkgs.nixpaks.telegram-desktop`，由 Home Manager 安装。
 `telegram-desktop.nix`
-保留联网、Wayland、PipeWire、文档/下载/媒体目录和现有通知、托盘、portal 权限。 `gui-base.nix`
-使用 NixOS GPU provider 绑定宿主 `/run/opengl-driver`，并保留已有 NVIDIA 设备访问。 `~/.var`
-中的应用数据继续由 Apollo 的 preservation 映射保留。
+保留联网、Wayland、PipeWire、摄像头设备、文档/下载/媒体目录和现有通知、托盘、portal 权限。`gui-base.nix`
+整合了通用桌面 D-Bus 代理规则、SSL 证书与 NixOS GPU provider（绑定宿主 `/run/opengl-driver`
+与现有 NVIDIA 设备），不再将宿主机系统总线 `/run/dbus` 直接挂入沙箱，也不默认开启
+`xdg-dbus-proxy --log`。 `~/.var` 中的应用数据继续由 Apollo 的 preservation 映射保留。
 
 Nixpak 不要求安装 Flatpak 服务。主机已没有 Flatpak 应用，系统 Flatpak 服务与对应持久化声明已经移除；Telegram 继续使用 Nixpak 的
 `flatpak.appId` 作为应用身份与数据目录名称。

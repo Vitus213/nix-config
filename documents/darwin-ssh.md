@@ -6,7 +6,7 @@ artemis 使用 macOS 自带的 OpenSSH 服务端；本次恢复时版本为 macO
 
 - `modules/darwin/ssh.nix` 设置 `services.openssh.enable = true`，启用 Apple 的远程登录服务。
 - `launchd` 监听 TCP 22，收到连接后按需启动服务端。因此，22 端口能连通不等于 SSH 已经正常工作。
-- `modules/darwin/security.nix` 生成 `sshd_config.d/200-password-auth.conf`，明确保留
+- `modules/darwin/ssh.nix` 同时生成 `sshd_config.d/200-password-auth.conf`，明确保留
   `PasswordAuthentication yes` 和
   `KbdInteractiveAuthentication no`：密码登录是刻意保留的，文件名与行为一致。
 - Apple 的 `sshd_config.d/100-macos.conf` 启用 `UsePAM yes`，用于系统账户的认证和会话处理。

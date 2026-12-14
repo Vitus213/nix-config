@@ -12,7 +12,11 @@
 | Google Chrome | 主 nixpkgs `google-chrome` | 第二浏览器；同时用来打开 Notion / Linear 网页 App          |
 
 `modules.desktop.forceX11Compat` 开启时（apollo），Chrome 带 `--ozone-platform=x11`
-启动，与 VSCode 一致，避免 4K 缩放下 Fcitx 候选框偏移。
+启动，与 VSCode 一致，避免 4K 缩放下 Fcitx 候选框偏移。XWayland 剪贴板同步由
+`overlays/xwayland-satellite`（上游 PR #431，双向优先使用 `ext-data-control-v1`）与
+`overlays/niri`（`Smithay/smithay#2319`，拒绝无焦点 `set_selection` 时发送
+`cancelled`）共同修复，解决原版 `xwayland-satellite 0.8.3`
+在 X11 失焦写剪贴板后双向同步锁死（`#485`）以及 Chromium 无焦点写剪贴板后忽略外部粘贴（`niri#4885`）的问题。
 
 ## 工作协作应用（仅 apollo）
 
