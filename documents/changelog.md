@@ -6,6 +6,7 @@
 
 2026-12-16：
 
+- [agy-astra 启动时读取 Magpie 模型目录](./changelog/2026-12.md#agy-astra-models)
 - [三台工作站统一 agy 和 agy-astra 的自动批准设置，关闭 Tern 自动 ACP](./changelog/2026-12.md#agy-tern-permissions)
 
 2026-12-14：

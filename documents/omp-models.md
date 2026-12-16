@@ -180,6 +180,10 @@ Auto 能力覆盖不会自动修改默认角色或 retry 设置。
 LAN 地址的无效组合，被网关以 401 拒绝；此约束随网关迁到 J1900。旧 Athena 的复现见
 [Magpie 共享模型网关](./magpie.md#已知上游缺陷agent-sync-写出免鉴权地址却要求-key011846)。
 
+[`agy-astra`](./orca.md#三台工作站的终端命令) 复用此处的 Magpie 地址和凭据，启动时独立读取
+`/v1/models`。用 `agy-astra models` 查看完整 ID，传给 `--model` 时省略 OMP 的 `magpie/`
+前缀。OMP 的选择器白名单、角色和自动回退只影响 OMP。
+
 网关 key 轮换、备份与已知限制见 [Magpie 共享模型网关](./magpie.md)。
 
 2026-10-29 的 Sol 三路与 `auto/gpt-6.1-sol`

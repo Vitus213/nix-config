@@ -40,10 +40,14 @@ Apollo、Athena 和 Artemis 上新开的交互式 shell 中，`agy` 和 `agy-ast
 
 - `agy` 沿用官方 CLI 和各机的登录。`home/base/core/shells/default.nix`
   为 Bash、Nushell 和启用的 Zsh 提供别名。直接启动可执行文件的应用不会展开 shell 别名。
-- `agy-astra` 默认用 Magpie 的 `codex/gpt-6.3-astra`，也可用 `agy-astra --model glm-5.4` 选择
-  `auto/glm-5.4`。`home/base/tui/dev-tools.nix` 安装的启动器 `agy-astra.js`
-  自己补上权限参数，直接运行也有效。它从本机 `~/.omp/agent/models.yml`
-  读取 Magpie 地址和凭据，通过仅监听本机的临时端口向 `agy` 提供这两个模型。退出时端口关闭。
+- `agy-astra` 默认用 Magpie 的 `codex/gpt-6.3-astra`。运行 `agy-astra models` 查看当前目录，用
+  `agy-astra --model auto/deepseek-v4-pro` 这样的完整 ID 启动，或在会话中用 `/model`
+  切换。启动参数也接受短名 `astra` 和 `glm-5.4`，后者对应 `auto/glm-5.4`。
+- `agy-astra` 每次启动会话时用本机 `~/.omp/agent/models.yml` 中的 Magpie 地址和凭据读取
+  `/v1/models`。网关增删模型后，重新启动 `agy-astra` 即可刷新，无需重建系统。若默认模型已关闭，请用
+  `--model` 指定目录中的其他 ID。网关不可达或目录为空时，启动器会报错退出。
+  `home/base/tui/dev-tools.nix` 安装的 `agy-astra.js`
+  自己补上权限参数，仅在本机临时端口转发本次目录中的模型请求，退出时关闭端口。要恢复固定的双模型列表，回退此启动器改动并重新部署。
 - [Tern 关闭自动 ACP 接管](./tern-research.md#tern-auto-acp)后，在新 shell 中用
   `which -a agy agy-astra`（Nushell）或 `type -a agy agy-astra`（Bash）检查入口，用 `agy --version`
   和 `agy-astra --version` 检查 CLI 能否启动。

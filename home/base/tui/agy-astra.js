@@ -1,11 +1,16 @@
 import { homedir } from "node:os"
 
 const [agy, ...args] = process.argv.slice(2)
-const models = new Map([
+const aliases = new Map([
   ["astra", "codex/gpt-6.3-astra"],
   ["glm-5.4", "auto/glm-5.4"],
 ])
-const modelIds = [...models.values()]
+const permission = "--dangerously-skip-permissions"
+const isPermission = (arg) => arg === permission || arg.startsWith(`${permission}=`)
+const command = args.find((arg) => !isPermission(arg))
+if (["--version", "--help", "-h", "help"].includes(command)) {
+  process.exit(Bun.spawnSync([agy, ...args], { stdout: "inherit", stderr: "inherit" }).exitCode)
+}
 if (
   args.some((arg) => /^--?(settings|remote-agent)(=|$)/.test(arg)) ||
   process.env.AGY_LLM_GATEWAY_URL
@@ -13,19 +18,20 @@ if (
   console.error("agy-astra manages its own Magpie gateway. Use agy for other providers.")
   process.exit(2)
 }
-const modelIndex = args.findIndex((arg) => /^--?model(=|$)/.test(arg))
-const inline = args[modelIndex]?.includes("=")
-const requested =
-  modelIndex < 0 ? "astra" : inline ? args[modelIndex].split("=")[1] : args[modelIndex + 1]
-const model = models.get(requested) ?? requested
-if (modelIndex >= 0) args.splice(modelIndex, inline ? 1 : 2)
-if (!modelIds.includes(model) || args.some((arg) => /^--?model(=|$)/.test(arg))) {
-  console.error("Choose --model astra or --model glm-5.4")
-  process.exit(2)
+const modelFlag = /^--?model(=|$)/
+const modelIndex = args.findIndex((arg) => modelFlag.test(arg))
+let requested = "astra"
+if (modelIndex >= 0) {
+  const flag = args[modelIndex]
+  const eq = flag.indexOf("=")
+  requested = eq < 0 ? args[modelIndex + 1] : flag.slice(eq + 1)
+  args.splice(modelIndex, eq < 0 ? 2 : 1)
+  if (!requested || requested.startsWith("-") || args.some((arg) => modelFlag.test(arg))) {
+    console.error("Specify one --model ID. Run agy-astra models to list available IDs.")
+    process.exit(2)
+  }
 }
-const permission = "--dangerously-skip-permissions"
-if (!args.some((arg) => arg === permission || arg.startsWith(`${permission}=`)))
-  args.unshift(permission)
+if (!args.some(isPermission)) args.unshift(permission)
 
 const { magpie } = Bun.YAML.parse(
   await Bun.file(`${homedir()}/.omp/agent/models.yml`).text()
@@ -38,6 +44,45 @@ if (
 ) {
   throw new Error("Expected an OMP Magpie /v1 endpoint and API key")
 }
+
+async function discoverModels() {
+  const response = await fetch(new URL("/v1/models", gateway), {
+    headers: { Authorization: `Bearer ${magpie.apiKey}` },
+    redirect: "error",
+    signal: AbortSignal.timeout(5000),
+  })
+  if (!response.ok) throw new Error(`HTTP ${response.status}`)
+  const catalog = await response.json()
+  if (!Array.isArray(catalog?.data)) throw new Error("Invalid Magpie model catalog")
+
+  // ID 同时用于逗号分隔的模型列表和 Gemini 请求路径。
+  const ids = new Set()
+  for (const entry of catalog.data) {
+    const id = entry?.id
+    if (typeof id !== "string" || !/^[\w@.+:~-]+(?:\/[\w@.+:~-]+)*$/.test(id)) continue
+    if (id.split("/").some((part) => part === "." || part === "..")) continue
+    ids.add(id)
+  }
+  if (!ids.size) throw new Error("Magpie returned no usable model IDs")
+  return [...ids]
+}
+
+const modelIds = await discoverModels().catch((error) => {
+  console.error(`agy-astra: Cannot load Magpie /v1/models (${error.message})`)
+  process.exit(1)
+})
+// 即使默认路由已关闭，也能先列目录再显式选择其他模型。
+if (command !== "models" || modelIndex >= 0) {
+  const model = aliases.get(requested) ?? requested
+  if (!modelIds.includes(model)) {
+    console.error(
+      `Magpie model ${model} is unavailable. Run agy-astra models and choose --model ID.`
+    )
+    process.exit(2)
+  }
+  args.unshift("--model", model)
+}
+
 const token = crypto.randomUUID()
 const paths = new Set(
   modelIds.flatMap((id) =>
@@ -74,7 +119,7 @@ const relay = Bun.serve({
     const url = new URL(request.url)
     if (request.method !== "POST" || !paths.has(url.pathname)) {
       return Response.json(
-        { error: { code: 400, message: "Choose Astra or GLM 5.4." } },
+        { error: { code: 400, message: "Unsupported Magpie model or method." } },
         { status: 400 }
       )
     }
@@ -93,7 +138,7 @@ const relay = Bun.serve({
     })
   },
 })
-const child = Bun.spawn([agy, "--model", model, ...args], {
+const child = Bun.spawn([agy, ...args], {
   env: {
     ...process.env,
     AGY_LLM_GATEWAY_URL: relay.url.origin,
