@@ -4,13 +4,13 @@
 
 全屋只维护一个 [yetone/magpie](https://github.com/yetone/magpie) 实例，2026-11-08 从 Athena 迁到
 **J1900（Debian 13 amd64，`192.168.100.3`）**；迁移时固定版本为 `0.1.1846`，2026-11-27实测运行版本为
-`0.1.4492`，当前版本以 `magpie status --json` 为准。使用官方 `magpie-cli-linux-amd64`
+`0.1.4492`，当前版本以 `~/.local/bin/magpie --version` 为准。使用官方 `magpie-cli-linux-amd64`
 headless 产物，保留 CLI、TUI 和浏览器管理，不安装 GTK /
 WebKit。Apollo、Athena、Artemis 均为客户端，已统一使用 J1900 地址。
 
 配置入口：
 
-- J1900 `/usr/local/bin/magpie`：正在运行的官方 CLI 产物，版本以 `magpie status --json` 为准。
+- J1900 `~/.local/bin/magpie` 为服务使用的 CLI，当前版本为 `0.1.6280`。
 - J1900
   `/home/vitus/.config/systemd/user/magpie.service`：用户服务、监听地址与启动环境；`linger=yes`。
 - J1900 `/home/vitus/.config/magpie`：唯一权威的上游、路由、调用方 key、订阅登录状态。
@@ -30,6 +30,28 @@ WebKit。Apollo、Athena、Artemis 均为客户端，已统一使用 J1900 地�
 服务以 `vitus` 用户级 systemd unit 运行，已 `enable` 且
 `linger=yes`，不依赖 SSH 或图形登录会话。`MAGPIE_ADDR=0.0.0.0:3425`
 开放 LAN 接入；管理页面不对外监听。
+
+## 工作站的模型目录
+
+在 J1900 上用以下命令维护工作站可选的模型。NewAPI 保留 DeepSeek V4 Pro、DeepSeek V4.1
+Flash 和 GLM-5.4，`sci-pro-special` 保留账号但不提供模型。 `auto/gpt-6.2-astra`
+的两个成员均已关闭，路由组保留，客户端目录不再列出它。
+
+```sh
+~/.local/bin/magpie provider models newapi -kimi-k3.1-pro -qwen3.8-max -MiniMax-M3
+~/.local/bin/magpie provider models sci-pro-special none
+~/.local/bin/magpie models
+```
+
+需要恢复时，在 J1900 上按需加回原来的模型。重新启用 GPT-6.2 Astra 成员后，自动路由也会恢复。
+
+```sh
+~/.local/bin/magpie provider models newapi +kimi-k3.1-pro +qwen3.8-max +MiniMax-M3
+~/.local/bin/magpie provider models sci-pro-special +gpt-6.2-astra +gpt-6.2-sol +gpt-5.6-sol
+```
+
+客户端运行 `omp models refresh magpie` 后新开 OMP 会话。`agy-astra` 重开时自动读取目录。
+[Athena 的 Hindsight](./hindsight.md#llm-与-embedding-配置) 使用独立保留的 `codex/gpt-6.3-astra`。
 
 ## artemis 桌面端
 

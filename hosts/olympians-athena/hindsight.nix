@@ -7,6 +7,7 @@
 let
   containerName = "hindsight";
   envFile = "/run/${containerName}/llm.env";
+  llmModel = "codex/gpt-6.3-astra";
 in
 {
   virtualisation.oci-containers.containers.${containerName} = {
@@ -21,9 +22,10 @@ in
       HINDSIGHT_API_WORKER_ID = "athena-hindsight";
       HINDSIGHT_API_LLM_PROVIDER = "openai";
       HINDSIGHT_API_LLM_BASE_URL = "http://192.168.100.3:3425/v1";
-      HINDSIGHT_API_LLM_MODEL = "codex/gpt-6.2-sol";
-      HINDSIGHT_API_CONSOLIDATION_LLM_MODEL = "codex/gpt-5.6-sol";
-      # 归并层负责重试并拆分批次，给 Sol 足够时间生成结构化结果。
+      HINDSIGHT_API_LLM_MODEL = llmModel;
+      # 显式传入归并模型，优先于旧 systemd 配置追加到 llm.env 的值。
+      HINDSIGHT_API_CONSOLIDATION_LLM_MODEL = llmModel;
+      # 归并层负责重试并拆分批次。
       HINDSIGHT_API_CONSOLIDATION_LLM_TIMEOUT = "240";
       HINDSIGHT_API_CONSOLIDATION_LLM_MAX_RETRIES = "0";
     };

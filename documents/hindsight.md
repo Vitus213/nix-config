@@ -44,8 +44,8 @@ colima）。
 | `HINDSIGHT_API_WORKER_ID`                     | `athena-hindsight`                | 容器重建后回收同一 worker 的未完成作业        |
 | `HINDSIGHT_API_LLM_PROVIDER`                  | `openai`                          | OpenAI 兼容协议                               |
 | `HINDSIGHT_API_LLM_BASE_URL`                  | `http://192.168.100.3:3425/v1`    | J1900 Magpie 网关                             |
-| `HINDSIGHT_API_LLM_MODEL`                     | `codex/gpt-6.2-sol`               | 写入提取等其余 LLM 操作                       |
-| `HINDSIGHT_API_CONSOLIDATION_LLM_MODEL`       | `codex/gpt-5.6-sol`               | 归并专用模型，2026-12-01 起生效               |
+| `HINDSIGHT_API_LLM_MODEL`                     | `codex/gpt-6.3-astra`             | 写入提取、综合问答等 LLM 操作                 |
+| `HINDSIGHT_API_CONSOLIDATION_LLM_MODEL`       | `codex/gpt-6.3-astra`             | 归并与主模型共用同一配置值                    |
 | `HINDSIGHT_API_CONSOLIDATION_LLM_TIMEOUT`     | `240`                             | 单次归并调用限时，单位秒                      |
 | `HINDSIGHT_API_CONSOLIDATION_LLM_MAX_RETRIES` | `0`                               | 归并层自行重试，关闭调用内部重试              |
 | `HINDSIGHT_API_LLM_API_KEY`                   | `/run/hindsight/llm.env`          | 服务每次启动从 agenix 的 `magpie:` 行提取     |
@@ -138,6 +138,15 @@ curl -s http://athena:8888/version       # API 版本与已启用功能
 ssh athena -- sudo podman logs hindsight
 ```
 
+`/health` 只检查服务和数据库。`health/llm` 会发起真实模型调用。下面的 `llm-requests`
+查询只显示近期请求的操作、模型和状态。
+
+```bash
+BANK=http://athena:8888/v1/default/banks/omp
+curl -fsS -X POST "$BANK/health/llm" | jq '.operations'
+curl -fsS "$BANK/llm-requests?limit=20" | jq '.items[] | {operation, model, status}'
+```
+
 注意：早期版本的 `/api/health`、`/banks` 路径已不存在，以 `/health` 与 `/docs` 为准。
 
 omp 每会话首轮自动召回（`hindsight.autoRecall`），每 3 轮用户消息自动保留（`hindsight.retainEveryNTurns`）。
@@ -168,24 +177,21 @@ curl -s "$BANK/operations?type=consolidation&limit=5" \
   | jq '.operations[] | {status, updated_at, next_retry_at, progress}'
 ```
 
-Nix 配置将单次归并请求限时设为 240 秒，并把归并模型单独设为
-`codex/gpt-5.6-sol`。归并层默认每批尝试 3 次，对可拆分的错误改用更小批次。配置用
-`HINDSIGHT_API_CONSOLIDATION_LLM_TIMEOUT` 设置时限， `HINDSIGHT_API_CONSOLIDATION_LLM_MAX_RETRIES=0`
-关闭单次调用内部的重试。
+写入提取、归并和综合问答都通过 J1900 的 `codex/gpt-6.3-astra` 调用模型。单次归并限时 240 秒，
+`HINDSIGHT_API_CONSOLIDATION_LLM_MAX_RETRIES=0`
+关闭单次调用内部的重试。归并层默认每批尝试 3 次，对可拆分的错误改用更小批次。
 
-Athena 当前通过
-`/usr/local/lib/systemd/system/podman-hindsight.service.d/50-consolidation-model.conf`
-把这四项设置追加到运行时环境文件，容器重建或宿主重启后仍然生效。下次部署 Nix 配置时由
-`hindsight.nix` 接管，届时删除该覆盖文件。Athena 的 `/etc/systemd/system` 指向只读的 Nix
-store，覆盖文件不能放在那里。
+Athena 上旧的 `/usr/local/lib/systemd/system/podman-hindsight.service.d/50-consolidation-model.conf`
+仍会向运行时环境文件追加归并设置。依据
+[Podman 6.1.4 环境变量优先级](https://docs.podman.io/en/v6.1.4/markdown/podman-run.1.html#environment)，
+`hindsight.nix` 显式传入的主模型和归并模型优先于该文件。更换两者时只需改一处 `llmModel`。
 
 Athena 的 Nix 配置将 `HINDSIGHT_API_WORKER_ID` 固定为
 `athena-hindsight`。容器重建时会回收此前由该标识领取的未完成作业，见
 [Hindsight 作业恢复实现](https://github.com/vectorize-io/hindsight/blob/v1.1.0/hindsight-api-slim/hindsight_api/worker/poller.py#L1480)。按操作单独设置模型的依据见
 [Hindsight 模型文档](https://hindsight.vectorize.io/developer/models)。
 
-- `omp` 库的归并批次大小当前为 4（2026-11-25 为绕过 120 秒时限所设，重启后仍保留）。GPT-5.6
-  Sol 单批实测 21 到 51 秒，在 240 秒时限内，可按需调回默认的 8。
+- `omp` 库的归并批次大小当前为 4，重启后仍保留。可按需调回默认的 8。
 
   ```bash
   curl -fsS -X PATCH -H 'Content-Type: application/json' \
@@ -235,10 +241,9 @@ Athena 的 Nix 配置将 `HINDSIGHT_API_WORKER_ID` 固定为
 
 ## 回滚
 
-归并模型通过 `HINDSIGHT_API_CONSOLIDATION_LLM_MODEL` 单独设置，其他 LLM 操作仍用
-`HINDSIGHT_API_LLM_MODEL`。只回滚归并模型时，改回 `hindsight.nix`
-的上一版本，同步修改或删除上述覆盖文件，再重启 `podman-hindsight.service`。`codex/gpt-5.6-sol`
-只指向 Codex 订阅，订阅额度用完时归并会被停放，不会转到中转。
+回滚模型时先用 `agy-astra models` 确认目标 ID 仍在网关目录中，再将 `hindsight.nix` 的 `llmModel`
+改为该 ID，重新部署 Athena 并检查 `health/llm`。只回滚归并时可单独设置
+`HINDSIGHT_API_CONSOLIDATION_LLM_MODEL`。Astra 使用 Codex 订阅，额度耗尽会停放作业。
 
 1. athena 侧：`sudo systemctl stop podman-hindsight`（数据卷保留；彻底清除
    `sudo podman volume rm hindsight-data`）。

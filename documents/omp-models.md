@@ -173,8 +173,10 @@ J1900 上的单一 Magpie 实例独立管理上游、账号和路由；OMP 模�
 的白名单、provider 排序与角色需按各机策略手动维护，嵌套网关 ID 使用 `magpie/**`。模板的 Coding
 Auto 能力覆盖不会自动修改默认角色或 retry 设置。
 
-目录或路由变更后运行 `omp models refresh magpie`，选择器形如 `magpie/codex/gpt-6.1-sol`。回环
-`127.0.0.1` 只对网关所在机器有效；J1900 用回环，其他客户端必须用 J1900 的局域网地址。
+在 [J1900 调整模型目录](./magpie.md#工作站的模型目录)后，运行 `omp models refresh magpie`
+并新开会话。OMP 中的 Astra 入口为
+`magpie/codex/gpt-6.3-astra`。网关目录的增删不影响 OMP 单独配置的直连 provider。回环 `127.0.0.1`
+只对网关所在机器有效，其他客户端使用 J1900 的局域网地址。
 
 0.1.1846 在网关本机写自己的 LAN 地址时，会生成 `auth: none` +
 LAN 地址的无效组合，被网关以 401 拒绝；此约束随网关迁到 J1900。旧 Athena 的复现见
