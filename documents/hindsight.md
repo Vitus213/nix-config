@@ -138,13 +138,16 @@ curl -s http://athena:8888/version       # API 版本与已启用功能
 ssh athena -- sudo podman logs hindsight
 ```
 
-`/health` 只检查服务和数据库。`health/llm` 会发起真实模型调用。下面的 `llm-requests`
-查询只显示近期请求的操作、模型和状态。
+`/health` 只检查服务和数据库。Athena 没有启用 `health/llm`。用 `dry-run-extract`
+发起真实提取请求，测试内容不会写入记忆库。再按操作核对模型与状态，归并结果要看实际完成的归并请求。
 
 ```bash
 BANK=http://athena:8888/v1/default/banks/omp
-curl -fsS -X POST "$BANK/health/llm" | jq '.operations'
-curl -fsS "$BANK/llm-requests?limit=20" | jq '.items[] | {operation, model, status}'
+curl -fsS -H 'Content-Type: application/json' \
+  -d '{"content":"The fictional Skylark team meets every Thursday in Room 27."}' \
+  "$BANK/memories/dry-run-extract" | jq '.facts | length'
+curl -fsS "$BANK/llm-requests?provider=openai&limit=20" \
+  | jq '.items[] | {started_at, operation, model, status}'
 ```
 
 注意：早期版本的 `/api/health`、`/banks` 路径已不存在，以 `/health` 与 `/docs` 为准。
@@ -242,7 +245,7 @@ Athena 的 Nix 配置将 `HINDSIGHT_API_WORKER_ID` 固定为
 ## 回滚
 
 回滚模型时先用 `agy-astra models` 确认目标 ID 仍在网关目录中，再将 `hindsight.nix` 的 `llmModel`
-改为该 ID，重新部署 Athena 并检查 `health/llm`。只回滚归并时可单独设置
+改为该 ID，重新部署 Athena 并按[验证步骤](#验证)核对请求记录。只回滚归并时可单独设置
 `HINDSIGHT_API_CONSOLIDATION_LLM_MODEL`。Astra 使用 Codex 订阅，额度耗尽会停放作业。
 
 1. athena 侧：`sudo systemctl stop podman-hindsight`（数据卷保留；彻底清除
