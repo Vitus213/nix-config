@@ -25,20 +25,21 @@ in
     source = "${pkgs.tern-stencil}/Applications/Tern.app";
   };
 
-  # 设置保留可写；只合并 Nix 管理更新所需的字段，保留 GUI 保存的偏好。
+  # 保留 GUI 保存的其他偏好，终端命令由 shell 处理。
   home.activation.ternSettings = lib.mkIf supported (
     lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       tern_config=${lib.escapeShellArg configDir}
       run mkdir -p "$tern_config"
       tern_settings="$tern_config/settings.json"
-      tern_tmp="$(mktemp "$tern_config/.settings.XXXXXX")"
-      if [ -f "$tern_settings" ]; then
-        ${lib.getExe pkgs.jq} '.auto_update = ${autoUpdate}' "$tern_settings" > "$tern_tmp"
-      else
-        printf '{"auto_update": ${autoUpdate}}\n' > "$tern_tmp"
-      fi
-      run install -m 600 "$tern_tmp" "$tern_settings"
-      rm -f "$tern_tmp"
+      (
+        tern_tmp="$(mktemp)"
+        trap 'rm -f "$tern_tmp"' EXIT
+        tern_input=/dev/null
+        if [ -f "$tern_settings" ]; then tern_input="$tern_settings"; fi
+        ${lib.getExe pkgs.jq} -es '(.[0] // {}) | .auto_update = ${autoUpdate} | .agents.auto_acp = false' \
+          "$tern_input" > "$tern_tmp"
+        run install -m 600 "$tern_tmp" "$tern_settings"
+      )
     ''
   );
 }

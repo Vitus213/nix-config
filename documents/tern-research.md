@@ -33,8 +33,8 @@ Apollo 和 Athena 的 NixOS 配置使用 `overlays/tern/linux.nix`
 
 示例摘要只用于核验该文件。Nix 启动器不固定 Linux 程序版本，也不会在系统切换时重新复制旧程序。
 `home/base/gui/tern.nix` 在 Home Manager 激活时将 `~/.config/tern/settings.json` 中的 `auto_update`
-设为 `true`，保留其他偏好。登录 Tern 内的 Stencil 账号后，在 **Settings → General** 确认 **Update
-automatically**
+设为 `true`，同时关闭[自动 ACP](#tern-auto-acp)。登录 Tern 内的 Stencil 账号后，在 **Settings →
+General** 确认 **Update automatically**
 已开启。按[官方更新说明](https://docs.stencil.so/tern/guide/getting-started.md#updates)，运行中的 Tern 每小时检查一次，后台下载，退出应用时安装。**Check
 for updates** 可立即检查， **Restart to update**
 可立即应用已下载的版本。无需每天重建系统或定时重启。
@@ -106,6 +106,20 @@ PATH；这是独立管理机制，不等于系统已有的 bun 安装。要使�
 Agents 的 OMP 管理项选择 **Stop Managing**，再在 shell 中检查
 `command -v omp`。Apollo 本次已执行 Stop Managing；初次隔离试跑遇到的 managed
 OMP 下载 EOF 不影响 Nix Tern 包和现有 OMP。未验证真实模型推理或 TSP 会话。
+
+<a id="tern-auto-acp"></a>
+
+### 关闭自动 ACP
+
+`home/base/gui/tern.nix` 在 Apollo、Athena 和 Artemis 的用户级 `settings.json` 中设置
+`agents.auto_acp = false`，保留其他代理设置、主题和快捷键。Tern 的
+[Open agent commands as ACP chats](https://docs.stencil.so/tern/guide/agents.md#other-agents-acp)
+关闭后，新的终端直接运行 `agy`、`claude`、`codex` 和
+`copilot`，可使用[自己的 shell 别名](./orca.md#三台工作站的终端命令)。仍可手动启动 ACP。
+
+在命令面板执行 **Reload settings**，再打开新终端。支持该选项的版本可在 **Settings → Agents → ACP
+chats** 检查开关，旧 shell 已加载的函数会保留到退出。要长期恢复自动接管，在模块里移除对
+`agents.auto_acp` 的赋值并重新部署，然后在设置中开启该选项。
 
 ### Apollo 隐藏 OMP 实时计时器
 

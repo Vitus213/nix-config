@@ -4,6 +4,10 @@
 
 ## 最近变更
 
+2026-12-16：
+
+- [三台工作站统一 agy 和 agy-astra 的自动批准设置，关闭 Tern 自动 ACP](./changelog/2026-12.md#agy-tern-permissions)
+
 2026-12-14：
 
 - [全仓架构精简、跨平台去重、NixPak 收紧与文档测试收口](./changelog/2026-12.md#architecture-cleanup-2026-12-14)

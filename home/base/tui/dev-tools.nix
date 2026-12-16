@@ -14,8 +14,14 @@ let
       "athena"
     ];
 
-  # artemis 只加 Go 工具链，Java（maven、gradle、JDK）仍限开发主机。
-  goHost = developmentHost || (osConfig != null && (osConfig.networking.hostName or "") == "artemis");
+  # 三台工作站共用 Go 和 agy-astra，Java 仍限 Linux 开发主机。
+  workstationHost =
+    developmentHost || (osConfig != null && (osConfig.networking.hostName or "") == "artemis");
+
+  agy = antigravity-nix.packages.${pkgs.stdenv.hostPlatform.system}.google-antigravity-cli;
+  agyAstra = pkgs.writeShellScriptBin "agy-astra" ''
+    exec ${lib.getExe pkgs.bun} --no-env-file --no-install ${./agy-astra.js} ${agy}/bin/agy "$@"
+  '';
 
   # herdr 配置不再以只读 symlink 部署：herdr-radar 插件与 herdr 自身都会改写
   # config.toml。这里只声明基础内容，由下方 activation 合并插件的托管块。
@@ -96,9 +102,10 @@ in
       rustfmt
       clippy
       # Antigravity CLI（agy）：Orca 的 Antigravity agent 底座；登录在 Orca 或 `agy acp --login` 里完成。
-      (antigravity-nix.packages.${pkgs.stdenv.hostPlatform.system}.google-antigravity-cli)
+      agy
     ]
-    ++ lib.optionals goHost [
+    ++ lib.optionals workstationHost [
+      agyAstra
       # Go：沿用 ryan4yin 的工具组合。
       gopls
       gomodifytags
@@ -163,7 +170,7 @@ in
 
   programs = {
     go = {
-      enable = goHost;
+      enable = workstationHost;
       package = pkgs.go;
       env.GOPATH = "${config.home.homeDirectory}/go";
     };

@@ -33,10 +33,31 @@ Orca（[stablyai/orca](https://github.com/stablyai/orca)，MIT，[orca.dev](http
 - **版本随 `flake.lock`**：更新 `agy` 执行 `nix flake update antigravity-nix`；更新 Orca 改
   `overlays/stably-orca/default.nix` 里的 `version` 和 `hash`。
 
-## Apollo 上的 CLI 全局权限
+## 三台工作站的终端命令
 
-`~/.gemini/antigravity-cli/settings.json` 是当前用户的可写文件。以下五项适用于本机新开的 `agy`
-会话，Nix 不会将这些权限同步到其他主机。
+Apollo、Athena 和 Artemis 上新开的交互式 shell 中，`agy` 和 `agy-astra` 默认带
+`--dangerously-skip-permissions`。这个[官方参数](https://antigravity.google/docs/cli/reference#command-line-flags)会自动批准工具请求，命令能以当前用户的权限读写文件。只在可信项目中使用。
+
+- `agy` 沿用官方 CLI 和各机的登录。`home/base/core/shells/default.nix`
+  为 Bash、Nushell 和启用的 Zsh 提供别名。直接启动可执行文件的应用不会展开 shell 别名。
+- `agy-astra` 默认用 Magpie 的 `codex/gpt-6.3-astra`，也可用 `agy-astra --model glm-5.4` 选择
+  `auto/glm-5.4`。`home/base/tui/dev-tools.nix` 安装的启动器 `agy-astra.js`
+  自己补上权限参数，直接运行也有效。它从本机 `~/.omp/agent/models.yml`
+  读取 Magpie 地址和凭据，通过仅监听本机的临时端口向 `agy` 提供这两个模型。退出时端口关闭。
+- [Tern 关闭自动 ACP 接管](./tern-research.md#tern-auto-acp)后，在新 shell 中用
+  `which -a agy agy-astra`（Nushell）或 `type -a agy agy-astra`（Bash）检查入口，用 `agy --version`
+  和 `agy-astra --version` 检查 CLI 能否启动。
+
+单次取消自动跳过权限可追加 `--dangerously-skip-permissions=false`，此时仍要检查本机 `/config`
+中的权限。永久撤销时删除 `agy` 别名和 `agy-astra.js`
+中默认添加这个参数的代码，重新部署并打开新 shell。
+
+<a id="apollo-上的-cli-全局权限"></a>
+
+## Apollo 和 Athena 的 CLI 全局权限
+
+`~/.gemini/antigravity-cli/settings.json`
+是当前用户的可写文件。以下五项由两台机器分别设置，独立于上面的启动参数。Nix 不会将这些权限同步到其他主机。
 
 ```json
 {
