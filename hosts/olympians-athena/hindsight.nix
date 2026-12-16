@@ -13,6 +13,8 @@ in
   virtualisation.oci-containers.containers.${containerName} = {
     image = "ghcr.io/vectorize-io/hindsight:latest";
     autoStart = true;
+    # 内嵌 PostgreSQL 并行构建向量索引时需约 509 MiB 共享内存。
+    extraOptions = [ "--shm-size=1g" ];
     ports = [
       "8888:8888" # REST API：omp memory backend
       "9999:9999" # Web UI

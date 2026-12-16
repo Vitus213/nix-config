@@ -33,6 +33,11 @@ colima）。
   声明。
 - 客户端地址：apollo 与 athena 本机的 omp 用 `http://athena:8888`；artemis 的 `apiUrl` 是
   `http://100.64.0.18:8888`（athena 的 Tailnet 地址）。
+- 容器共享内存由 `hindsight.nix` 的 `--shm-size=1g` 限定为 1
+  GiB，按需使用。内嵌 PostgreSQL 为新库并行创建向量索引时，单次申请约 509 MiB，超过
+  [Podman 6.1.4 默认的 64 MiB](https://docs.podman.io/en/v6.1.4/markdown/podman-run.1.html#shm-size-number-unit)。出现
+  `could not resize shared memory segment` 时，用 `sudo podman exec hindsight df -h /dev/shm`
+  检查容器内的上限和余量。验证时创建临时库并清理，只检查 `/health` 无法覆盖建索引这一步。
 - 数据持久化：podman 卷 `hindsight-data` 挂载容器内 `/home/hindsight/.pg0`。注意 athena 的 podman
   `autoPrune --all`
   每周清理未被引用的资源——**卷被容器引用即安全**；导入数据前先确保容器已创建并停机（见迁移一节）。
@@ -171,13 +176,15 @@ omp 每会话首轮自动召回（`hindsight.autoRecall`），每 3 轮用户消
 
 所有机器、所有项目的 omp 写入同一个库 `omp`，每条记忆带 `project:<仓库名>` 标签。`retain`
 写入的原始记忆由后台归并作业整理成观察结论，每轮处理 100 条，完成后自动排下一轮。作业的完整语义见
-[Hindsight 作业文档](https://hindsight.vectorize.io/developer/api/operations)。
+[Hindsight 1.1 作业文档](https://hindsight.ai/oss/1.1/developer/api/operations)。
 
 ```bash
 BANK=http://athena:8888/v1/default/banks/omp
-curl -s "$BANK/stats" | jq '{pending_consolidation, failed_consolidation, total_observations}'
-curl -s "$BANK/operations?type=consolidation&limit=5" \
-  | jq '.operations[] | {status, updated_at, next_retry_at, progress}'
+curl -fsS "$BANK/stats?refresh=true" | jq '{pending_consolidation, failed_consolidation, total_observations}'
+curl -fsS "$BANK/operations?type=consolidation&limit=5" \
+  | jq '.operations[] | {id, status, updated_at, next_retry_at, progress}'
+curl -fsS "$BANK/operations?status=processing&exclude_parents=true&limit=100" \
+  | jq '.operations[] | {id, operation_type, updated_at}'
 ```
 
 写入提取、归并和综合问答都通过 J1900 的 `codex/gpt-6.3-astra` 调用模型。单次归并限时 240 秒，
@@ -206,13 +213,20 @@ Athena 的 Nix 配置将 `HINDSIGHT_API_WORKER_ID` 固定为
   `{"updates":{"consolidation_llm_batch_size":null}}`，确认响应的 `overrides`
   中已移除该字段。[Hindsight 配置实现](https://github.com/vectorize-io/hindsight/blob/v1.1.0/hindsight-api-slim/hindsight_api/config_resolver.py#L145-L153)
 
-- 归并作业长时间停在 `processing`
-  时，先核对领取作业的 worker。确认旧 worker 已退出后，取消其作业让下一个接手。队列为空时可手动触发一轮。
+- 旧容器使用其他 worker 标识时，重启无法自动收回它的作业。同一库的归并和同一文档的写入分别串行，旧作业会挡住后继任务。用
+  `journalctl -u podman-hindsight`
+  核对 worker 的启停记录和作业更新时间。仅在确认原 worker 已退出、作业仍停在 `processing`
+  时取消它。以下命令保留作业记录和已提交的数据。
 
   ```bash
-  curl -s -X DELETE "$BANK/operations/<operation_id>"
-  curl -s -X POST -H 'Content-Type: application/json' -d '{}' "$BANK/consolidate"
+  curl -fsS -X DELETE "$BANK/operations/$operation_id"
   ```
+
+  同一范围的归并已有 `pending` 作业时，让它接手。没有后继作业时用 `POST /operations/{id}/retry`
+  重排原任务。对有父作业的写入，先核对父作业的 `child_operations`，再对父作业调用
+  `retry`，只重排未完成的子任务。用 `llm-requests?operation=consolidation&provider=openai`
+  核对实际模型和状态。结合 `progress`、 `pending_consolidation` 与 `failed_consolidation`
+  判断进度，新写入也会增加待归并数。
 
 - `failed_consolidation` 大于 0：这些源记忆已永久失败，重新入队：
 
@@ -243,6 +257,9 @@ Athena 的 Nix 配置将 `HINDSIGHT_API_WORKER_ID` 固定为
   2026-11-24 实测：归并每小时约处理 800 条记忆，每 100 条约消耗 47 万 token（输入、输出与缓存读取合计）。
 
 ## 回滚
+
+要恢复容器默认共享内存上限，移除 `--shm-size=1g`
+后重新部署 Athena。数据卷保留，但新建库可能再次因共享内存不足失败。
 
 回滚模型时先用 `agy-astra models` 确认目标 ID 仍在网关目录中，再将 `hindsight.nix` 的 `llmModel`
 改为该 ID，重新部署 Athena 并按[验证步骤](#验证)核对请求记录。只回滚归并时可单独设置

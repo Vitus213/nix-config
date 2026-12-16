@@ -6,6 +6,7 @@
 
 2026-12-16：
 
+- [Athena Hindsight 扩大共享内存并恢复归并队列](./changelog/2026-12.md#hindsight-shm-queue)
 - [Magpie 关闭七个入口，Athena Hindsight 统一用 GPT-6.3 Astra](./changelog/2026-12.md#magpie-hindsight-astra)
 - [agy-astra 启动时读取 Magpie 模型目录](./changelog/2026-12.md#agy-astra-models)
 - [三台工作站统一 agy 和 agy-astra 的自动批准设置，关闭 Tern 自动 ACP](./changelog/2026-12.md#agy-tern-permissions)
@@ -97,7 +98,7 @@
 
 | 月份                              | 记录日期       |
 | --------------------------------- | -------------- |
-| [2026-12](./changelog/2026-12.md) | 12-01 至 12-14 |
+| [2026-12](./changelog/2026-12.md) | 12-01 至 12-16 |
 | [2026-11](./changelog/2026-11.md) | 11-03 至 11-30 |
 | [2026-10](./changelog/2026-10.md) | 10-01 至 10-30 |
 | [2026-09](./changelog/2026-09.md) | 09-08 至 09-30 |
