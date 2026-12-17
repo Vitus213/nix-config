@@ -67,7 +67,24 @@ async function discoverModels() {
   return [...ids]
 }
 
-const modelIds = await discoverModels().catch((error) => {
+// 登录时网络可能还没就绪。仅自动恢复时等待连接，避免重放会话请求。
+const restoring = process.env.AGY_TERN_RESTORE === "1"
+delete process.env.AGY_TERN_RESTORE
+async function loadCatalog() {
+  const deadline = Date.now() + 30000
+  for (;;) {
+    try {
+      return await discoverModels()
+    } catch (error) {
+      if (!restoring || Date.now() >= deadline || !(error.code || error.name === "TimeoutError")) {
+        throw error
+      }
+      await Bun.sleep(2000)
+    }
+  }
+}
+
+const modelIds = await loadCatalog().catch((error) => {
   console.error(`agy-astra: Cannot load Magpie /v1/models (${error.message})`)
   process.exit(1)
 })
