@@ -18,7 +18,17 @@ let
   workstationHost =
     developmentHost || (osConfig != null && (osConfig.networking.hostName or "") == "artemis");
 
-  agy = antigravity-nix.packages.${pkgs.stdenv.hostPlatform.system}.google-antigravity-cli;
+  agyCli = antigravity-nix.packages.${pkgs.stdenv.hostPlatform.system}.google-antigravity-cli;
+  agy =
+    if workstationHost then
+      pkgs.writeShellScriptBin "agy" ''
+        if [[ ''${TERM_PROGRAM-} == tern && -n ''${OSC7577_TOKEN-} && -t 0 && -t 1 ]]; then
+          exec ${agyTern} launch ${agyCli}/bin/agy "$@"
+        fi
+        exec ${agyCli}/bin/agy "$@"
+      ''
+    else
+      agyCli;
   agyAstra = pkgs.writeShellScriptBin "agy-astra" ''
     exec ${lib.getExe pkgs.bun} --no-env-file --no-install ${./agy-astra.js} ${agy}/bin/agy "$@"
   '';
@@ -124,7 +134,14 @@ in
       gradle_8
     ];
 
-  # Tern 冷启动会在原窗格启动登录 Bash。只在第一次提示符出现前恢复。
+  # OSC 7577 只登记固定入口，重启后再读取该窗格最后打开的对话。
+  home.file.".local/libexec/agy-tern-resume" = lib.mkIf workstationHost {
+    source = pkgs.writeShellScript "agy-tern-resume" ''
+      exec ${agyTern} native ${agy}/bin/agy ${agyAstra}/bin/agy-astra
+    '';
+  };
+
+  # 旧版 Tern 和尚未登记的窗格在 Bash 初始化时恢复。
   programs.bash.initExtra = lib.mkIf workstationHost (
     lib.mkAfter ''
       if [[ ''${TERM_PROGRAM-} == tern && ''${TERN_PANE-} =~ ^[0-9]+$ && -t 0 && -t 1 &&

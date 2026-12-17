@@ -1,7 +1,9 @@
 """Remember foreground Antigravity conversations and resume only in a new Tern shell."""
 
 import argparse
+import base64
 import fcntl
+import hashlib
 import json
 import os
 import re
@@ -31,6 +33,24 @@ options.add_argument(PERMISSION, nargs="?", const="true", default="false")
 options.add_argument("--sandbox", action="store_true")
 for flag in ("model", "mode", "effort"):
     options.add_argument("--" + flag)
+
+
+def launch(program, *argv):
+    # Tern otherwise queues the original agy command at the first prompt,
+    # which could reopen an old conversation after the restored CLI exits.
+    try:
+        _, other = options.parse_known_args(argv)
+    except argparse.ArgumentError:
+        other = True
+    if not other:
+        helper = Path.home() / ".local/libexec/agy-tern-resume"
+        encoded = base64.b64encode(os.fsencode(helper)).decode()
+        body = f"pid={os.getpid()}:time={int(time.time())}:argv={encoded}"
+        digest = hashlib.sha256(
+            body.encode() + b":" + os.environb[b"OSC7577_TOKEN"]
+        ).hexdigest()
+        print(f"\033]7577;{body}:mac={digest}\007", end="", flush=True)
+    os.execv(program, [program, *argv])
 
 
 def identity(process):
@@ -151,11 +171,18 @@ def available(conversation):
         return False
     try:
         with (CLI / "presence" / f"{conversation}.lock").open("rb") as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            # A rapidly restarted daemon can beat the old CLI's SIGHUP cleanup.
+            deadline = time.monotonic() + 2
+            while True:
+                try:
+                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except BlockingIOError:
+                    if time.monotonic() >= deadline:
+                        return False
+                    time.sleep(0.1)
     except FileNotFoundError:
         pass
-    except BlockingIOError:
-        return False
     db = (CLI / "conversation_summaries.db").as_uri() + "?mode=ro"
     with sqlite3.connect(db, uri=True, timeout=1) as conn:
         row = conn.execute(
@@ -168,13 +195,23 @@ def available(conversation):
     )
 
 
-def restore(agy, astra):
+def restore(agy, astra, native):
     pane = os.environ["TERN_PANE"]
     shell = psutil.Process(os.getppid())
     daemon = shell.parent()
-    if not pane.isdecimal() or shell.name() != "bash" or daemon.name() != "tern":
+    if (
+        not pane.isdecimal()
+        or shell.name() != "bash"
+        or not daemon
+        or daemon.name() != "tern"
+    ):
+        return
+    # A native registration belongs to Tern's first prompt, including OMP.
+    if not native and shell.environ().get("TERN_RESUME_FILE"):
         return
     path = STATE / f"{pane}.json"
+    if not path.is_file():
+        return
     data = json.loads(path.read_text())
     if data["socket"] != os.environ["TERN_PANE_SOCKET"] or data["daemon"] == identity(
         daemon
@@ -183,11 +220,7 @@ def restore(agy, astra):
     # Claim once, before starting the CLI. Never type into an existing pane.
     path.unlink()
     conversation = data["conversation"]
-    if (
-        shell.environ().get("TERN_RESUME_FILE")
-        or os.getcwd() != data["cwd"]
-        or not available(conversation)
-    ):
+    if os.getcwd() != data["cwd"] or not available(conversation):
         return
     program = astra if data["astra"] else agy
     argv = [
@@ -209,9 +242,11 @@ def restore(agy, astra):
 if __name__ == "__main__":
     if sys.argv[1] == "watch":
         watch(*sys.argv[2:])
-    elif sys.argv[1] == "restore":
+    elif sys.argv[1] == "launch":
+        launch(*sys.argv[2:])
+    elif sys.argv[1] in ("restore", "native"):
         try:
-            restore(*sys.argv[2:])
+            restore(*sys.argv[2:], native=sys.argv[1] == "native")
         except (
             OSError,
             ValueError,
