@@ -1,0 +1,12 @@
+[
+  "anthropic-official/claude-fable-5-2",
+  "auto/deepseek-v4-pro",
+  "auto/glm-5.4",
+  "codex/gpt-6.3-astra",
+  "deepseek/deepseek-flash",
+  "deepseek/deepseek-v4-pro",
+  "gemini-2/gemini-4-neon-xhigh",
+  "group/deepseek-v4-flash",
+  "newapi/deepseek-v4-pro",
+  "newapi/deepseek-v4.1-flash"
+]

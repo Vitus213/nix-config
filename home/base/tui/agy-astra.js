@@ -71,6 +71,20 @@ const modelIds = await discoverModels().catch((error) => {
   console.error(`agy-astra: Cannot load Magpie /v1/models (${error.message})`)
   process.exit(1)
 })
+// 系统策略会覆盖环境变量里的模型列表。部署前从同一份已校验的目录生成 Nix 输入。
+if (command === "--export-model-ids") {
+  console.log(JSON.stringify(modelIds.sort(), null, 2))
+  process.exit(0)
+}
+const policy = Bun.file("/etc/antigravity/admin_settings.json")
+if (await policy.exists()) {
+  const configured = new Set((await policy.json()).models.list.map((entry) => entry.modelId))
+  if (configured.size !== modelIds.length || modelIds.some((id) => !configured.has(id))) {
+    console.error(
+      "agy-astra: Magpie catalog changed. Refresh hosts/_shared/agy-models.json and redeploy."
+    )
+  }
+}
 // 即使默认路由已关闭，也能先列目录再显式选择其他模型。
 if (command !== "models" || modelIndex >= 0) {
   const model = aliases.get(requested) ?? requested
@@ -79,6 +93,9 @@ if (command !== "models" || modelIndex >= 0) {
       `Magpie model ${model} is unavailable. Run agy-astra models and choose --model ID.`
     )
     process.exit(2)
+  }
+  if (model === "auto/glm-5.4") {
+    process.env.AGY_CLI_AUTO_COMPACT_OVERRIDE = "1000000"
   }
   args.unshift("--model", model)
 }

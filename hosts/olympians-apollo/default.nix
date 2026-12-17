@@ -13,6 +13,7 @@
     # Include the results of the hardware scan.
     ./hardware-configuration.nix
     ../_shared/nvidia.nix
+    ../_shared/agy.nix
     ../../secrets/flclash.nix
     ../../secrets/apollo-sudo.nix
 

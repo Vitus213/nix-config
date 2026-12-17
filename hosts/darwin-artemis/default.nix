@@ -6,7 +6,25 @@ let
   hostname = "artemis";
 in
 {
-  imports = [ ../../secrets/flclash.nix ];
+  imports = [
+    ../../secrets/flclash.nix
+    ../_shared/agy.nix
+  ];
+
+  system.activationScripts.postActivation.text = ''
+    # macOS 的 CLI 在系统 Application Support 下读取策略。
+    (
+      dir='/Library/Application Support/Antigravity'
+      target="$dir/admin_settings.json"
+      /bin/mkdir -p "$dir" || exit 1
+      if [ ! -e "$target" ] && [ ! -L "$target" ]; then
+        /bin/ln -s /etc/antigravity/admin_settings.json "$target"
+      elif [ "$(/usr/bin/readlink "$target")" != /etc/antigravity/admin_settings.json ]; then
+        echo "Refusing to replace unmanaged $target" >&2
+        exit 1
+      fi
+    )
+  '';
 
   networking.hostName = hostname;
   networking.computerName = hostname;

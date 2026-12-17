@@ -17,6 +17,7 @@ in
   imports = [
     ./hardware-configuration.nix
     ../_shared/nvidia.nix
+    ../_shared/agy.nix
     ../../secrets/flclash.nix
     ./services.nix
     ./hindsight.nix
