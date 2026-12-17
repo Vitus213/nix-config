@@ -42,7 +42,7 @@ def launch(program, *argv):
         _, other = options.parse_known_args(argv)
     except argparse.ArgumentError:
         other = True
-    if not other:
+    if not other and os.environ.get("OSC7577_TOKEN"):
         helper = Path.home() / ".local/libexec/agy-tern-resume"
         encoded = base64.b64encode(os.fsencode(helper)).decode()
         body = f"pid={os.getpid()}:time={int(time.time())}:argv={encoded}"
@@ -195,38 +195,40 @@ def available(conversation):
     )
 
 
-def restore(agy, astra, native):
+def claim(source):
     pane = os.environ["TERN_PANE"]
+    path = STATE / f"{pane}.json"
+    if not pane.isdecimal() or not path.is_file():
+        return None
     shell = psutil.Process(os.getppid())
     daemon = shell.parent()
-    if (
-        not pane.isdecimal()
-        or shell.name() != "bash"
-        or not daemon
-        or daemon.name() != "tern"
-    ):
-        return
-    # A native registration belongs to Tern's first prompt, including OMP.
-    if not native and shell.environ().get("TERN_RESUME_FILE"):
-        return
-    path = STATE / f"{pane}.json"
-    if not path.is_file():
-        return
+    if shell.name() != "bash" or not daemon or daemon.name() != "tern":
+        return None
     data = json.loads(path.read_text())
     if data["socket"] != os.environ["TERN_PANE_SOCKET"] or data["daemon"] == identity(
         daemon
     ):
-        return
-    # Claim once, before starting the CLI. Never type into an existing pane.
+        return None
+    if source != "native":
+        env = shell.environ()
+        # Tern owns native registrations, including OMP. With no registration,
+        # newer Tern replays plain agy at the prompt, but not the Bun launcher.
+        if env.get("TERN_RESUME_FILE"):
+            return None
+        replay = bool(env.get("OSC7577_TOKEN")) and not data["astra"]
+        if replay != (source == "launch"):
+            return None
+    # Consume even rejected replays so they cannot reopen the original command.
     path.unlink()
-    conversation = data["conversation"]
-    if os.getcwd() != data["cwd"] or not available(conversation):
-        return
-    program = astra if data["astra"] else agy
+    if os.getcwd() != data["cwd"] or not available(data["conversation"]):
+        sys.exit(0)
+    return data
+
+
+def resume_args(data):
     argv = [
-        program,
         "--conversation",
-        conversation,
+        data["conversation"],
         PERMISSION if data["approve"] else PERMISSION + "=false",
     ]
     if data["sandbox"]:
@@ -234,19 +236,24 @@ def restore(agy, astra, native):
     for flag in ("model", "mode", "effort"):
         if data[flag]:
             argv.append(f"--{flag}={data[flag]}")
-    if data["astra"]:
-        os.environ["AGY_TERN_RESTORE"] = "1"
-    os.execv(program, argv)
+    return argv
 
 
 if __name__ == "__main__":
-    if sys.argv[1] == "watch":
+    source = sys.argv[1]
+    if source == "watch":
         watch(*sys.argv[2:])
-    elif sys.argv[1] == "launch":
-        launch(*sys.argv[2:])
-    elif sys.argv[1] in ("restore", "native"):
+    else:
         try:
-            restore(*sys.argv[2:], native=sys.argv[1] == "native")
+            saved = claim(source)
+            if source == "launch":
+                launch(sys.argv[2], *(resume_args(saved) if saved else sys.argv[3:]))
+            elif saved:
+                agy, astra = sys.argv[2:]
+                if saved["astra"]:
+                    os.environ["AGY_TERN_RESTORE"] = "1"
+                program = astra if saved["astra"] else agy
+                os.execv(program, [program, *resume_args(saved)])
         except (
             OSError,
             ValueError,
@@ -259,3 +266,4 @@ if __name__ == "__main__":
                 f"AGY 自动恢复失败（{type(error).__name__}），可用 /resume 选择对话。",
                 file=sys.stderr,
             )
+            sys.exit(1)

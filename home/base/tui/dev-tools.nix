@@ -22,7 +22,8 @@ let
   agy =
     if workstationHost then
       pkgs.writeShellScriptBin "agy" ''
-        if [[ ''${TERM_PROGRAM-} == tern && -n ''${OSC7577_TOKEN-} && -t 0 && -t 1 ]]; then
+        if [[ ''${TERM_PROGRAM-} == tern && ''${TERN_PANE-} =~ ^[0-9]+$ && -t 0 && -t 1 &&
+              ( -n ''${OSC7577_TOKEN-} || -f "$HOME/.gemini/tern-resume/$TERN_PANE.json" ) ]]; then
           exec ${agyTern} launch ${agyCli}/bin/agy "$@"
         fi
         exec ${agyCli}/bin/agy "$@"
