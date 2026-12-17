@@ -5,14 +5,6 @@
 }:
 let
   system = pkgs.stdenv.hostPlatform.system;
-  # 桥接比 voiceless 本体新：带 GetTypingStats（手动打字统计）和 0.2.1 的上下文绑定方法。
-  # 本体仍由 flake.lock 钉在已验证提交，不为一个输入法模块重编 daemon。
-  voiceless-bridge = pkgs.fetchFromGitHub {
-    owner = "Vitus213";
-    repo = "voiceless";
-    rev = "5b05c9605088d9ee2c0ab6a091930ff6e12fba1c";
-    hash = "sha256-nA8IW176G96aH86AIdj1Iz8VEC7ilsvbYJJ06woAdvs=";
-  };
 in
 {
   # Voiceless 自带的 Home Manager 模块：常驻 daemon（模型常驻显存，快捷键
@@ -39,7 +31,7 @@ in
   # 以预编辑显示在输入框里（inject.prefer = "fcitx5"）。用本机 pkgs 构建，
   # 保证与正在运行的 Fcitx5 C++ ABI 一致。
   i18n.inputMethod.fcitx5.addons = [
-    (pkgs.callPackage "${voiceless-bridge}/nix/fcitx5-bridge.nix" { })
+    (pkgs.callPackage "${voiceless}/nix/fcitx5-bridge.nix" { })
   ];
 
 }

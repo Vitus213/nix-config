@@ -20,8 +20,7 @@ in
     ../../secrets/flclash.nix
     ./services.nix
     ./hindsight.nix
-    # rEFInd 引导链：主题、旧 generation 子菜单、兜底路径
-    ../_shared/refind.nix
+    ../_shared/limine.nix
     # 家庭局域网的流量不绕行 Tailscale 子网路由（J1900 宣告 192.168.100.0/24）
     ../_shared/lan-bypass-tailscale.nix
   ];
@@ -29,27 +28,14 @@ in
   # Match Windows' default RTC behavior for dual boot.
   time.hardwareClockInLocalTime = true;
 
-  boot.loader = {
-    # 菜单只停 2 秒，默认进 NixOS
-    timeout = 2;
-    refind = {
-      # 与 Windows 共用的 ESP 只有 300M：主菜单只留 1 个 NixOS 图标，最近 3 代之外的
-      # generation 不写入，内核、initrd 才不会写满
-      maxGenerations = 3;
-      # Windows 是排在生成项之前的唯一手工 stanza，NixOS 图标因此保持在第二位；
-      # volume 是本机 ESP（/dev/nvme0n1p1）的 PARTUUID，与 rEFInd 同一个分区
-      extraConfig = ''
-        menuentry "Windows" {
-          icon /EFI/refind/themes/rEFInd-minimal/icons/os_win.png
-          volume 5c42c1e7-9083-4bcb-9c93-1afc574f0744
-          loader /EFI/Microsoft/Boot/bootmgfw.efi
-        }
-      '';
-    };
-    efi = {
-      canTouchEfiVariables = true;
-      efiSysMountPoint = "/boot";
-    };
+  boot.loader.limine = {
+    # 与 Windows 共用 300 MiB 的 ESP。
+    maxGenerations = 3;
+    extraEntries = ''
+      /Windows
+          protocol: efi
+          path: guid(5c42c1e7-9083-4bcb-9c93-1afc574f0744):/EFI/Microsoft/Boot/bootmgfw.efi
+    '';
   };
 
   # 有线网卡（RTL8111）魔术包唤醒，还需 BIOS 打开 PCIe 唤醒并关闭 ErP。

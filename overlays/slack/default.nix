@@ -1,6 +1,5 @@
 _:
-# 锁定的 nixpkgs 仍是 Slack 4.51.180（Electron 43.1.1）：隐藏窗口弹原生对话框时导出无 xdg_toplevel
-# 角色的 surface，niri 拒绝后 Chromium CHECK 崩溃（Chromium 576731833，Electron 45.2.2 修复）。
+# Slack 4.51.180 曾在 niri 下导出无 xdg_toplevel 的隐藏窗口并崩溃（Electron 45.2.2 修复）。
 # 固定 deb 并修补主进程和渲染器剪贴板写入；升级版本时同步检查 patch-clipboard.py 的布局断言。
 (_: prev: {
   slack =

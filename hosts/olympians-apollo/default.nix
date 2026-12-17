@@ -17,8 +17,7 @@
     ../../secrets/apollo-sudo.nix
 
     ../_shared/preservation.nix
-    # rEFInd 引导链：主题、旧 generation 子菜单、兜底路径；Arch 入口在下方 extraEntries
-    ../_shared/refind.nix
+    ../_shared/limine.nix
     # 家庭局域网的流量不绕行 Tailscale 子网路由（J1900 宣告 192.168.100.0/24）
     ../_shared/lan-bypass-tailscale.nix
   ];
@@ -28,32 +27,19 @@
   # Match Windows' default RTC behavior for dual boot.
   time.hardwareClockInLocalTime = true;
 
-  boot.loader = {
-    # 菜单只停 2 秒，默认进 NixOS
-    timeout = 2;
-    refind = {
-      # 主菜单只留 1 个 NixOS 图标，更旧的 generation 由 ../_shared/refind.nix 折进子菜单
-      maxGenerations = 5;
-      # Windows 是排在生成项之前的唯一手工 stanza，NixOS 图标因此保持在第二位；
-      # Arch 由 ../_shared/refind.nix 追加在最后
-      extraConfig = ''
-        menuentry "Windows" {
-          icon /EFI/refind/themes/rEFInd-minimal/icons/os_win.png
-          volume 8de23719-2dee-4179-a6c4-033a2f39df32
-          loader /EFI/Microsoft/Boot/bootmgfw.efi
-        }
-      '';
-    };
-  };
+  boot.loader.limine = {
+    maxGenerations = 5;
+    # 两块 NVMe 的枚举顺序会变，按各自 ESP 的 GPT 分区 GUID 查找。
+    extraEntries = ''
+      /Windows
+          protocol: efi
+          path: guid(8de23719-2dee-4179-a6c4-033a2f39df32):/EFI/Microsoft/Boot/bootmgfw.efi
 
-  # 梵想盘 ESP（/dev/nvme0n1p1）的 PARTUUID；Arch 的 GRUB 装在 \EFI\arch\grubx64.efi。
-  modules.boot.refind.extraEntries = ''
-    menuentry "Arch (Fanxiang)" {
-      icon /EFI/refind/themes/rEFInd-minimal/icons/os_arch.png
-      volume d622b8d9-1955-4025-b242-c9147a7fa67d
-      loader /EFI/arch/grubx64.efi
-    }
-  '';
+      /Arch (Fanxiang)
+          protocol: efi
+          path: guid(d622b8d9-1955-4025-b242-c9147a7fa67d):/EFI/arch/grubx64.efi
+    '';
+  };
 
   # Zram consumes physical memory for compression, which can cause a deadlock and system hang if the model size approaches the physical memory limit.
   zramSwap.enable = false;
