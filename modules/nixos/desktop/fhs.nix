@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ pkgs, config, ... }:
 {
   # FHS environment, flatpak, appImage, etc.
   environment.systemPackages = [
@@ -46,10 +46,21 @@
     ];
   };
 
-  # NixOS only ships /bin/sh and /usr/bin/env; many scripts and Makefiles hard-code
-  # /bin/bash (e.g. `SHELL := /bin/bash`). Point it at the current system's bash so
-  # the link survives rebuilds and garbage collection.
-  systemd.tmpfiles.rules = [
-    "L+ /bin/bash - - - - /run/current-system/sw/bin/bash"
-  ];
+  # NixOS only ships /bin/sh and /usr/bin/env; scripts, Makefiles and test
+  # suites name other system programs by their FHS path. Link every program of
+  # the system environment at /bin and /usr/bin, so a new path needs no new
+  # rule. Targets go through the current system to survive rebuilds. /bin/sh
+  # and /usr/bin/env stay owned by the activation scripts.
+  environment.etc."tmpfiles.d/fhs-compat.conf".source = pkgs.runCommand "fhs-compat-tmpfiles" { } ''
+    : > "$out"
+    for program in ${config.system.path}/bin/*; do
+      name="$(basename "$program")"
+      case "$name" in
+        sh | env) continue ;;
+        *[[:space:]%]*) continue ;;
+      esac
+      printf 'L+ /bin/%s - - - - /run/current-system/sw/bin/%s\n' "$name" "$name" >> "$out"
+      printf 'L+ /usr/bin/%s - - - - /run/current-system/sw/bin/%s\n' "$name" "$name" >> "$out"
+    done
+  '';
 }
