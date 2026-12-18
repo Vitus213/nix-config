@@ -1,7 +1,9 @@
 # Google AI Ultra 与 Antigravity 接入调研
 
-2026-12-11 快照。起因是个人 Google 账号新订阅 Google AI
-Ultra，想在本机用上 Antigravity 并从 OMP 统一调用，同时判断能否经 J1900 的 Magpie 网关共享额度。本文只记录查到的事实、风险和出处。调研期间已在 Athena 落地通道 A 的白名单和登录（见“本机现状”），其余机器的 OMP 配置没有改动。来源以 Google 官方文档、条款、官方论坛答复和工具源码为准，新闻只作线索。标注 [推断] 的是据此得出的判断，[未验证] 的是没有找到一手依据的点。
+2026-12-12 更新。起因是个人 Google 账号新订阅 Google AI
+Ultra，想在本机用上 Antigravity 并从 OMP 统一调用，同时判断能否经 J1900 的 Magpie 网关共享额度。Athena 已完成通道 A 的登录；按用户后续要求，J1900 已完成
+`agy-cli`
+插件登录及纯文本请求验收（见“本机现状”）。来源以 Google 官方文档、条款、官方论坛答复和工具源码为准，新闻只作线索。标注 [推断] 的是据此得出的判断，[未验证] 的是没有找到一手依据的点。
 
 ## 结论
 
@@ -206,11 +208,11 @@ agent，其实是 OpenCode 的 `opencode acp`
 
 **接 Antigravity 靠的是三条路，只有一条是 ACP。**
 
-| 路线                       | 机制                                                                                                  | J1900 的 0.1.4492                                                                                                       | 性质                                                                                            |
-| -------------------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| 内置 `antigravity` 订阅    | Magpie 读取并刷新登录凭据，直连 Code Assist API                                                       | 可用                                                                                                                    | 凭据出运行时，条款明文禁止                                                                      |
-| `agy-cli` 插件（11-07 起） | 把请求转成 ACP 消息交给本机官方 `agy acp`，客户端工具经 MCP 交给 agy；模型请求和额度查询都由 agy 发出 | 理论可接，当前组合未验证：基础功能曾在 0.1.1599 验证，登录时自动安装 agy 需 0.1.4246 起，最新版插件未在 0.1.4492 上跑通 | 是 ACP，但用途正是条款第 6 条 (b) 写的 “external agent loop or inference backend”；是否执法未知 |
-| `agy-tui` 插件             | 在伪终端里启动真实的 agy TUI，像人一样粘贴对话，从 agy 的会话记录读回答                               | 不可用，需 Magpie ≥ 0.1.5538                                                                                            | 不是 ACP，也不在 Google 列出的受支持接口内；同样是把 agy 当外部 agent 循环的后端                |
+| 路线                       | 机制                                                                                                  | J1900 的 0.1.4492                                                                               | 性质                                                                                            |
+| -------------------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| 内置 `antigravity` 订阅    | Magpie 读取并刷新登录凭据，直连 Code Assist API                                                       | 可用                                                                                            | 凭据出运行时，条款明文禁止                                                                      |
+| `agy-cli` 插件（11-07 起） | 把请求转成 ACP 消息交给本机官方 `agy acp`，客户端工具经 MCP 交给 agy；模型请求和额度查询都由 agy 发出 | 2026-12-12 已在 0.1.4492 上完成插件 0.1.251 登录、agy 1.5.29 下载和纯文本请求验收；工具调用未测 | 是 ACP，但用途正是条款第 6 条 (b) 写的 “external agent loop or inference backend”；是否执法未知 |
+| `agy-tui` 插件             | 在伪终端里启动真实的 agy TUI，像人一样粘贴对话，从 agy 的会话记录读回答                               | 不可用，需 Magpie ≥ 0.1.5538                                                                    | 不是 ACP，也不在 Google 列出的受支持接口内；同样是把 agy 当外部 agent 循环的后端                |
 
 - **`agy-cli` 插件实现的是 ACP 客户端。** 源码 `packages/agy-cli/index.mjs` 通过 `agy acp`
   的 stdin 和 stdout 收发 JSON-RPC，用到
@@ -330,23 +332,24 @@ App 与 IDE 是两个独立产品，可并装；CLI 设置在
 | apollo  | 19.5.0，bun 软链，2026-12-11 由 18.13.1 升级；尚未登录试点                                    | 1.5.28 | 有     | `~/.config/Antigravity` 残留                                     |
 | artemis | 19.5.0，bun 软链，2026-12-11 由 19.4.4 升级；尚未登录试点                                     | 1.5.28 | 不适用 | 无                                                               |
 
+- J1900 的 Magpie `0.1.6280` 因账号风险已通过
+  `magpie plugin off @magpie-community/opencode-agy-cli-auth` 停用插件，保留安装和登录数据。
+  网关不再提供 `agy-cli/*`。独立的 `gemini-2` 通道不受影响。仅在重新评估账号风险后考虑用
+  `magpie plugin on @magpie-community/opencode-agy-cli-auth` 恢复。
 - athena 的 OMP 二进制含 `google-ai-ultra` 和 `antigravity-cli` 两个 provider。2026-12-11 起，本机
   `enabledModels` 和 `modelProviderOrder` 已加入 `google-ai-ultra`（写法见
   [omp 模型配置](./omp-models.md)），当天完成登录，`omp models google-ai-ultra`
   列出 4 个模型：`gemini-4-neon`、`gemini-4-hydrogen`、`gemini-4-carbon` 的纯文本请求都返回
   `ok`，带 bash 工具调用的请求和一次联网查询请求也通过；`gemini-3.5-flash-lite` 返回
   `404 … not supported by any configured account in this group`。`antigravity-cli` 不在白名单里。
-- athena 的出口：默认网关是 J1900 上的代理容器
-  `proxy-gw`（`192.168.100.253`，mihomo）。`generativelanguage.googleapis.com`、`aistudio.google.com`
-  命中 `GEOSITE,google-gemini`，走 `🤖 AI服务`；`accounts.google.com` 等命中 `GEOSITE,google` 或
-  `GEOIP,google`，走 `🇬 谷歌服务`。2026-12-11 两组都落到自建节点
-  `SG_VPS__PROX_GZ`（腾讯云新加坡），Google 把该出口判为 SG（`news.google.com` 跳转到
-  `gl=SG`）。`🛠️ 自建`
-  是 url-test，会在 14 个自建节点间按延迟切换，出口不固定。候选节点按名字分三类：澳洲家里 8 个、新加坡 VPS
-  2 个、洛杉矶 4 个；澳大利亚、新加坡、美国都在 Gemini
-  API 的官方可用地区名单里，中国大陆、香港、澳门不在。各节点的真实出口没有逐一测量。查看方法：控制接口监听在容器自己的网络命名空间里（`*:9090`），局域网内访问
-  `http://192.168.100.253:9090`，密钥取 config.yaml 的 `secret`；J1900 主机的 `192.168.100.3:9090`
-  不通。查询 `/proxies` 看分组选择，查询 `/connections` 看实时连接命中的规则和节点链。
+- athena 的默认网关是 J1900 上的 `proxy-gw`（`192.168.100.253`，mihomo）。
+  `generativelanguage.googleapis.com`、`aistudio.google.com` 和 agy 的
+  `daily-cloudcode-pa.googleapis.com` 命中 `GEOSITE,google-gemini`，走 `🤖 AI服务`。
+  该组只含十二个通过 agy 实测的精确节点，其中七条是澳洲家里的线路，当前选择日本 AWS06。
+  `accounts.google.com` 等命中 `GEOSITE,google` 或 `GEOIP,google`，走 `🇬 谷歌服务`。
+  控制接口位于容器网络命名空间，局域网内访问 `http://192.168.100.253:9090`；
+  J1900 主机的 `192.168.100.3:9090` 不通。查询 `/proxies` 看分组选择，查询 `/connections`
+  看实时连接命中的规则和节点链。
 - apollo、artemis 升级到 19.5.0 后都含 `google-ai-ultra` 和 `antigravity-cli`
   两个 provider，两台的本机白名单也已加入 `google-ai-ultra`，尚未登录；`antigravity-cli`
   不在白名单里。
@@ -361,22 +364,21 @@ App 与 IDE 是两个独立产品，可并装；CLI 设置在
    Google (AI Ultra)”。本机 `~/.omp/agent/config.yml` 的白名单已加好（`enabledModels` 含
    `google-ai-ultra/*`，`modelProviderOrder` 含 `google-ai-ultra`）。登录后 `omp models`
    列出 4 个模型，其中 3 个 Gemini 4 系模型的纯文本请求通过，见上。默认角色和其他 provider 不动。
-2. **通道 B 的模型接入不做。** 不要在主账号上执行 `/login antigravity-cli`，也不要把
-   `antigravity-cli` 加进白名单，理由见通道 B。要把完整任务交给 `agy`，用
-   `agy -p`，是否已有现成接法见“未验证项”。
+2. **OMP 内建的通道 B 尚未启用。** `antigravity-cli` 尚未加入 OMP 白名单。J1900 的 Magpie `agy-cli`
+   插件已停用，风险判断见通道 B 和“Magpie 的结论”。整任务委派方式为
+   `agy -p`，现成接法见“未验证项”。
 3. **apollo、artemis 跟进。**
    两台的 OMP 已于 2026-12-11 升级到 19.5.0，本机白名单已加好；剩下各自在 OMP 里执行一次
    `/login`，选 “Sign in with Google (AI Ultra)”，凭据不复制。
-4. **需要经 Magpie 时走通道 C。** 在 AI Studio 认领 credits，把 API key 加到 J1900。
-5. **桌面端用 Orca。** 2026-12-12 起 Orca 与 `agy` 1.5.28 装到三台机器，配置与登录步骤见
+4. **Magpie 的 API key 接入见通道 C。** 在 AI Studio 认领 credits，把 API key 加到 J1900。
+5. **桌面端用 Orca。** Orca 与 `agy` 1.5.28 已在三台机器生效，配置与登录步骤见
    [Orca 桌面应用](./orca.md)。Orca 的聊天界面经 `agy acp`
    驱动原版 harness，是条款写明允许的形态。Antigravity
-   App 与 IDE 未安装；想要 Claude 也可以在 Zed 里注册 `agy acp`。J1900 的 Magpie `agy-cli`
-   插件已由用户登录。
+   App 与 IDE 未安装；想要 Claude 也可以在 Zed 里注册 `agy acp`。
 
 模板 `home/base/core/omp-models.yml.in` 不需要新增 provider：通道 A 是 OMP 内置的 OAuth
 provider，凭据归 OMP 登录流程，不进 `omp-keys.age`。Athena 的落地记录在 `documents/omp-models.md`
-和当月变更记录；Magpie 侧没有改动。
+和当月变更记录。J1900 的插件登录及 AI 出口白名单记录在“本机现状”和网络文档中。
 
 ## 未验证项
 
@@ -389,7 +391,9 @@ provider，凭据归 OMP 登录流程，不进 `omp-keys.age`。Athena 的落地
   API 的可用地区不含中国大陆、香港、澳门。通道 A 要求两者都支持，登录前需确认出口。
 - 封号的触发条件：放宽后的报告只有现象，Google 没有说明原因；前端为 OMP 的具名案例没有找到。
 - OMP 把原版 `agy -p` 或 `agy acp` 当 subagent 委派完整任务，是否已有现成接法。
-- 在 0.1.4492 上安装 `agy-cli` 的最新版是否全部功能可用：npm 没有这个包，要从 git 仓库装。
+- Magpie 0.1.4492 与 `agy-cli` 0.1.251 的工具调用及全部目录模型是否可用；目前只验收
+  `gemini-4-carbon` 纯文本请求。插件以 `@latest`
+  规格安装，Magpie 保存本地 tarball 后作为依赖加载，npm registry 直接查询该包返回 404。
 
 ## 来源
 

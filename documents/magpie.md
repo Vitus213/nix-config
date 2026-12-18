@@ -10,7 +10,9 @@ WebKit。Apollo、Athena、Artemis 均为客户端，已统一使用 J1900 地�
 
 配置入口：
 
-- J1900 `~/.local/bin/magpie` 为服务使用的 CLI，当前版本为 `0.1.6280`。
+- J1900 `~/.local/bin/magpie`：正在运行的官方 CLI 产物，版本以 `magpie status --json`
+  为准。2026-12-12 由 `/usr/local/bin/magpie`（`0.1.4492`）切换为用户目录下的
+  `0.1.6280`，旧文件保留用于回滚。
 - J1900
   `/home/vitus/.config/systemd/user/magpie.service`：用户服务、监听地址与启动环境；`linger=yes`。
 - J1900 `/home/vitus/.config/magpie`：唯一权威的上游、路由、调用方 key、订阅登录状态。
@@ -131,22 +133,25 @@ magpie gateway-key list
 
 2026-11-27，Athena、Apollo、Artemis 的 OMP provider 统一名为 `magpie`，地址均为
 `192.168.100.3:3425/v1`；密钥包中的 `magpie:` 行映射到 `@MAGPIE_KEY@`。当时三台主用角色采用
-`magpie/auto/glm-5.4:high`，显示名为 **Coding Auto**；`task` 使用
+`magpie/auto/glm-5.4:high`，显示名当时为 **Coding Auto**（2026-12-10 起为 GLM-5.4）；`task` 使用
 `magpie/codex/gpt-6.1-sol:high`。请求 ID 保持稳定，让已有 GLM Auto 会话也能使用该路由。
 
-该次 Coding Auto 配置只含两个绑定具体 key 的智谱账号，随后是 Codex 6.1
-Sol；NewAPI 不在链中。配置入口为 J1900 的 `providers.json`，使用的官方 CLI 命令为：
+GLM-5.4 入口（`auto/glm-5.4`，2026-12-10 前叫 Coding
+Auto）只含两个绑定具体 key 的智谱账号；NewAPI 不在组内。配置入口为 J1900 的
+`providers.json`，当前定义对应的官方 CLI 命令为：
 
 ```sh
-magpie group set auto-glm-5-4 name='Coding Auto' \
-  models='zhipu/glm-5.4#ed8c20a8fe,zhipu/glm-5.4#a03073572b,codex/gpt-6.1-sol' \
+magpie group set auto-glm-5-4 name='GLM-5.4' \
+  models='zhipu/glm-5.4#ed8c20a8fe,zhipu/glm-5.4#a03073572b' \
   routing=order stays=turn context=500000
 ```
 
-该次跨模型回退统一由网关负责；三台 OMP 清空 `retry.fallbackChains`，并设置
-`retry.modelFallback=false`，错误重试仍开启。模板保留 Coding
-Auto 的能力覆盖，但不分发本机角色配置；本机 NewAPI 角色记录见
-[OMP 模型角色](./omp-models.md#角色与自动回退)。以下验收小节保留当时的名称和地址快照。
+2026-11-27 该组第三位是 `codex/gpt-6.1-sol`，跨模型回退由网关负责，三台 OMP 清空
+`retry.fallbackChains` 并设置
+`retry.modelFallback=false`。2026-12-10 按用户决定移除 Codex 成员：网关只在同类模型之间路由，跨模型回退改由三台 OMP 的
+`retry.fallbackChains` 负责，`task` 改用 `magpie/auto/gpt-6.2-sol:high`，见
+[三台客户端的模型分工与回退](./omp-models.md#三台客户端的模型分工与回退2026-12-10)。模板保留 GLM-5.4 入口的能力覆盖，但不分发本机角色配置；本机 NewAPI 角色记录见
+[OMP 模型角色](./omp-models.md#本机轻量角色smol)。以下验收小节保留当时的名称和地址快照。
 
 ### Apollo Auto 路由可见性与 LAN 验收（2026-10-29）
 
@@ -298,6 +303,15 @@ omp models refresh magpie
 
 J1900 使用固定官方 headless 二进制，`noAutoUpdate=true`；不要直接追 latest。更新须先核对官方发布、CPU 兼容性、校验和及登录状态兼容性，再单独批准实施。Apollo 本地 CLI 的 Nix
 overlay 不控制 J1900 服务版本。
+
+2026-12-12 升级到 `0.1.6280`：`magpie.service` 的 `ExecStart` 改为
+`/home/vitus/.local/bin/magpie serve --web=127.0.0.1:3430`，二进制 SHA256 以 `046f22c4…979a`
+开头。升级后 `/v1/models` 从 37 个变为 29 个：`codex/*` 只剩 `codex/gpt-6.3-astra`，
+`auto/gpt-6.2-sol` 与其余 8 个 `codex/*` 不再提供。升级前的状态冷备在
+`~/backups/20261212-magpie-pre-0.1.6280-r2/`。`omp-models.yml.in`
+没有引用消失的模型，其他调用方需自行核对。同日发生过一次端口被占：在交互终端直接运行 `magpie` 只监听
+`127.0.0.1:3425`，服务重启后拿不到 `0.0.0.0:3425`，局域网客户端全部被拒；在 J1900 上排查请用
+`systemctl --user` 管理服务，不要前台另起网关。
 
 ### 2026-11-08 J1900 迁移验证
 

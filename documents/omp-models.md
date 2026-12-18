@@ -120,7 +120,85 @@ IDA、Hopper 未安装，JEB 缺调用者激活并启动的 MCP 服务；macOS �
 [OMP 角色设置](https://github.com/can1357/oh-my-pi/blob/v19.6.1/docs/settings.md#models)和
 [配置热加载](https://github.com/can1357/oh-my-pi/blob/v19.6.1/docs/settings.md#live-file-changes)。
 
+## 历史配置（2026-12-10 及以前）
+
+### 本机轻量角色（smol）
+
+`~/.omp/agent/config.yml` 的 `modelRoles.smol` 使用
+`newapi/deepseek-v4.1-flash:low`：通过已有 NewAPI 中转和网关 key 调用 DeepSeek
+Flash，采用低思考档，不再让轻任务使用 Opus 的最高思考档。
+[DeepSeek 官方思考参数说明](https://api-docs.deepseek.com/guides/thinking_mode) 支持
+`low`；中转是否兼容以 OMP 实际请求为准。
+
+这次仅改 `smol`，保留用户当前的默认角色
+`newapi/deepseek-v4.1-flash:max`，以及其余角色、白名单、排序和 fallback。新开 OMP 会话会读取该设置；已运行会话不保证自动刷新角色。
+`config.yml` 不受 Nix 托管，本节是本机变更的仓库回填记录，其他机器仍需手动设置同一个
+`modelRoles.smol`，不会随 rebuild 自动同步。
+
+验证：OMP 18.13.1 从保存的 `smol` 选择器及思考档发起真实请求，临时禁用 retry /
+modelFallback 后，响应的 provider / model 为 `newapi` / `deepseek-v4.1-flash`，返回
+`NEWAPI_SMOL_OK`；完整烟测进程耗时 11.42 秒，包含启动开销，不作为模型吞吐基准。临时配置已移除，未修改模板、密钥包或 flake，也未切换系统。
+
+回滚：仅将本机 `modelRoles.smol` 改回 `scitrace/claude-opus-5-5:max`，再新开会话；保留其余设置。
+
+### 本机自动模型 fallback
+
+`~/.omp/agent/config.yml` 的 `retry.modelFallback` 与 `retry.fallbackChains` 是各机手工配置，不属于
+`models.yml`
+模板，不随 rebuild 分发，重开 OMP 会话后读取。2026-12-10 起 Athena、Apollo、Artemis 三台均设置
+`retry.modelFallback: true`，并把 GLM 与 GPT 两条入口配成互为备选，写法与实测行为见
+[三台客户端的模型分工与回退](#三台客户端的模型分工与回退2026-12-10)。`retry.enabled: true`、`retry.maxRetries: 10`、`retry.baseDelayMs: 500`、`retry.maxDelayMs: 300000`
+不变。
+
+此前的 `newapi/* → sci-openai/gpt-5.6-sol` 自动备选链没有恢复。2026-11 曾设
+`retry.modelFallback: false` 并移除
+`retry.fallbackChains`，当时跨模型回退交给网关；该做法自 2026-12-10 起由上段取代。当时在 OMP
+18.13.1 上用受控本地 HTTP
+400 烟测确认：开关为 false 时只请求原模型，开关打开且配了链时会调用备选模型。烟测不调用真实供应商。语义依据：[OMP 18.13.1 重试策略](https://github.com/can1357/oh-my-pi/blob/v18.13.1/docs/non-compaction-retry-policy.md)。
+
+回滚：把 `retry.modelFallback` 改回 `false` 并清空
+`retry.fallbackChains`。网关已不再把 GLM 组回退到 GPT，关闭后 GLM 用尽时直接报错。
+
+### 三台客户端的模型分工与回退（2026-12-10）
+
+Magpie 路由组只在同类模型之间切换，GLM 与 GPT 之间的回退由 OMP 的 `retry.fallbackChains` 完成。
+
+| 机器    | OMP     | GLM 入口 `magpie/auto/glm-5.4`                                                                   | GPT 入口 `magpie/auto/gpt-6.2-sol`                     |
+| ------- | ------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------ |
+| Athena  | 19.4.9  | `default`、`smol`、`vision`、`judge`、`commit`、`widget`、`review`、`tiny`、`memory`，均 `:high` | `plan`、`advisor`、`task` 为 `:high`；`slow` 为 `:max` |
+| Apollo  | 18.13.1 | 除 `default`、`task` 外的 11 个角色，均 `:high`                                                  | `task` `:high`                                         |
+| Artemis | 19.4.4  | 除 `task` 外的 12 个角色，均 `:high`                                                             | `task` `:high`                                         |
+
+Apollo 的 `default` 为
+`magpie/gemini-2/gemini-4-neon:high`，没有配链，行为不变。其余角色分工各机沿用原设置，没有随本次互相看齐。
+
+- 网关侧：`auto/glm-5.4`（显示名 GLM-5.4，2026-12-10 前叫 Coding
+  Auto）只含两个智谱 key，2026-12-10 移除了第三位的 `codex/gpt-6.1-sol`；`auto/gpt-6.2-sol` 为
+  `codex/gpt-6.2-sol → sci-pro-special/gpt-6.2-sol`。组定义见
+  [Magpie 共享模型网关](./magpie.md#三机-coding-auto-配置与验收快照2026-11-27)。
+- 三台相同的链：`magpie/auto/glm-5.4: [magpie/auto/gpt-6.2-sol:high]`，`magpie/auto/gpt-6.2-sol: [magpie/auto/glm-5.4]`。key 是不带 thinking 后缀的模型选择器，任意档位命中；切到 GPT 固定
+  `high`，切到 GLM 沿用失败请求的 thinking。`fallbackOn: any`、`fallbackRevertPolicy: cooldown-expiry`
+  为默认值。
+- 实测行为（本地 mock 上游，不耗额度，不含网关组内重试的耗时。响应按 J1900 历史日志的错误文本和 Magpie
+  v0.1.4492 源码构造，`Retry-After`
+  的取值是测试选定，不是抓取的真实响应）：Athena（19.4.9）上，周额度或 5 小时额度用尽的 429（`Retry-After`
+  取约 3 天，大于 `retry.maxDelayMs`）立即切换；401 立即切换；速率限制的 429（`Retry-After`
+  取 22 秒）先等 22 秒在原模型重试，持续失败时再试 5 次（约 110 秒）才切换；502 重试 5 次（约 16 秒）后切换；两边都立即失败时报错退出。Apollo（18.13.1）上，额度 429 双向立即切换，401 立即切换，速率限制 429（`Retry-After`
+  取 5 秒）等 5 秒后在原模型恢复，两边都失败时各试一次后报错退出；没有跑持续限速的场景。Artemis（19.4.4）只核对了配置读数与真实
+  `@task` 请求。
+- 真实链路：三台 `@task` 经 `auto/gpt-6.2-sol`
+  由 Codex 返回 200。未验证项：没有人为制造 GLM 双 key 用尽来观察跨模型切换，也没有在 GLM 组的真实 429 响应上抓到
+  `Retry-After`。按源码，Magpie 只在休息中的成员有恢复时间时才给最终的 429 补这个头；athena 的 OMP 日志里见过它对 Codex 额度用尽的 429 这样做（2026-12-07，`retry-after-ms=253301000`）。
+- 回滚：Apollo、Artemis 用各机 `~/.omp/agent/config.yml.bak-20261210-fallback` 覆盖；Athena 把
+  `plan`、`advisor`、`task` 改回 `magpie/codex/gpt-6.1-sol:high`，`slow` 改回
+  `magpie/codex/gpt-6.1-sol:max`，`retry.modelFallback` 改回 `false`，`retry.fallbackChains` 改回
+  `{}`。这只回滚 OMP 侧；要让网关重新把 GLM 回退到 GPT，需把 `codex/gpt-6.1-sol` 加回
+  `auto/glm-5.4`。
+
 ### 三台客户端的 Coding Auto 快照（2026-11-27）
+
+本节是 2026-11-27 的验收记录。其中网关回退到 GPT 6.1 Sol、三台关闭 OMP
+fallback 的做法自 2026-12-10 起不再使用，当前行为见上一节。
 
 2026-11-27，Athena、Apollo、Artemis 的 `modelRoles`
 使用相同分工：default、smol、slow、plan、vision、advisor、judge、commit、widget、review、tiny、memory 均为
@@ -132,8 +210,8 @@ IDA、Hopper 未安装，JEB 缺调用者激活并启动的 MCP 服务；macOS �
 `enabledModels: [magpie/**]`；选择器只展示共享网关目录。各机已有直连 provider 定义不作为默认角色入口。这些是各机可写的
 `config.yml` 设置，不随 Nix rebuild 分发；此快照不覆盖上文本机 NewAPI 角色记录。
 
-三台当时的 `models.yml` 与当前共享模板对 Coding Auto 使用相同的 `modelOverrides`：名称 Coding
-Auto、支持思考和工具、文字与图片输入、500K 上下文、128K 输出上限，并显式发送 OpenAI 格式的思考档。这是对旧版 OMP 目录解析差异的配置覆盖；不复制其余网关模型清单，也不设置默认角色。
+三台当时的 `models.yml` 与共享模板对 GLM 入口使用相同的 `modelOverrides`：名称当时为 Coding
+Auto，2026-12-10 起为 GLM-5.4；支持思考和工具、文字与图片输入、500K 上下文、128K 输出上限，并显式发送 OpenAI 格式的思考档。这是对旧版 OMP 目录解析差异的配置覆盖；不复制其余网关模型清单，也不设置默认角色。
 
 2026-11-27 三机实测：使用保存的默认角色识别左右红蓝图片、实际执行 bash 工具并继续回复，均通过。J1900 对应六次请求均记录两个智谱账号已用 100%，只调用 Codex
 6.1 Sol，思考档 high、HTTP
@@ -156,7 +234,7 @@ provider 也不参与。账号无额度或无法回答时，网关选择下一�
 `maxDelayMs=300000`；`modelFallback=false`、`fallbackChains={}`，由网关负责跨模型选择。OMP 开关为 false 不会关闭网关的组内回退。
 
 已有会话若请求 `auto/glm-5.4`，网关按组路由；手动选中的具体型号保持其选择，需重新选 Coding
-Auto。实际后端以 J1900 路由审计为准。回滚时只调整此组的成员顺序或各机的角色选择，不覆盖其他配置。
+Auto。实际后端以 J1900 路由审计为准。
 
 ## Magpie 共享网关
 
