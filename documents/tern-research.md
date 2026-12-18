@@ -121,6 +121,9 @@ OMP 下载 EOF 不影响 Nix Tern 包和现有 OMP。未验证真实模型推理
 chats** 检查开关，旧 shell 已加载的函数会保留到退出。要长期恢复自动接管，在模块里移除对
 `agents.auto_acp` 的赋值并重新部署，然后在设置中开启该选项。
 
+三台工作站的交互式 `agy` 和 `agy-astra` 使用[按窗格恢复对话](./orca.md#agy-tern-resume)。Tern
+[原生恢复](https://docs.stencil.so/tern/guides/hooks.md#the-reopen-filter)继续处理 OMP 和手动打开的 ACP 会话。
+
 ### Apollo 隐藏 OMP 实时计时器
 
 Apollo 的 Tern 窗口启用 `hide-omp-timers`
