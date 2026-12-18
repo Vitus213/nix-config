@@ -189,7 +189,7 @@ rime_deployer --build \
 
 ### 微信接入
 
-微信 `4.1.13.26` 使用原生 Wayland，应用局部设置
+微信 `4.1.13.29` 使用原生 Wayland，应用局部设置
 `QT_IM_MODULE=text-input-unstable-v3`。Fcitx5 与 Rime 小鹤双拼保持不变；XWayland 启动探测（`ExecStartPre=xprop -root`）和
 `fcitx5-xim-recovery.timer`
 继续为 Chrome/VSCode 等 X11/XWayland 应用保留，详见[Linux 微信、QQ 与飞书](./linux-im-apps.md)。

@@ -34,9 +34,8 @@ Lock 的屏幕提示共用这一开关。Voiceless 继续从 evdev 读取
 ## 上屏与浮层
 
 `voice-input.nix` 用本机 Nixpkgs 编译 `voiceless-fcitx5-bridge`，保持 Fcitx5 C++
-ABI 一致。桥接源码单独钉在 Voiceless 仓库的 `5b05c960`（模块内的
-`voiceless-bridge`，版本 0.2.1），比 `voiceless`
-input 钉住的 daemon 新，升级桥接不需要重编 daemon。桥接在 `org.fcitx.Fcitx5` 的 `/voiceless` 暴露
+ABI 一致。桥接和 daemon 共用 `voiceless` 输入，当前均为 `0.2.1`。daemon 仍使用独立固定的
+`nixpkgs-voiceless`，桥接使用主 nixpkgs 的 Fcitx5。桥接在 `org.fcitx.Fcitx5` 的 `/voiceless` 暴露
 `dev.voiceless.Fcitx5Bridge1.CommitString`，把文本发给指定输入上下文的
 `FocusedContext`、`CommitToContext`、 `PreeditToContext`，以及返回手动打字统计的 `GetTypingStats`。
 
@@ -138,11 +137,10 @@ journalctl --user -u voiceless
 显式加入该包；当前 wrapper 已提供的工具无需重复安装。修改应用来源或版本时更新 Voiceless input 与
 `flake.lock`，重新部署，再检查上述服务与桥接。不要为回滚删除用户配置、模型或历史。
 
-升级桥接时只更新 `voice-input.nix` 里 `voiceless-bridge` 的 `rev` 与 `hash`。切换会重启
-`fcitx5-daemon.service`，输入法中断约一秒；daemon 的 store 路径不变，不会被重启。切换前用
-`nix store diff-closures /run/current-system <toplevel路径>`
-核对影响面，2026-12-10的那次切换前后运行时闭包只差 `voiceless-fcitx5-bridge`
-一项。回滚到上一代际即恢复旧桥接，不需要动 daemon。
+`nix flake update voiceless` 会同时更新桥接与 daemon 的源码。切换前用
+`nix store diff-closures /run/current-system <toplevel路径>` 核对两者的变化。切换可能重启
+`fcitx5-daemon.service` 和
+`voiceless.service`，请先结束语音录入。回滚时一起恢复对应的锁文件和语音模块。
 
 ## 参考资料
 

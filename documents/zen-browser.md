@@ -11,11 +11,11 @@ Zen Browser 是 Firefox 的开源分支，默认左侧垂直标签栏，面向�
 
 本仓库通过 flake input `zen-browser`（`github:youwen5/zen-browser-flake`，上游 GitHub
 Actions 每日自动跟随 Zen 上游发布更新）安装官方 Linux 二进制，用 nixpkgs 风格的 `wrapFirefox`
-封装，版本固定于 `flake.lock`（当前 `1.23.4b`，Gecko 内核版本见 `about:support`）。
+封装。Linux 版本由 `flake.lock` 固定为
+[1.26b](https://github.com/zen-browser/desktop/releases/tag/1.26b)，基于 Firefox 162.0。
 
-Firefox 与 Google
-Chrome 已从本仓库移除；Zen 是唯一安装的浏览器（Linux：`youwen5/zen-browser-flake`；macOS：Homebrew
-cask `zen`）。未沙箱化。
+Zen 是 Linux 默认浏览器，未通过 NixPak 沙箱运行。Google
+Chrome 作为第二浏览器和网页 App 宿主，见[工作协作应用](./work-apps.md)。
 
 ## 安装入口
 
@@ -72,10 +72,14 @@ Firefox 内核在 Linux 上自带的解码器（ffvpx）不含 H.264；H.264 需
 ## 更新方式
 
 ```bash
-nix flake lock --update-input zen-browser
+nix flake update zen-browser
 nix eval .#evalTests
 just local
 ```
+
+系统切换后，已打开的 Zen 窗口仍可能运行旧版。退出整个浏览器后再打开，在 `about:support`
+核对版本。升级前可备份 `~/.zen` 下的个人配置。回退时恢复原来的 `zen-browser`
+锁定版本并重新构建，旧版若拒绝打开已升级的配置，使用升级前的备份。
 
 ## 验证方式
 

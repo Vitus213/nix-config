@@ -9,7 +9,7 @@ keyring，再进入 niri 和启动 Slack 等自启动应用。配置入口为 `h
 
 ## 当前配置如何工作
 
-- 登录界面使用已锁定 nixpkgs 自带的 `noctalia-greeter` 1.7.0，无需更新 flake input。默认用户来自
+- 登录界面使用已锁定 nixpkgs 自带的 `noctalia-greeter` 1.7.3。默认用户来自
   `myvars.username`（`vitus`），默认会话为 `niri`；预选用户不代表自动登录。壁纸直接引用 wallpapers
   input 的 `jpg/dome.jpg`，以 `crop`
   填充，登录前无需挂载用户壁纸目录。时钟启用并位于登录面板上方，`time_format = "{:%H:%M}"`；输出缩放为
@@ -31,8 +31,8 @@ keyring，再进入 niri 和启动 Slack 等自启动应用。配置入口为 `h
   PAM 栈独立于开机登录。锁屏不重新解锁 keyring，见
   [Noctalia 锁屏解锁延迟修复](./lockscreen-pam.md)。
 
-配置字段依据 Noctalia Greeter 1.7.0 的
-[配置文档](https://github.com/noctalia-dev/noctalia-greeter/blob/v1.7.0/docs/user/configuration.md)。
+配置字段见 Noctalia Greeter 1.7.3 的
+[配置文档](https://github.com/noctalia-dev/noctalia-greeter/blob/v1.7.3/docs/user/configuration.md)。
 
 ## 验证与部署边界
 

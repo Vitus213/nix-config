@@ -99,8 +99,9 @@ Niri 按 `app-id="wemeetapp"` 匹配腾讯会议。主窗口、辅助窗口和�
 
 ## Niri 屏幕共享兼容
 
-当前组件版本为 Niri `26.04`、腾讯会议 `3.26.10.401`、`xdg-desktop-portal 1.22.1`、GNOME portal
-`50.0`、PipeWire `1.6.9`。Apollo 使用 NVIDIA RTX 3070 / 驱动 `595.104.02`。
+Apollo 的锁文件选用 Niri `26.04`、腾讯会议 `3.26.10.401`、`xdg-desktop-portal 1.22.1`、GNOME portal
+`51.0`、PipeWire `1.6.12` 和 NVIDIA 驱动 `620.85.02`。此前 RTX 3070 的屏幕共享实测使用 GNOME portal
+`50.0`、PipeWire `1.6.9` 和驱动 `595.104.02`。
 
 Niri 官方要求会话 D-Bus、PipeWire 和 `xdg-desktop-portal-gnome`。仓库已满足这些条件；GTK
 portal 不提供 ScreenCast，不能通过把 GNOME backend 换成 GTK 来解决黑屏。
@@ -218,9 +219,9 @@ REA/Ghidra 对这份厂商构建的反汇编确认：`wemeet_common::utils::reco
 ## 版本与来源
 
 - 腾讯会议官网：<https://meeting.tencent.com/>
-- 当前主 Nixpkgs 修订：`d5cc6833999746cffdfe0598f7bc801a57b887a9`
+- 当前主 Nixpkgs 修订：`0e38b80e89954d74990f056730ca713b6d95cdd6`
 - 对应 Nixpkgs 包定义：
-  <https://github.com/NixOS/nixpkgs/blob/d5cc6833999746cffdfe0598f7bc801a57b887a9/pkgs/by-name/we/wemeet/package.nix>
+  <https://github.com/NixOS/nixpkgs/blob/0e38b80e89954d74990f056730ca713b6d95cdd6/pkgs/by-name/we/wemeet/package.nix>
 - Niri 官方共享要求：<https://github.com/niri-wm/niri/blob/v26.04/docs/wiki/Screencasting.md>
 - SHM 上游修复：<https://github.com/niri-wm/niri/pull/1791>
 - 社区 SHM 回移实例：<https://github.com/jetjinser/flake/blob/main/troisModules/nixos/config.nix>

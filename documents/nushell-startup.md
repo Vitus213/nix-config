@@ -8,12 +8,12 @@
 
 | 组件    | 版本      | 来源                           |
 | ------- | --------- | ------------------------------ |
-| Nushell | `0.116.1` | 主 `nixpkgs` 的 `pkgs.nushell` |
-| fzf     | `0.75.0`  | 主 `nixpkgs` 的 `pkgs.fzf`     |
-| Atuin   | `18.24.6` | 主 `nixpkgs` 的 `pkgs.atuin`   |
+| Nushell | `0.117.0` | 主 `nixpkgs` 的 `pkgs.nushell` |
+| fzf     | `0.76.0`  | 主 `nixpkgs` 的 `pkgs.fzf`     |
+| Atuin   | `18.28.0` | 主 `nixpkgs` 的 `pkgs.atuin`   |
 
 这些组件默认跟随主 `nixpkgs` 输入更新，不在仓库内单独固定版本。artemis 走 `nixpkgs-darwin`
-输入（nixpkgs-unstable），当前为 Nushell `0.115.1`，与 apollo 的更新节奏不同。
+输入（nixpkgs-unstable），当前也选用 Nushell `0.117.0`。
 
 Home Manager（master，2026-10-20 起）的 fzf Nushell 集成直接 `source` fzf 包自带的
 `share/fzf/key-bindings.nu` 与 `completion.nu`（需 fzf ≥0.73），不再生成

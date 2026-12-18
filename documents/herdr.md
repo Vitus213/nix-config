@@ -15,7 +15,7 @@ Herdr 二进制改为官方安装（`curl -fsSL https://herdr.dev/install.sh | s
 | Herdr       | `0.9.5`   | `~/.local/bin` 官方安装（自管理）          |
 | herdr-radar | `1.4.9`   | `herdr plugin install`（用户级，自管理）   |
 | auto-title  | `0.14.0`  | `herdr plugin install`（用户级，Go 构建）  |
-| Nushell     | `0.116.1` | Home Manager 的 `programs.nushell.package` |
+| Nushell     | `0.117.0` | Home Manager 的 `programs.nushell.package` |
 
 Linux 与 macOS 的共享 TUI 配置都会生成同一份 Herdr 配置文件。
 

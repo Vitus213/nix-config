@@ -91,8 +91,12 @@ nix eval --raw .#darwinConfigurations.artemis.pkgs.croc.version
 ```
 
 `just test` 同时运行包源策略检查与求值断言。更新 input 的
-`just up`、`just upp <input>`、`just up-nix`
-不自动提交；检查变更后再自行提交。升级主输入前，先检查 Noctalia、语音模型、腾讯会议等独立固定能力的兼容边界。
+`just up`、`just upp <input>`、`just up-nix` 只更新
+`flake.lock`，不自动提交、构建或切换系统。`flake.nix`
+中指定提交的输入、单独固定的软件版本和用户自行安装的程序需分别更新。升级主输入后，核对 Noctalia、语音模型、腾讯会议等独立固定组件的兼容性。内核或 NVIDIA 驱动变动时，按[内核升级流程](./nixos-kernel.md#升级流程)准备重启。
+
+部署前要撤销更新，恢复更新前的锁文件，保留其他工作区改动，再运行
+`just test`。已部署的主机可先从引导菜单选择旧系统。
 
 ## 参考
 

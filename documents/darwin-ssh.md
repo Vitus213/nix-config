@@ -20,7 +20,7 @@ artemis 使用 macOS 自带的 OpenSSH 服务端；本次恢复时版本为 macO
   `200-disable-password-auth.conf`，名称与实际行为相反，已更名）。
 - 主机密钥沿用 `/etc/ssh/ssh_host_*_key`，恢复默认配置时不重新生成密钥。
 
-当前锁定的 nix-darwin `4cff07de74b50e64bdd68cd4e722ab5b6b35ee48`
+当前锁定的 nix-darwin `6243c96409db44b509eb82bd0fefb04944c30bea`
 只管理服务启用状态、配置片段和主机密钥，不生成 Apple 的主配置。缺失系统默认文件时，单纯重新执行 rebuild 不会补齐它们。
 
 ## 系统默认文件与恢复
@@ -114,4 +114,4 @@ generation 也不会撤销这些 macOS 系统文件。
 
 - [Apple：允许远程电脑访问 Mac](https://support.apple.com/guide/mac-help/allow-a-remote-computer-to-access-your-mac-mchlp1066/mac)
 - [OpenSSH 10.2 服务端手册](https://github.com/openssh/openssh-portable/blob/V_10_2_P1/sshd.8)
-- [当前锁定的 nix-darwin OpenSSH 模块](https://github.com/nix-darwin/nix-darwin/blob/4cff07de74b50e64bdd68cd4e722ab5b6b35ee48/modules/services/openssh.nix)
+- [当前锁定的 nix-darwin OpenSSH 模块](https://github.com/nix-darwin/nix-darwin/blob/6243c96409db44b509eb82bd0fefb04944c30bea/modules/services/openssh.nix)

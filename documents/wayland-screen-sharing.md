@@ -64,7 +64,7 @@
 
 ## 飞书
 
-飞书 `7.66.10`
+飞书 `7.66.11`
 继续运行在 XWayland。Nixpkgs 包定义明确暂不启用原生 Wayland，因为上游仍存在原生 Wayland 崩溃问题；本仓库不覆盖这一保护策略。
 
 XWayland 应用默认使用 X11 desktop

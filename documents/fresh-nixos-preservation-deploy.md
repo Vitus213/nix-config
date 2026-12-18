@@ -17,7 +17,7 @@
 
 - 当前配置的 `system.stateVersion` 是 `25.11`
 - 当前 `flake.lock` 锁定 `preservation` 为 `nix-community/preservation` 的
-  `717cdb87ac3df05ca6865e1b31ee902e2e2d7952`
+  `00be7f7dd1a11ae0605386f2272288de7cf33abe`
 - 当前 `flake.lock` 锁定 `agenix` 为 `ryantm/agenix` 的 `4835b1dc898959d8547a871ef484930675cb47f1`
 - 分区、格式化、`nixos-generate-config --root /mnt` 和 `nixos-install` 顺序参考 NixOS 官方安装手册
 - agenix identity 配置参考 agenix README；preservation 行为参考 preservation README 和本仓库

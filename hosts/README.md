@@ -68,5 +68,5 @@ WSL 主机不需要 `hardware-configuration.nix`：改为导入 `nixos-wsl` 模�
 - [通用 NixOS 桌面 Host](../documents/generic-nixos-host.md)
 - [hestia（NixOS-WSL 终端主机）](../documents/hestia-wsl.md)
 - [主机共享模块 `_shared/`](../documents/host-shared-modules.md)
-- [rEFInd 启动配置](../documents/refind-boot.md)
+- [Limine 启动配置](../documents/limine-boot.md)
 - [NixOS 内核策略](../documents/nixos-kernel.md)

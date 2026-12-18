@@ -4,14 +4,14 @@
 
 ## 当前结论
 
-- 微信使用官方 Linux WeChat DEB `4.1.13.26`，直接运行
+- 微信使用官方 Linux WeChat DEB `4.1.13.29`，直接运行
   `pkgs.wechat`，默认原生 Wayland；不使用沙箱或隔离数据路径。
 - QQ 当前暂停安装，已移除未使用的 Nixpak 包装与窗口分配规则；重新启用时需要恢复包装声明和用户包入口。
 - 微信进入 `home/linux/gui/base/misc.nix` 的 Home Manager 用户包列表。
 - Linux GUI 会话默认自启动微信，不再默认自启动 Telegram；两者仍保留在用户包中。
 - 不把 Flatpak 作为主方案；Flatpak 只作为临时排障或对照方案。
 
-- 飞书使用主 `nixpkgs` 的 `pkgs.feishu 7.66.10`，保持 XWayland，并通过 `WebRTCPipeWireCapturer`
+- 飞书使用主 `nixpkgs` 的 `pkgs.feishu 7.66.11`，保持 XWayland，并通过 `WebRTCPipeWireCapturer`
   将屏幕共享切到 portal/PipeWire。
 
 ## 配置入口
@@ -29,7 +29,7 @@
 
 微信:
 
-- 版本由主 `nixpkgs` 固定为 `4.1.13.26`，不是自动追踪腾讯滚动下载地址。
+- 版本由主 `nixpkgs` 固定为 `4.1.13.29`。
 - 二进制来源、依赖和 WMPF GL/EGL/FFmpeg ABI 修补均由锁定的上游配方维护。
 - 官方下载对象身份匹配时优先下载官方源，否则使用固定归档，最终都校验 SHA-256。
 - 使用真实家目录和应用默认数据路径（如
@@ -61,7 +61,7 @@ QQ:
 
 飞书:
 
-- 版本为 `7.66.10`，跟随主 `nixpkgs`。
+- 版本为 `7.66.11`，跟随主 `nixpkgs`。
 - 保持 XWayland；Nixpkgs 当前明确不启用原生 Wayland，避免上游已知崩溃。
 - 屏幕共享通过 `WebRTCPipeWireCapturer` 调用 xdg-desktop-portal 和 PipeWire。
 - 实测无该参数时整屏缩略图为黑屏；加入参数后 portal 能返回实时 Niri 桌面画面。
@@ -106,14 +106,14 @@ QQ:
 - Nixpkgs WeChat:
   <https://github.com/NixOS/nixpkgs/blob/nixos-unstable/pkgs/by-name/we/wechat/package.nix>
 - 当前 Linux 配方：
-  <https://github.com/NixOS/nixpkgs/blob/d5cc6833999746cffdfe0598f7bc801a57b887a9/pkgs/by-name/we/wechat/linux.nix>
+  <https://github.com/NixOS/nixpkgs/blob/0e38b80e89954d74990f056730ca713b6d95cdd6/pkgs/by-name/we/wechat/linux.nix>
 - Fcitx Wayland 接入： <https://fcitx-im.org/wiki/Using_Fcitx_5_on_Wayland>
 - Nixpkgs QQ: <https://github.com/NixOS/nixpkgs/blob/nixos-unstable/pkgs/by-name/qq/qq/sources.nix>
 - Flathub WeChat:
   <https://github.com/flathub/com.tencent.WeChat/blob/master/com.tencent.WeChat.yaml>
 - Flathub QQ: <https://github.com/flathub/com.qq.QQ/blob/master/com.qq.QQ.yaml>
 - Nixpkgs Feishu：
-  <https://github.com/NixOS/nixpkgs/blob/65179426c83bb3f6bc14898b42ea1c6f01d374b0/pkgs/by-name/fe/feishu/package.nix>
+  <https://github.com/NixOS/nixpkgs/blob/0e38b80e89954d74990f056730ca713b6d95cdd6/pkgs/by-name/fe/feishu/package.nix>
 
 ## 验证
 
@@ -145,7 +145,7 @@ nix shell nixpkgs#xprop -c xprop -root XIM_SERVERS
 fcitx5-diagnose
 ```
 
-本次接入验证（未执行系统切换）：
+微信 `4.1.13.26` 接入时的验证记录（未执行系统切换）：
 
 - `just test` 返回 `true`，新版 `pkgs.wechat` 实际构建成功。
 - Apollo、Athena、Generic 的包版本、用户安装项与 autostart 均为 `4.1.13.26`，旧 `bwraps`

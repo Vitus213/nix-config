@@ -5,16 +5,16 @@ Manager 的 Hermes 和 nix-darwin 的 Artemis。平台入口与测试布局见 [
 
 ## 当前主机边界
 
-| 配置                                       | 使用方                      | 当前行为                                                                                                    |
-| ------------------------------------------ | --------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `hosts/_shared/desktop.nix`                | Apollo、Athena、Generic     | NixOS desktop/Nixpak、Wayland/Niri 与 HM GUI/Niri 的模块列表                                                |
-| `hosts/_shared/preservation.nix`           | Apollo                      | 将选定系统、用户目录映射到 `/persistent`                                                                    |
-| `hosts/_shared/nvidia.nix`                 | Apollo、Athena              | NVIDIA 驱动、容器工具与 Sunshine 编码参数                                                                   |
-| `hosts/_shared/refind.nix`                 | Apollo、Athena              | rEFInd-minimal 主题与安装器包装（旧 generation 子菜单、追加 stanza、兜底路径），并关闭 grub 与 systemd-boot |
-| `modules/nixos/base/zram.nix`              | NixOS 基础模块              | 默认启用 zram，相关 sysctl 仅在 zram 开启时声明                                                             |
-| `modules/nixos/desktop/virtualisation.nix` | 桌面主机                    | Podman、OCI backend 和一套完整 QEMU                                                                         |
-| `secrets/nixos.nix`                        | 启用 desktop secrets 的主机 | agenix 运行时文件及 `/etc/agenix` 链接入口                                                                  |
-| `vars/networking.nix`                      | `modules/base/users.nix`    | SSH alias、known-host 公钥和 Apollo IPv4                                                                    |
+| 配置                                       | 使用方                      | 当前行为                                                               |
+| ------------------------------------------ | --------------------------- | ---------------------------------------------------------------------- |
+| `hosts/_shared/desktop.nix`                | Apollo、Athena、Generic     | NixOS desktop/Nixpak、Wayland/Niri 与 HM GUI/Niri 的模块列表           |
+| `hosts/_shared/preservation.nix`           | Apollo                      | 将选定系统、用户目录映射到 `/persistent`                               |
+| `hosts/_shared/nvidia.nix`                 | Apollo、Athena              | NVIDIA 驱动、容器工具与 Sunshine 编码参数                              |
+| `hosts/_shared/limine.nix`                 | Apollo、Athena              | Limine 浅色菜单、历史代目录与 UEFI 兜底入口，关闭 GRUB 和 systemd-boot |
+| `modules/nixos/base/zram.nix`              | NixOS 基础模块              | 默认启用 zram，相关 sysctl 仅在 zram 开启时声明                        |
+| `modules/nixos/desktop/virtualisation.nix` | 桌面主机                    | Podman、OCI backend 和一套完整 QEMU                                    |
+| `secrets/nixos.nix`                        | 启用 desktop secrets 的主机 | agenix 运行时文件及 `/etc/agenix` 链接入口                             |
+| `vars/networking.nix`                      | `modules/base/users.nix`    | SSH alias、known-host 公钥和 Apollo IPv4                               |
 
 Generic 默认不导入 NVIDIA、preservation，也不启用个人 secrets。Athena 使用自己的常驻系统与家庭服务配置，不导入 Apollo 的 preservation。
 
@@ -34,7 +34,7 @@ LTS、EFI、NetworkManager、Wayland、字体、Nixpak 和 Niri。`home/linux/gu
 Keyring、greetd PAM 和 SSH agent 由 `modules/nixos/desktop/security.nix` 维护。
 
 安装镜像单独使用 10 秒引导超时。安装后的桌面系统由 `modules/nixos/base/core.nix`
-默认设置 10 秒，Apollo 的 rEFInd 菜单为 2 秒。Hestia 不导入这套 NixOS
+默认设置 10 秒，Apollo 和 Athena 的 [Limine 菜单](./limine-boot.md)为 2 秒。Hestia 不导入这套 NixOS
 base，其启动设置不受影响。Athena 的 `nix-ld` 统一继承桌面 FHS 模块的启用与库清单，不再重复声明
 `enable`。
 
@@ -167,11 +167,12 @@ key，也不以假 input 替代私库。求值 job 独立于质量检查，只�
 `home-manager generations` 找到旧代并执行其 `activate`。新增主机见
 [hosts 说明](../hosts/README.md)。
 
-Home Manager 锁定到
-[`b787c48`](https://github.com/nix-community/home-manager/commit/b787c48e2ec57a9d098f5c2721882a3bc1e16f97)，使用正式修复在 GTK2 被标记 broken 后跳过输入法缓存；GTK 配置只维护 GTK3/4，不放宽包检查。GitHub
-auth activation 遵循当前 Home Manager 的 `DRY_RUN` 变量，dry-run 不重写凭据文件。
+Home Manager 锁定到 `e101d9a`，包含
+[`b787c48`](https://github.com/nix-community/home-manager/commit/b787c48e2ec57a9d098f5c2721882a3bc1e16f97)
+的修复，在 GTK2 被标记 broken 后跳过输入法缓存。GTK 配置只维护 GTK3/4。GitHub auth
+activation 遵循当前 Home Manager 的 `DRY_RUN` 变量，dry-run 不重写凭据文件。
 
-Preservation 锁定到正式兼容修复
+Preservation 锁定到 `00be7f7`，包含兼容修复
 [`717cdb8`](https://github.com/nix-community/preservation/commit/717cdb87ac3df05ca6865e1b31ee902e2e2d7952)，移除对已删除
 `boot.initrd.systemd.enable` 的引用；当前 NixOS 只提供 systemd initrd，仓库也不再设置该开关。
 
@@ -208,7 +209,7 @@ Rime 父目录取消 `force`，备份冲突保护经锁定 Home Manager 脚本�
 [Rime 文件保护](./fcitx5-rime-input-method.md) 与
 [ISO 部署说明](./fresh-nixos-preservation-deploy.md#2-在-iso-里准备环境)。
 
-NVIDIA 默认值与 `/etc` 模式依据锁定 nixpkgs
+上述 NVIDIA 默认值与 `/etc` 模式的验证依据当时的 nixpkgs
 [`d5cc6833999746cffdfe0598f7bc801a57b887a9`](https://github.com/NixOS/nixpkgs/tree/d5cc6833999746cffdfe0598f7bc801a57b887a9/nixos/modules)，secrets
 activation 依据锁定
 [`agenix 4835b1d`](https://github.com/ryantm/agenix/blob/4835b1dc898959d8547a871ef484930675cb47f1/modules/age.nix)。

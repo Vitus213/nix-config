@@ -1,14 +1,14 @@
 # 梵想盘 Arch 玩具系统
 
-`apollo` 的梵想 S500Pro 256GB（`/dev/nvme0n1`）上装了一套 Arch
+`apollo` 的梵想 S500Pro 256GB 上装了一套 Arch
 Linux，用来折腾，不承担生产数据。它不归 nix-config 管理，本文只记录装了什么、怎么装、怎么启动。
 
 ## 布局
 
-| 分区                                                                                | 内容                                                        |
-| ----------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `nvme0n1p1` ESP 1G，PARTUUID `d622b8d9-1955-4025-b242-c9147a7fa67d`，卷标 `ARCHESP` | GRUB：`\EFI\arch\grubx64.efi`，兜底 `\EFI\BOOT\BOOTX64.EFI` |
-| `nvme0n1p2` ext4 237G，卷标 `arch-root`                                             | 根分区；没有独立 swap，用 `zram-generator`                  |
+| 分区                                                                              | 内容                                                        |
+| --------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| 第 1 分区 ESP 1G，PARTUUID `d622b8d9-1955-4025-b242-c9147a7fa67d`，卷标 `ARCHESP` | GRUB：`\EFI\arch\grubx64.efi`，兜底 `\EFI\BOOT\BOOTX64.EFI` |
+| 第 2 分区 ext4 237G，卷标 `arch-root`                                             | 根分区；没有独立 swap，用 `zram-generator`                  |
 
 主机名 `dionysus`，用户 `vitus`（`wheel` 组）。
 
@@ -29,8 +29,9 @@ Linux，用来折腾，不承担生产数据。它不归 nix-config 管理，本
 
 ## 安装
 
-`scripts/install-fanxiang-arch.sh`
-从正在运行的 NixOS 直接写入梵想盘，不需要重启或 U 盘。在仓库根目录执行：
+`scripts/install-fanxiang-arch.sh` 从正在运行的 NixOS 直接写入梵想盘。NVMe 编号可能对调，执行前用
+`lsblk -o PATH,MODEL,PARTUUID` 核对脚本的 `DISK`
+指向 S500Pro。保留脚本的型号检查。在仓库根目录执行：
 
 ```bash
 nix shell nixpkgs#pacman nixpkgs#arch-install-scripts nixpkgs#dosfstools nixpkgs#e2fsprogs \
@@ -41,7 +42,7 @@ nix shell nixpkgs#pacman nixpkgs#arch-install-scripts nixpkgs#dosfstools nixpkgs
 下载到任意可写目录（不带 `-f` 会把镜像的 403 页面存成包文件），安装时用
 `ARCH_PACMAN_CACHE=/那个目录` 指过去，脚本会直接复用缓存。
 
-整盘会清空：ESP 与根分区重新格式化，GPT 分区表保持不变，rEFInd 靠 ESP 的 PARTUUID 找到它。脚本流程：
+脚本会清空 ESP 与根分区，保留 GPT 分区表。Limine 按 ESP 的 PARTUUID 找到 GRUB。
 
 1. 校验盘型号、分区容量、无挂载，然后 `wipefs`、`blkdiscard`、重新 `mkfs`。
 2. nixpkgs 的 `pacman --root` 只装 `pacman` 和 `systemd`（`SigLevel` 暂时为
@@ -60,20 +61,20 @@ nix shell nixpkgs#pacman nixpkgs#arch-install-scripts nixpkgs#dosfstools nixpkgs
 
 ## 启动
 
-rEFInd 的 `Arch (Fanxiang)`
-图标链式加载梵想 ESP 上的 GRUB，见[rEFInd 引导方案](./refind-boot.md)。BIOS 启动菜单里另有 `arch`
-和固件自动生成的 `UEFI: Fanxiang …, Partition 1` 两个入口。GRUB 菜单停 2 秒；`GRUB_DEFAULT` 指定为
-`linux`，`linux-lts` 在 Advanced options 里备用（内核文件名不带版本号，`grub-mkconfig` 默认把
+[Limine](./limine-boot.md) 的 `Arch (Fanxiang)` 项链式加载梵想 ESP 上的 GRUB。BIOS 启动菜单里另有
+`arch` 和固件自动生成的 `UEFI: Fanxiang …, Partition 1` 两个入口。GRUB 菜单停 2 秒；`GRUB_DEFAULT`
+指定为 `linux`，`linux-lts` 在 Advanced options 里备用（内核文件名不带版本号，`grub-mkconfig` 默认把
 `linux-lts` 排在前面）。`os-prober` 关闭，GRUB 不扫描别的盘。
 
 ## 日常维护
 
 - 更新用 `sudo pacman -Syu`；AUR 包用 `base-devel` 加 `git` 手动 `makepkg -si`。
 - `linux` 升级后 `nvidia-open` 偶尔还没跟上，这时 NVIDIA 模块加载失败，重启时选 `linux-lts`。
-- 重装或更新 Arch 不影响 rEFInd，只要 `grub-install --bootloader-id=arch` 保持
+- 重装或更新 Arch 时保持 ESP 的 PARTUUID 不变，并用 `grub-install --bootloader-id=arch` 保持
   `\EFI\arch\grubx64.efi` 路径不变。
 
 ## 清掉 Arch
 
-删除 `hosts/olympians-apollo/refind.nix` 里的 `extraEntries` 并 `switch`，再执行
-`sudo efibootmgr -b <arch 的编号> -B` 删除 NVRAM 项；分区按需重新格式化。
+只删除 `hosts/olympians-apollo/default.nix` 的 `boot.loader.limine.extraEntries` 中的
+`/Arch (Fanxiang)` 段，保留 Windows，执行 `switch`，再执行 `sudo efibootmgr -b <arch 的编号> -B`
+删除 NVRAM 项；分区按需重新格式化。

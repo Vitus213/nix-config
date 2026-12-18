@@ -166,7 +166,7 @@ just local                         # 立即切换
 - [通用 NixOS 桌面 host](./documents/generic-nixos-host.md)
 - [LUKS + Btrfs 分区示例](./documents/luks-btrfs-layout.md)
 - [NixOS 内核策略](./documents/nixos-kernel.md)
-- [rEFInd 启动配置](./documents/refind-boot.md)
+- [Limine 启动配置](./documents/limine-boot.md)
 
 ### Artemis（macOS）
 

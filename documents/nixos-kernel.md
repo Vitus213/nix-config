@@ -5,11 +5,11 @@
 ## 当前方案
 
 - 主 `nixpkgs` 输入跟踪 `nixos-unstable`，具体锁定版本以 `flake.lock` 为准。
-- `apollo`、`athena` 和 `generic` 共用 **6.18 LTS** 的 `pkgs.linuxPackages_6_18`。2026-11-16
-  Apollo 实际运行版本为 `6.18.63`，NVIDIA 模块为 `595.112.07`。
-- rEFInd 主菜单只显示最新 1 个 NixOS 图标，旧 generation 在 NixOS 图标的子菜单里：`apollo`
-  保留最近 5 代（`boot.loader.refind.maxGenerations = 5`），内核升级前不用再临时调高；`athena`
-  的 ESP 只有 300M，保留 3 代。
+- `apollo`、`athena` 和 `generic` 共用 **6.18 LTS** 的
+  `pkgs.linuxPackages_6_18`。当前锁文件为 Apollo 选用内核 `6.18.68` 和 NVIDIA 驱动 `620.85.02`。
+- Limine 默认启动首项 `NixOS`，折叠的 `NixOS generations`
+  列出最近的系统代。`boot.loader.limine.maxGenerations` 在 Apollo 上为 5，Athena 与 Windows 共用 300
+  MiB ESP，保留 3 代。
 - `nixos-unstable` 更新移除了旧的 `services.kmscon.fonts` 和 `services.kmscon.extraConfig`
   选项；当前仓库已迁移到 `services.kmscon.config.font-name`、`font-size` 和 `hwaccel`。
 - `nixos-unstable` 更新移除了 `nodePackages`
@@ -78,7 +78,7 @@ boot.kernelPackages = pkgs.linuxPackages_latest;
 
 ```bash
 nix eval --raw .#nixosConfigurations.apollo.config.boot.kernelPackages.kernel.version
-nix eval .#nixosConfigurations.apollo.config.boot.loader.refind.maxGenerations
+nix eval .#nixosConfigurations.apollo.config.boot.loader.limine.maxGenerations
 nix build .#nixosConfigurations.apollo.config.system.build.toplevel --dry-run --show-trace
 nix flake check --no-build
 ```
@@ -89,20 +89,20 @@ nix flake check --no-build
 sudo nixos-rebuild boot --flake .#apollo
 ```
 
-重启后确认：
+NVIDIA 驱动跨版本升级时，优先用 `boot` 写入下次启动项。直接 `switch`
+可能让新用户态库与内存中的旧内核模块不匹配。Apollo 重启后核对内核和已加载的驱动。
 
 ```bash
 uname -r
+nvidia-smi --query-gpu=driver_version --format=csv,noheader
 ```
 
-`boot.loader.refind.maxGenerations` 当前 `apollo` 为 5，`athena`
-受 ESP 容量限制为 3。rEFInd 主菜单仍只有一个 NixOS 图标，旧 generation 在它的子菜单里（F2 / Insert /
-Tab）；`apollo` 要保留更早的回滚入口时临时把它调高，`athena` 先按
-[rEFInd 引导方案](./refind-boot.md#athena-的-esp-空间)确认 ESP 余量。
+需要更早的回滚入口时调高 `boot.loader.limine.maxGenerations`。Athena 升级内核或增加代数之前，先按
+[Limine 引导方案](./limine-boot.md#athena-的-esp-空间)检查 ESP 余量。
 
 ## 回滚方式
 
-如果新内核无法启动，在 rEFInd 的 NixOS 图标上按 F2 / Insert / Tab，选择旧的 NixOS generation。
+如果新内核无法启动，在 Limine 上按 Enter 展开 `NixOS generations`，选择较早的系统代。
 
 启动到旧 generation 后，可在 `hosts/_shared/desktop.nix` 恢复三台桌面的默认内核。
 
