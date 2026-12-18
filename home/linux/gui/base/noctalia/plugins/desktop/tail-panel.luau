@@ -1,6 +1,7 @@
 local client = require("./tail-client.luau")
-local colors = { "#4ECDC4", "#67B8E3", "#9A98EB", "#68CFA5", "#E8BC72", "#E289AE" }
-local muted = "on_surface_variant"
+local quota = require("./tail-quota.luau")
+local view = require("./tail-ui.luau")
+local colors, muted = view.series, view.muted
 local donutPath = noctalia.pluginDataDir() .. "/tail-donut.png"
 local visible, inside, loading = false, false, false
 local closeAt, chartDate = nil, nil
@@ -56,10 +57,10 @@ local function details()
 end
 
 local function metric(label, value, color)
-    return ui.row({ gap = 8, align = "center" }, {
-        ui.label({ text = label, color = muted, fontSize = 12 }),
+    return ui.row({ height = 21, align = "center" }, {
+        view.label(label, 14, muted),
         ui.spacer({ flexGrow = 1 }),
-        ui.label({ text = value, color = color, fontSize = 14, fontWeight = "semibold" }),
+        view.label(value, 15, color, "semibold"),
     })
 end
 
@@ -69,56 +70,30 @@ local function overview(data, active)
     local chart = if chartDate and chartDate == data.date then ui.image({
         key = "donut-" .. tostring(revision), path = donutPath, width = 116, height = 116,
     }) else ui.column({ width = 116, height = 116, gap = 4, align = "center", justify = "center" }, {
-        ui.label({ text = duration(active), fontSize = 19, fontWeight = "bold", color = colors[1] }),
-        ui.label({ text = "今日活跃", fontSize = 12, color = muted }),
+        view.label(duration(active), 19, nil, "bold"),
+        view.label("今日活跃", 13, muted),
     })
     local stats = {
-        metric("活跃占比", string.format("%.0f%%", ratio * 100), colors[1]),
-        ui.progress({ progress = ratio, height = 5, radius = 3, fill = colors[1], track = "surface_container_highest" }),
-        metric("空闲", duration(idle), "on_surface"),
+        metric("活跃占比", string.format("%.0f%%", ratio * 100), view.accent),
+        ui.progress({ progress = ratio, height = 5, radius = 3, fill = colors[1], track = view.track }),
+        metric("空闲时间", duration(idle)),
     }
     if data.tokens_available then
-        table.insert(stats, metric("Token", tokens(data.tokens_today), colors[3]))
-        table.insert(stats, metric("请求", tostring(data.requests_today or 0), "on_surface"))
+        table.insert(stats, metric("Token", tokens(data.tokens_today)))
+        table.insert(stats, metric("请求次数", tostring(data.requests_today or 0)))
     end
-    return ui.row({ gap = 16, paddingH = 14, paddingV = 8, radius = 18, fill = "surface_container", align = "center" }, {
-        chart, ui.column({ gap = 7, flexGrow = 1, align = "stretch" }, stats),
+    return ui.row({ paddingH = 14, paddingV = 8, radius = 16, fill = "surface_container",
+        align = "center", justify = "space_between" }, {
+        chart, ui.column({ width = 206, gap = 6, align = "stretch" }, stats),
     })
 end
 
 local function numberCell(text, width, color)
-    return ui.row({ width = width, justify = "end", align = "center" }, {
-        ui.label({ text = text, fontSize = 12, color = color }),
-    })
+    return ui.row({ width = width, justify = "end", align = "center" }, { view.label(text, 13, color) })
 end
 
 local function ranking(data, active)
-    local rows = {}
-    for i, app in ipairs(data.top_apps or {}) do
-        local seconds = tonumber(app.seconds) or 0
-        local share = if active > 0 then seconds / active else 0
-        local color = colors[i] or muted
-        table.insert(rows, ui.row({
-            key = "app-" .. tostring(i), height = 27, gap = 7, paddingH = 6, align = "center", onHover = hover,
-        }, {
-            ui.box({ width = 8, height = 8, radius = 4, fill = color }),
-            ui.label({ text = tostring(app.name or app.app or "?"), fontSize = 13, fontWeight = "medium",
-                maxLines = 1, maxWidth = 112, color = "on_surface", flexGrow = 1 }),
-            ui.progress({ width = 60, height = 5, progress = share, radius = 3, fill = color, track = "surface_container_highest" }),
-            numberCell(duration(seconds), 68, "on_surface"),
-            numberCell(string.format("%.0f%%", share * 100), 36, muted),
-        }))
-    end
-    if #rows == 0 then
-        table.insert(rows, ui.label({ text = "今天暂无应用记录", fontSize = 13, color = muted }))
-    end
-    return ui.scroll({ key = "apps", flexGrow = 1, gap = 1, align = "stretch" }, rows)
-end
-
-local function render()
-    if not visible then return end
-    local data = noctalia.state.get("tail.summary")
-    local aw = data and data.aw
+    local aw = data.aw
     local online = aw and aw.server_online
     local watchers = if aw then aw.watchers or {} else {}
     local live = 0
@@ -126,38 +101,63 @@ local function render()
         if watcher.state == "online" then live += 1 end
     end
     local health = if online then string.format("AW 在线 · 采集器 %d/%d", live, #watchers) else "AW 离线"
+    local header = {
+        view.heading("apps", "应用时长"),
+        ui.spacer({ flexGrow = 1 }),
+        ui.box({ width = 7, height = 7, radius = 4, fill = if online then colors[4] else colors[6] }),
+        view.label(health, 13, muted),
+    }
+    local rows = {}
+    for i, app in ipairs(data.top_apps or {}) do
+        local seconds = tonumber(app.seconds) or 0
+        local share = if active > 0 then seconds / active else 0
+        local color = colors[(i - 1) % #colors + 1]
+        local name = tostring(app.name or app.app or "?")
+        table.insert(rows, ui.row({ key = "app-" .. tostring(i), height = 26, gap = 8, align = "center",
+            onHover = hover, tooltip = name .. " · " .. duration(seconds) }, {
+            ui.box({ width = 8, height = 8, radius = 4, fill = color }),
+            ui.label({ text = name, fontSize = 14, fontWeight = "medium", color = "on_surface",
+                maxLines = 1, maxWidth = 116, flexGrow = 1 }),
+            ui.progress({ width = 70, height = 5, radius = 3, fill = color, track = view.track, progress = share }),
+            numberCell(duration(seconds), 64),
+            numberCell(if share > 0 and share < 0.01 then "<1%" else string.format("%.0f%%", share * 100), 38, muted),
+        }))
+    end
+    if #rows == 0 then table.insert(rows, view.label("今天暂无应用记录", 14, muted)) end
+    return view.list("apps", header, 130, rows, hover)
+end
+
+local function render()
+    if not visible then return end
+    local data = noctalia.state.get("tail.summary")
     local children = {
-        ui.row({ gap = 7, align = "center" }, {
-            ui.glyph({ name = "clock", size = 18, color = colors[1] }),
-            ui.label({ text = "TaiL", fontSize = 15, fontWeight = "bold", color = "on_surface" }),
-            ui.label({ text = if data then tostring(data.date or "") else "", fontSize = 12, color = muted }),
+        ui.row({ height = 34, paddingH = 4, gap = 9, align = "center" }, {
+            ui.glyph({ name = "clock", size = 22, color = view.accent }),
+            view.label("TaiL", 19, nil, "bold"),
+            view.label(if data then tostring(data.date or "") else "", 14, muted),
             ui.spacer({ flexGrow = 1 }),
-            ui.button({ key = "refresh", glyph = "refresh", controlSize = "sm", onHover = hover,
-                onClick = function() noctalia.state.set("tail.refresh", noctalia.nowMs()) end }),
-            ui.button({ key = "details", text = "详情", glyph = "external-link", variant = "primary",
-                controlSize = "sm", onHover = hover, onClick = details }),
+            ui.row({ gap = 4, radius = 12, fill = "on_surface/0.06", align = "center" }, {
+                view.action("refresh", "refresh", "刷新活动和全部额度", hover,
+                    function() noctalia.state.set("tail.refresh", noctalia.nowMs()) end),
+                view.action("details", "external-link", "打开 TaiL 看板", hover, details),
+            }),
         }),
     }
+    local active = if data then tonumber(data.active_seconds) or 0 else 0
+    if data then table.insert(children, overview(data, active)) end
+    table.insert(children, quota.view(hover, render))
     if data then
-        local active = tonumber(data.active_seconds) or 0
-        table.insert(children, overview(data, active))
-        table.insert(children, ui.row({ gap = 6, align = "center", paddingH = 6 }, {
-            ui.label({ text = "应用时长", fontSize = 13, fontWeight = "semibold", color = "on_surface" }),
-            ui.spacer({ flexGrow = 1 }),
-            ui.box({ width = 6, height = 6, radius = 3, fill = if online then colors[4] else colors[5] }),
-            ui.label({ text = health, fontSize = 11, color = muted }),
-        }))
         table.insert(children, ranking(data, active))
     else
-        table.insert(children, ui.label({ text = if data == false then "暂时无法读取活动，点击刷新重试" else "正在读取活动…",
-            fontSize = 13, color = muted }))
+        table.insert(children, view.label(if data == false then "暂时无法读取活动，点击刷新重试" else "正在读取活动…", 14, muted))
     end
-    panel.render(ui.column({ key = "tail-preview", gap = 7, paddingH = 12, paddingV = 9,
+    panel.render(ui.column({ key = "tail-preview", gap = 8, paddingH = 12, paddingV = 8,
         radius = 20, fill = "surface_container_low", flexGrow = 1, align = "stretch", onHover = hover }, children))
 end
 
 local function refreshChart()
     if not visible then return end
+    noctalia.state.set("tail.quotaCheck", noctalia.nowMs())
     render()
     local data = noctalia.state.get("tail.summary")
     if not data or loading then return end
@@ -172,6 +172,7 @@ local function refreshChart()
 end
 
 noctalia.state.watch("tail.summary", refreshChart)
+noctalia.state.watch("tail.quota", render)
 
 function onOpen()
     visible = true
@@ -183,6 +184,7 @@ end
 
 function onClose()
     visible = false
+    quota.closeDetails()
     inside = false
     noctalia.state.set("tail.visible", false)
     scheduleClose()

@@ -11,7 +11,7 @@ v2）采集、aw-server-rust 存储、终端看板与 Noctalia 顶栏小组件�
 | `tailctl`（采集器）            | `tailctl.packages.<system>.default`                            | 用户服务 `tailctl.service`，`BindsTo=niri.service`    | 订阅 niri `EventStream` 与 `ext-idle-notify` v2，把窗口/AFK 区间写入 ActivityWatch |
 | `aw-server`                    | `pkgs.aw-server-rust`（Home Manager `services.activitywatch`） | 用户服务 `activitywatch.service`，随 `default.target` | REST API（127.0.0.1:5600）+ SQLite + 内置 Web UI                                   |
 | `tailctl`（看板）              | 同一二进制                                                     | `Mod+T` 打开 kitty 运行，`tailctl status` 一次性文本  | ratatui 终端界面，仅通过 REST 读取                                                 |
-| `tail.luau`、`tail-panel.luau` | Noctalia 本地插件 `vitus/desktop`                              | 随 Noctalia 常驻，点击图标弹出面板                    | 顶栏显示今日活跃时长；面板显示应用占比环形图、专注占比、Token 用量与应用排行       |
+| `tail.luau`、`tail-panel.luau` | Noctalia 本地插件 `vitus/desktop`                              | 随 Noctalia 常驻，悬停图标弹出面板                    | 顶栏显示今日活跃时长；面板显示应用占比环形图、专注占比、Token 用量与应用排行       |
 
 采集器依赖 niri 会话导入到 systemd 用户环境的 `NIRI_SOCKET` 与 `WAYLAND_DISPLAY`；服务单元用
 `ConditionEnvironment` 守卫，登录后由 `niri.service`
@@ -31,9 +31,9 @@ v2）采集、aw-server-rust 存储、终端看板与 Noctalia 顶栏小组件�
 - 挂起或时钟跳变时截断到已知时刻，唤醒后保持 AFK 直到检测到新输入。
 - 看板的“活跃时长”= 窗口事件 ∩ not-afk，跨日按本地日历午夜裁剪；事件重叠时 AFK 优先。
 
-aw-server-rust 0.13.2 的 `heartbeat`
-端点按“最大 endtime”改写行，同一 endtime 的多条区间会被一起覆盖；tailctl 因此对窗口与 AFK 都使用
-`/events` 显式 ID upsert，而不是 heartbeat。
+当前锁文件选用 tailctl `0.5.1` 和 aw-server-rust `0.14.2`。tailctl 对窗口与 AFK 都使用 `/events`
+显式 ID upsert。采用这个写法的原因是旧版 aw-server-rust `0.13.2` 的 `heartbeat`
+端点曾按最大 endtime 改写行，同一 endtime 的多条区间会被一起覆盖。
 
 ## 使用
 
@@ -55,27 +55,28 @@ UI 在 <http://127.0.0.1:5600>。
 24 行为完整看板——顶部 24 个小时计量条（每行 8/6/4 个，标题标注峰值时段）、中部“应用 | 选中应用的窗口标题 | 当前焦点”三栏、底部最近 7 天计量条；宽 ≥
 90 列退化为“应用 | 焦点”两栏；更窄为上下堆叠，只保留应用列表与底部焦点。顶栏左侧是应用数、首次活跃时刻与专注占比，右侧是活跃/空闲时长与主机名。小时分布由 ActivityWatch 查询返回的活跃区间按本地小时切分，冲突回退路径在区间扫描时同步累计；窗口标题每 10 秒、周视图每 30 秒各发一次附加查询，1 秒刷新只读取主快照。
 
-Noctalia 顶栏的 TaiL 小组件（`home/linux/gui/base/noctalia/plugins/desktop/tail.luau`，位于 `totp`
-之后）用时钟图标显示今日活跃时长，每 10 秒刷新；悬停显示今日应用排行、专注占比和 Magpie
-Token 汇总（Token 数与请求次数），左键开关附着面板，中键运行 `tailctl open`
-打开或聚焦原生仪表盘，右键立即刷新。附着面板（`tail-panel.luau`，390×460，点击外部关闭，`R`
-刷新、`Enter`
-打开仪表盘）显示今日应用占比环形图、活跃时长、专注占比与空闲时长（各占一行）、Token 数量、ActivityWatch 状态和应用排行。
+Noctalia 顶栏的 TaiL 小组件（`home/linux/gui/base/noctalia/plugins/desktop/tail.luau`）每 10 秒刷新今日活跃时长。悬停预览应用排行、专注占比和 Token 用量，左键或中键运行
+`tailctl open` 打开或聚焦原生仪表盘，右键刷新。
 
-两个脚本先请求本机 `http://127.0.0.1:5678/api/bar`（`tailctl serve`
-的默认监听地址，当前没有单元启动它），再回退到 `tailctl status --json`；环形图由 `tailctl donut`
-画到 `/tmp/tailctl-donut.png`。这些子命令只有 `tailctl` 0.5.1 提供，flake
-input 钉住的 0.2.0 没有，所以脚本依次在
-`~/.local/bin/tailctl`、`~/work/tail/target/release/tailctl`、`PATH` 里查找，apollo 上靠
-`~/.local/bin/tailctl` 里经 `tailctl update`
-安装的 0.5.1 工作。取不到数据时小组件只显示图标，面板不重新绘制环形图；没有 0.5.1 的环境里两个入口都不可用。
+### Codex 额度详情
+
+左键点 Codex 额度环刷新，右键打开详情并刷新。两者和确认用卡后的查询都调用
+`tailctl quota --refresh-codex`，通过 Magpie 读取最新额度。普通悬停仍复用短期缓存。刷新失败时详情标记缓存并禁用用卡。只有明确确认才会消耗卡片。
+
+重置卡一行显示可用数量，上游未返回卡数时显示「—」，明确为零时显示「0 张」。仅有可用卡时展示到期信息。成功提示「已重置」约 3 秒后消失。回滚时一并恢复
+`tail-quota.luau` 和 `tail-quota-sync.luau`，再还原本地 `tailctl`。
+
+`tail-client.luau` 先请求本机 `http://127.0.0.1:5678/api/bar`，不可用时运行
+`tailctl status --json`。 `tailctl donut` 把环形图写入插件数据目录的 `tail-donut.png`。锁定的
+`0.5.1` 已提供这些命令，部署后无需另装用户版。插件仍依次查找
+`~/.local/bin/tailctl`、`~/work/tail/target/release/tailctl` 和 `PATH`，已有本地副本优先。
 
 ## 验证
 
 ```bash
 systemctl --user status tailctl.service activitywatch.service
 tailctl status
-~/.local/bin/tailctl status --json # 顶栏小组件实际使用的取数入口
+tailctl status --json # 查看 PATH 中版本的摘要
 curl -s -H 'Host: localhost' http://127.0.0.1:5600/api/0/buckets/ | jq 'keys'
 journalctl --user -u tailctl.service -n 50
 ```
@@ -106,7 +107,7 @@ v1（Hyprland + egui）保留在 TaiL 仓库 tag `v1-gui`，其数据目录 `~/.
 ## 参考
 
 - [TaiL 仓库与设计说明](https://github.com/Vitus213/TaiL)
-- [Home Manager `services.activitywatch`（锁定版本）](https://github.com/nix-community/home-manager/blob/b787c48e2ec57a9d098f5c2721882a3bc1e16f97/modules/services/activitywatch.nix)
-- [nixpkgs `aw-server-rust` 0.13.2](https://github.com/NixOS/nixpkgs/blob/d5cc6833999746cffdfe0598f7bc801a57b887a9/pkgs/applications/office/activitywatch/default.nix#L191)
+- [Home Manager `services.activitywatch`（锁定版本）](https://github.com/nix-community/home-manager/blob/e101d9a9c6366e12006d2e540d8491b6396fe568/modules/services/activitywatch.nix)
+- [nixpkgs `aw-server-rust` 0.14.2](https://github.com/NixOS/nixpkgs/blob/0e38b80e89954d74990f056730ca713b6d95cdd6/pkgs/applications/office/activitywatch/default.nix#L188)
 - [niri IPC 事件类型 v26.04](https://github.com/YaLTeR/niri/blob/v26.04/niri-ipc/src/lib.rs)
 - [aw-server-rust heartbeat 实现](https://github.com/ActivityWatch/aw-server-rust/blob/656f3c97b3b5fb9be96b9e3a60f52c9e5cfdaf67/aw-datastore/src/datastore.rs)

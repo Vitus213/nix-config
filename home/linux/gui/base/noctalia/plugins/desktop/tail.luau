@@ -42,6 +42,7 @@ local function cancelPreview()
 end
 
 function onHover(inside)
+    -- Publish entry immediately for the quota service. Only opening the panel needs a dwell.
     noctalia.state.set("tail.hover", if inside then "bar" else "away")
     if not inside then
         cancelPreview()

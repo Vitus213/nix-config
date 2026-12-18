@@ -29,11 +29,15 @@ entry = "load.luau"
 id = "tail"
 entry = "tail.luau"
 
+[[service]]
+id = "tail-quota-sync"
+entry = "tail-quota-sync.luau"
+
 [[panel]]
 id = "tail-panel"
 entry = "tail-panel.luau"
-width = 370
-height = 430
+width = 424
+height = 622
 placement = "attached"
 open_near_click = true
 dismiss_on_outside_click = false
