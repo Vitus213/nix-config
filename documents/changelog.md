@@ -6,6 +6,7 @@
 
 2026-12-18：
 
+- [Athena 按需拉取 CNB 私有镜像](./changelog/2026-12.md#athena-cnb)
 - [Linux 版 Zed 调整字号与深色主题](./changelog/2026-12.md#zed-linux-appearance)
 - [三台工作站统一 AGY 模型目录和终端别名](./changelog/2026-12.md#agy-model-policy)
 

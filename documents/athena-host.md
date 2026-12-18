@@ -53,6 +53,10 @@ noctalia），需要时直接接显示器。
 - secrets：agenix identity 为
   `/etc/ssh/ssh_host_ed25519_key`（`root@nixos`，安装时生成），已加入 my-secrets 的 `athena`
   recipient；`/etc/agenix/*` 与 apollo 相同
+- `cnb-pull docker.cnb.cool/组织/仓库:标签` 使用 Podman 登录并拉取一个镜像，也支持固定摘要。
+  `my-secrets` 中的 `cnb-token.age` 仅由 Athena 主机解密，运行时文件 `/run/agenix/cnb-token`
+  归 vitus 所有，权限 `0400`。命令退出时清理临时认证文件。轮换时用 Athena 公钥加密新令牌，更新
+  `mysecrets` 并执行 `just local-host athena`。回退配置后仍需在 CNB 撤销弃用的令牌。
 - 用户：`users.mutableUsers = false`，`vitus` 密码来自 `vars/default.nix` 的
   `initialHashedPassword`（与 apollo 相同），安装时设的临时密码失效；root 只允许公钥登录
 - Tailscale：desktop 模块会启用 `tailscaled`，但 athena **不加入 tailnet**，只在局域网内访问

@@ -1,6 +1,9 @@
 {
   pkgs,
   myvars,
+  config,
+  lib,
+  mysecrets,
   ...
 }:
 #############################################################
@@ -29,6 +32,12 @@ in
   # Match Windows' default RTC behavior for dual boot.
   time.hardwareClockInLocalTime = true;
 
+  age.secrets.cnb-token = lib.mkIf config.modules.secrets.desktop.enable {
+    file = "${mysecrets}/cnb-token.age";
+    owner = myvars.username;
+    mode = "0400";
+  };
+
   boot.loader.limine = {
     # 与 Windows 共用 300 MiB 的 ESP。
     maxGenerations = 3;
@@ -50,6 +59,25 @@ in
     go
     protobuf
     gperf
+    (writeShellApplication {
+      name = "cnb-pull";
+      runtimeInputs = [
+        coreutils
+        podman
+      ];
+      text = ''
+        if [[ $# != 1 || $1 != docker.cnb.cool/?* ]]; then
+          echo 'Usage: cnb-pull docker.cnb.cool/REPOSITORY[:TAG|@DIGEST]' >&2
+          exit 2
+        fi
+        umask 077
+        dir=$(mktemp -d "''${XDG_RUNTIME_DIR:?}/cnb-pull.XXXXXXXX")
+        trap 'rm -f -- "$dir/auth.json"; rmdir -- "$dir"' EXIT
+        podman login --authfile "$dir/auth.json" --username cnb --password-stdin \
+          docker.cnb.cool < /run/agenix/cnb-token
+        podman pull --authfile "$dir/auth.json" "$1"
+      '';
+    })
     # Corepack shims read packageManager; pkgs.yarn would install Yarn Classic.
     corepack_22
     # Keep Home Manager's native cargo/rustc; expose only the rustup manager.
