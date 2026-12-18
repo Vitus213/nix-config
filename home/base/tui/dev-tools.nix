@@ -18,9 +18,24 @@ let
   workstationHost =
     developmentHost || (osConfig != null && (osConfig.networking.hostName or "") == "artemis");
 
-  agy = antigravity-nix.packages.${pkgs.stdenv.hostPlatform.system}.google-antigravity-cli;
+  agyCli = antigravity-nix.packages.${pkgs.stdenv.hostPlatform.system}.google-antigravity-cli;
+  agy =
+    if workstationHost then
+      pkgs.writeShellScriptBin "agy" ''
+        if [[ ''${TERM_PROGRAM-} == tern && ''${TERN_PANE-} =~ ^[0-9]+$ && -t 0 && -t 1 &&
+              ( -n ''${OSC7577_TOKEN-} || -f "$HOME/.gemini/tern-resume/$TERN_PANE.json" ) ]]; then
+          exec ${agyTern} launch ${agyCli}/bin/agy "$@"
+        fi
+        exec ${agyCli}/bin/agy "$@"
+      ''
+    else
+      agyCli;
   agyAstra = pkgs.writeShellScriptBin "agy-astra" ''
     exec ${lib.getExe pkgs.bun} --no-env-file --no-install ${./agy-astra.js} ${agy}/bin/agy "$@"
+  '';
+  agyPython = pkgs.python313.withPackages (ps: [ ps.psutil ]);
+  agyTern = pkgs.writeShellScript "agy-tern" ''
+    exec ${agyPython}/bin/python3 -I ${./agy-tern.py} "$@"
   '';
 
   # herdr 配置不再以只读 symlink 部署：herdr-radar 插件与 herdr 自身都会改写
@@ -119,6 +134,47 @@ in
       maven
       gradle_8
     ];
+
+  # OSC 7577 只登记固定入口，重启后再读取该窗格最后打开的对话。
+  home.file.".local/libexec/agy-tern-resume" = lib.mkIf workstationHost {
+    source = pkgs.writeShellScript "agy-tern-resume" ''
+      exec ${agyTern} native ${agy}/bin/agy ${agyAstra}/bin/agy-astra
+    '';
+  };
+
+  # 旧版 Tern 和尚未登记的窗格在 Bash 初始化时恢复。
+  programs.bash.initExtra = lib.mkIf workstationHost (
+    lib.mkAfter ''
+      if [[ ''${TERM_PROGRAM-} == tern && ''${TERN_PANE-} =~ ^[0-9]+$ && -t 0 && -t 1 &&
+            -z ''${BASH_EXECUTION_STRING-} && -f "$HOME/.gemini/tern-resume/$TERN_PANE.json" ]]; then
+        ${agyTern} restore ${agy}/bin/agy ${agyAstra}/bin/agy-astra
+      fi
+    ''
+  );
+
+  systemd.user.services.agy-tern = lib.mkIf developmentHost {
+    Unit.Description = "Remember active Antigravity conversations in Tern";
+    Service = {
+      ExecStart = "${agyTern} watch ${pkgs.procps}/bin/ps %t/tern/daemon.sock";
+      Restart = "on-failure";
+      RestartSec = 5;
+    };
+    Install.WantedBy = [ "default.target" ];
+  };
+
+  launchd.agents.agy-tern = lib.mkIf (workstationHost && pkgs.stdenv.hostPlatform.isDarwin) {
+    enable = true;
+    config = {
+      ProgramArguments = [
+        "${agyTern}"
+        "watch"
+        "/bin/ps"
+        "${config.home.homeDirectory}/Library/Application Support/Tern/daemon.sock"
+      ];
+      KeepAlive = true;
+      StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/agy-tern.log";
+    };
+  };
 
   # Java's home is host-specific; user command paths are shared in core/shells.
   programs.nushell.extraEnv = lib.mkIf developmentHost ''

@@ -50,11 +50,6 @@
       url = "github:nix-community/preservation";
     };
 
-    refind-minimal = {
-      url = "github:evanpurkhiser/rEFInd-minimal";
-      flake = false;
-    };
-
     # secrets management
     agenix = {
       # lock with git commit at May 18, 2025

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# 把 Arch Linux 装进 apollo 的梵想 S500Pro（/dev/nvme0n1），从正在运行的 NixOS 直接执行，不用重启。
+# 把 Arch Linux 装进 apollo 的梵想 S500Pro。NVMe 编号会变，执行前先核对 DISK。
 #
-# 整盘数据会被清空：ESP 和根分区都重新格式化，GPT 分区表保持不变，rEFInd 靠 ESP 的 PARTUUID
+# 整盘数据会被清空：ESP 和根分区都重新格式化，GPT 分区表保持不变，Limine 靠 ESP 的 PARTUUID
 # 链式启动这里的 \EFI\arch\grubx64.efi。
 #
 # 工具来自 nixpkgs，由调用方通过 TOOLS_PATH 传入，例如在仓库根目录：
