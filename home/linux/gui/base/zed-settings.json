@@ -9,12 +9,17 @@
 {
   "cli_default_open_behavior": "existing_window",
   "base_keymap": "VSCode",
-  "ui_font_size": 16,
-  "buffer_font_size": 15,
+  // 与 Obsidian 对齐：正文 16，界面 13。
+  "ui_font_size": 13,
+  "buffer_font_size": 16,
   "theme": {
     "mode": "system",
     "light": "One Light",
-    "dark": "One Dark"
+    "dark": "Catppuccin Mocha"
+  },
+  // 引用到的主题扩展由 Zed 自动安装（与 Obsidian、GTK 共用 Catppuccin 配色）。
+  "auto_install_extensions": {
+    "catppuccin": true
   },
   "lsp": {
     "eslint": {

@@ -8,10 +8,10 @@
 
 | 组件              | 版本                                                           | 来源与位置                                                                        |
 | ----------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Zed（Linux）      | `1.28.1`                                                       | `pkgs.zed-editor`（主 nixpkgs），`home/linux/gui/base/editors.nix`                |
+| Zed（Linux）      | `1.32.0`                                                       | `pkgs.zed-editor`（主 nixpkgs），`home/linux/gui/base/editors.nix`                |
 | Zed（macOS）      | 随 Homebrew cask `zed`                                         | `modules/darwin/apps.nix`                                                         |
 | ESLint 语言服务器 | 服务器 `3.0.34`，包 `vscode-langservers-extracted 1.143.17232` | `pkgs.vscode-langservers-extracted`，`bin/vscode-eslint-language-server`（Linux） |
-| rust-analyzer     | `2026-11-02`                                                   | `pkgs.rust-analyzer`，经启动器 `zed-rust-analyzer` 启动，见下文                   |
+| rust-analyzer     | `2026-12-07`                                                   | `pkgs.rust-analyzer`，经启动器 `zed-rust-analyzer` 启动，见下文                   |
 
 - Linux 的 `home/linux/gui/base/editors.nix` 加入 `pkgs.zed-editor`，共享的
   `home/base/tui/editors/packages.nix` 提供
@@ -25,6 +25,10 @@
   Wiki 的 Zed 页面同样注明），所以沿用 niri、Noctalia、AeroSpace 的做法链接到仓库内的可写文件；Zed 写入后仓库会出现 diff，提交时由 Prettier
   hook 统一格式。
 - 该文件是 JSONC，允许 `//` 注释；为通过 Prettier 检查不保留尾随逗号。
+- Linux 端界面字号为 13，编辑区字号为 16。主题跟随系统，浅色用 One Light，深色用 Catppuccin
+  Mocha。Zed 自动安装 `catppuccin` 扩展。切换系统外观后可在主题选择器核对当前主题。要恢复旧设置，将
+  `ui_font_size`、`buffer_font_size` 分别改回 16 和 15，深色主题改回 One
+  Dark，移除该扩展的自动安装项。
 - 首次接管沿用 npmrc 的做法：`xdg.configFile` 设 `force = true`，
   `home.activation.backupExistingZedSettings` 在 `writeBoundary` 与 `linkGeneration`
   之间执行，本机已有非托管文件或软链时改名为
@@ -121,9 +125,9 @@ packages”，涉及这些 crate 的符号就无法解析和跳转。
 ## 验证
 
 ```bash
-nix eval --raw .#nixosConfigurations.apollo.pkgs.zed-editor.version # 1.28.1
+nix eval --raw .#nixosConfigurations.apollo.pkgs.zed-editor.version # 1.32.0
 readlink ~/.config/zed/settings.json # 指向 store 链接，readlink -f 得到仓库内 zed-settings.json
-zed-rust-analyzer --version # rust-analyzer 2026-11-02
+zed-rust-analyzer --version # rust-analyzer 2026-12-07
 # 用 zeditor 打开一个项目内的 JS/TS 文件后：
 grep -n 'vscode-eslint-language-server\|ESLint server running' ~/.local/share/zed/logs/Zed.log
 # 用 zeditor 打开一个 Rust 文件后：
