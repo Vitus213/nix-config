@@ -8,29 +8,31 @@
 
 ## 部署与主机
 
-| 文档                                                                       | 内容                                                                   |
-| -------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| [全新 NixOS 部署并启用 preservation](./fresh-nixos-preservation-deploy.md) | 新机器从 ISO 到首次切换的完整流程，**新机必读**                        |
-| [通用 NixOS 桌面 Host](./generic-nixos-host.md)                            | `generic`：不带个人 secrets / preservation 的桌面模板                  |
-| [athena（开发机 + 家庭服务）](./athena-host.md)                            | 与 Windows 双系统的部署、secrets、服务清单与 j1900 迁移                |
-| [hestia（NixOS-WSL）](./hestia-wsl.md)                                     | WSL 终端主机的部署与使用                                               |
-| [主机共享模块与仓库清理](./host-shared-modules.md)                         | 共享入口、死代码退役、应用收敛和维护验证边界                           |
-| [LUKS + Btrfs 分区示例](./luks-btrfs-layout.md)                            | 需要整盘加密或 Btrfs 子卷时替换默认 ext4 分区步骤                      |
-| [rEFInd 引导方案](./refind-boot.md)                                        | `apollo`、`athena` 的 NixOS、Windows（apollo 另有 Arch）引导与开机耗时 |
-| [梵想盘 Arch 玩具系统](./fanxiang-arch.md)                                 | `apollo` 梵想盘上的 Arch：内容、安装脚本与引导方式                     |
-| [NixOS 内核策略](./nixos-kernel.md)                                        | 内核版本选择方式                                                       |
-| [hermes（Ubuntu WSL）](./hermes-wsl.md)                                    | Ubuntu 24.04 独立 Home Manager、用户 secrets 与验证                    |
+| 文档                                                                       | 内容                                                    |
+| -------------------------------------------------------------------------- | ------------------------------------------------------- |
+| [全新 NixOS 部署并启用 preservation](./fresh-nixos-preservation-deploy.md) | 新机器从 ISO 到首次切换的完整流程，**新机必读**         |
+| [通用 NixOS 桌面 Host](./generic-nixos-host.md)                            | `generic`：不带个人 secrets / preservation 的桌面模板   |
+| [athena（开发机 + 家庭服务）](./athena-host.md)                            | 与 Windows 双系统的部署、secrets、服务清单与 j1900 迁移 |
+| [hestia（NixOS-WSL）](./hestia-wsl.md)                                     | WSL 终端主机的部署与使用                                |
+| [主机共享模块与仓库清理](./host-shared-modules.md)                         | 共享入口、死代码退役、应用收敛和维护验证边界            |
+| [LUKS + Btrfs 分区示例](./luks-btrfs-layout.md)                            | 需要整盘加密或 Btrfs 子卷时替换默认 ext4 分区步骤       |
+| [Limine 引导方案](./limine-boot.md)                                        | Apollo、Athena 的多系统菜单、历史版本、备用入口与恢复   |
+| [Limine 浅色菜单与 UEFI 双入口](./limine-research.md)                      | 主题、跨盘启动与安装器源码依据                          |
+| [梵想盘 Arch 玩具系统](./fanxiang-arch.md)                                 | `apollo` 梵想盘上的 Arch：内容、安装脚本与引导方式      |
+| [NixOS 内核策略](./nixos-kernel.md)                                        | 内核版本选择方式                                        |
+| [hermes（Ubuntu WSL）](./hermes-wsl.md)                                    | Ubuntu 24.04 独立 Home Manager、用户 secrets 与验证     |
 
 ## 系统维护
 
-| 文档                                                         | 内容                                                 |
-| ------------------------------------------------------------ | ---------------------------------------------------- |
-| [nix 自动垃圾回收策略](./nix-gc.md)                          | NixOS / nix-darwin 两端一致的 gc 策略                |
-| [btrbk 配置状态](./btrbk.md)                                 | 未启用 Btrfs 快照；当前无空模板模块                  |
-| [应用版本审计](./application-version-audit.md)               | 当前安装边界、版本来源与清理后的维护方式             |
-| [2026-12 配置审计](./config-audit-2026-12.md)                | 架构、工具入口与死配置的审计结论、已执行项与待裁决项 |
-| [Croc 上游包](./croc-build-fix.md)                           | 使用 nixpkgs，退役旧本地修补                         |
-| [Homebrew TUNA 镜像排障](./homebrew-tuna-troubleshooting.md) | macOS 上 Homebrew 仍访问 `ghcr.io` 的排障            |
+| 文档                                                         | 内容                                                                 |
+| ------------------------------------------------------------ | -------------------------------------------------------------------- |
+| [nix 自动垃圾回收策略](./nix-gc.md)                          | NixOS / nix-darwin 两端一致的 gc 策略                                |
+| [btrbk 配置状态](./btrbk.md)                                 | 未启用 Btrfs 快照；当前无空模板模块                                  |
+| [应用版本审计](./application-version-audit.md)               | 当前安装边界、版本来源与清理后的维护方式                             |
+| [2026-12 配置审计](./config-audit-2026-12.md)                | 架构、工具入口与死配置的审计结论、已执行项与待裁决项                 |
+| [Croc 上游包](./croc-build-fix.md)                           | 使用 nixpkgs，退役旧本地修补                                         |
+| [Homebrew TUNA 镜像排障](./homebrew-tuna-troubleshooting.md) | macOS 上 Homebrew 仍访问 `ghcr.io` 的排障                            |
+| [FHS 兼容路径](./fhs-compat-paths.md)                        | 桌面主机把系统环境的程序链接到 `/bin`、`/usr/bin` 的规则、验证与回滚 |
 
 ## 网络与安全
 
@@ -98,6 +100,7 @@
 | [Stencil Tern 安装与配置](./tern-research.md)                            | Linux 自更新、macOS 固定版本、安装与回滚                 |
 | [AI Agent 用量统计与 WakaTime](./agent-usage.md)                         | profile 用量卡片、ccusage 口径、WakaTime key             |
 | [Google AI Ultra 与 Antigravity 接入调研](./antigravity-research.md)     | 官方政策边界、Ultra 试点通道、Magpie 结论                |
+| [AGY Swarm 模型分配](./agy-swarm-models.md)                              | Neon 协调 GPT、模型选择与额度限制                        |
 
 ## 历史与计划
 

@@ -4,12 +4,32 @@
 
 ## 最近变更
 
+2026-12-18：
+
+- [Linux 版 Zed 调整字号与深色主题](./changelog/2026-12.md#zed-linux-appearance)
+- [三台工作站统一 AGY 模型目录和终端别名](./changelog/2026-12.md#agy-model-policy)
+
+2026-12-17：
+
+- [三台工作站在 Tern 重启后按窗格恢复 AGY 对话](./changelog/2026-12.md#agy-tern-resume)
+- [Apollo 和 Athena 移除 rEFInd，Limine 独立生成背景](./changelog/2026-12.md#limine-standalone)
+- [Limine 浅色菜单加入深蓝色图标并放大字号](./changelog/2026-12.md#limine-icons)
+- [Apollo 和 Athena 改用 Limine](./changelog/2026-12.md#limine-uefi)
+- [刷新 TaiL 的 Codex 详情](./changelog/2026-12.md#tail-codex-refresh)
+- [更新 Linux 和 Darwin 的 flake 输入](./changelog/2026-12.md#flake-update-december)
+- [Linux 版 Zen Browser 升级到 1.26b](./changelog/2026-12.md#zen-126b)
+
 2026-12-16：
 
 - [Athena Hindsight 扩大共享内存并恢复归并队列](./changelog/2026-12.md#hindsight-shm-queue)
 - [Magpie 关闭七个入口，Athena Hindsight 统一用 GPT-6.3 Astra](./changelog/2026-12.md#magpie-hindsight-astra)
+- [Apollo 和 Athena 的 agy 与 agy-astra 接入 Linear](./changelog/2026-12.md#agy-linear-mcp)
 - [agy-astra 启动时读取 Magpie 模型目录](./changelog/2026-12.md#agy-astra-models)
+- [Apollo 和 Athena 的 agy 与 agy-astra 共用各自的 Notion 授权](./changelog/2026-12.md#agy-notion-two-hosts)
+- [Apollo 的 Antigravity CLI 通过 OAuth 接入 Notion MCP](./changelog/2026-12.md#agy-notion-mcp)
 - [三台工作站统一 agy 和 agy-astra 的自动批准设置，关闭 Tern 自动 ACP](./changelog/2026-12.md#agy-tern-permissions)
+
+- [系统环境的程序补齐 /bin 与 /usr/bin 路径](./changelog/2026-12.md#fhs-compat-paths)
 
 2026-12-14：
 
@@ -24,6 +44,8 @@
 - [Fcitx5 使用深色圆角候选窗和柔粉高亮](./changelog/2026-12.md#fcitx5-mocha-pink)
 - [Linux 版 Tern 改用应用内自动更新](./changelog/2026-12.md#tern-linux-auto-update)
 - [恢复重启后缺失的部署检出，增加部署模式回归检查](./changelog/2026-12.md#deploy-recovery)
+- [Athena 的 agy 默认自动批准工具操作并关闭终端沙箱](./changelog/2026-12.md#athena-agy-permissions)
+- [J1900 停用 Magpie 的 agy-cli 插件](./changelog/2026-12.md#j1900-agy-off)
 
 2026-12-12：
 
@@ -33,6 +55,7 @@
 - [Voiceless 顶栏悬停显示彩色面板，左键打开详情](./changelog/2026-12.md#voiceless-hover)
 - [SSH 别名改走 Tailnet 固定地址，J1900 安装 Tailscale](./changelog/2026-12.md#tailnet-ssh-aliases)
 - [J1900 的 Magpie 升级到 0.1.6280](./changelog/2026-12.md#j1900-magpie-0-1-6280)
+- [J1900 登录 agy-cli 并限定 AI 服务出口](./changelog/2026-12.md#j1900-ai-exit-allowlist)
 - [恢复 Orca 并接入 Antigravity CLI](./changelog/2026-12.md#orca-antigravity-cli)
 - [Zed 的 Rust 解析与跳转改用 devShell 启动器](./changelog/2026-12.md#zed-rust-analyzer-launcher)
 - [Artemis 的免密切换规则改由 Nix 声明](./changelog/2026-12.md#artemis-passwordless-switch)
@@ -47,6 +70,8 @@
 - [Noctalia 的 Voiceless 附着面板增加听写控制](./changelog/2026-12.md#noctalia-voiceless-quick-controls)
 - [Noctalia 附着面板的长行不再折行或截断](./changelog/2026-12.md#noctalia-panels-long-lines)
 - [Voiceless 输入法桥接单独钉到 5b05c96，新增手动打字统计](./changelog/2026-12.md#voiceless-bridge-manual-typing-stats)
+- [OMP 的 GLM 与 GPT 分成两条入口，跨模型回退改由 OMP 负责](./changelog/2026-12.md#omp-glm-gpt-fallback-split)
+- [GLM 入口的显示名由 Coding Auto 改为 GLM-5.4](./changelog/2026-12.md#glm-entry-display-name)
 
 2026-12-08：
 
