@@ -550,11 +550,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797421363,
-        "narHash": "sha256-M8q5b2wEBRpRb+6UukxKbukYzU8nr8yHa1obH/KYgO0=",
+        "lastModified": 1797570060,
+        "narHash": "sha256-v1qS7X1DxIJVDwomSNk66uNsGPkizz6VpYUVdc6M3iM=",
         "owner": "Vitus213",
         "repo": "voiceless",
-        "rev": "d8f96cc54e373af76e94a8500198d78a4f3934b2",
+        "rev": "6416c0a7802a89a3003ce0d1e6b869334f9f84ec",
         "type": "github"
       },
       "original": {
