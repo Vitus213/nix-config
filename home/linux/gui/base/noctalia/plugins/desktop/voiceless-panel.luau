@@ -192,6 +192,8 @@ local function render()
     local manualToday = if data ~= nil then (tonumber(data.manual_today_chars) or 0) else 0
     local manualIme = if data ~= nil then (tonumber(data.manual_today_ime) or 0) else 0
     local manualDirect = if data ~= nil then (tonumber(data.manual_today_direct) or 0) else 0
+    -- Today's pasted characters. Missing in an older --summary-json: then nothing is shown.
+    local pasteToday = if data ~= nil then (tonumber(data.paste_today_chars) or 0) else 0
     local streak = if data ~= nil then (tonumber(data.streak) or 0) else 0
     local avgCpm = if data ~= nil then (tonumber(data.avg_cpm) or 0) else 0
     local stateLabel = if statusError ~= nil then "状态不可用" elseif state == nil then "连接中" else "状态未知"
@@ -315,7 +317,10 @@ local function render()
         stats[2] = label(string.format("%d 次 · %s · 连续 %d 天", todayRecs, fmtDuration(todayDur), streak), 11.5)
         stats[3] = label(string.format("手动  %s 字", fmtNum(manualToday)), 14, CAT_COLORS[2], "semibold")
         stats[4] = label(string.format("输入法 %s · 直出 %s", fmtNum(manualIme), fmtNum(manualDirect)), 11.5)
-        stats[5] = week(data)
+        if pasteToday > 0 then
+            stats[5] = label(string.format("粘贴 %s 字", fmtNum(pasteToday)), 11.5)
+        end
+        stats[#stats + 1] = week(data)
     end
     heroChildren[#heroChildren + 1] = ui.column({ gap = 5, flexGrow = 1, justify = "center" }, stats)
 
