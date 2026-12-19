@@ -15,6 +15,35 @@
 #############################################################
 let
   muslCc = pkgs.pkgsCross.musl64.stdenv.cc;
+  # BoxLite Runner keeps volume mounts in systemd-run --scope units across restarts.
+  transientScopeRule = ''
+    polkit.addRule(function(action, subject) {
+      var unit = action.lookup("unit") || "";
+      // Only systemd-run's run-p<pid>-i<n>.scope names. Avoid regex in polkit's JS engine.
+      var isDigits = function(text) {
+        for (var i = 0; i < text.length; i++) {
+          var c = text.charCodeAt(i);
+          if (c < 48 || c > 57)
+            return false;
+        }
+        return text.length > 0;
+      };
+      var isTransientScope = function(unit) {
+        if (unit.indexOf("run-p") !== 0 || !unit.endsWith(".scope"))
+          return false;
+        var middle = unit.slice(5, -6).split("-");
+        return middle.length === 2
+          && isDigits(middle[0])
+          && middle[1].charAt(0) === "i"
+          && isDigits(middle[1].slice(1));
+      };
+      if (action.id === "org.freedesktop.systemd1.manage-units"
+          && isTransientScope(unit)
+          && subject.isInGroup("wheel")) {
+        return polkit.Result.YES;
+      }
+    });
+  '';
 in
 {
   imports = [
@@ -94,6 +123,13 @@ in
 
   # BoxLite managed volumes and rootless bind mounts use FUSE allow_other.
   programs.fuse.userAllowOther = true;
+
+  # Match the guest's primary group for files created on shared mounts.
+  users.groups.${myvars.username}.gid = 1000;
+  users.users.${myvars.username}.group = myvars.username;
+  security.polkit.extraConfig = transientScopeRule;
+  # polkitd may miss a change to the symlinked rules.d directory.
+  systemd.services.polkit.restartTriggers = [ transientScopeRule ];
 
   # 从 apollo `just remote-host athena` 免密远程部署（ssh 同步 worktree + 目标机本地切换）：
   # - 放行 nixos-rebuild switch（每代 store 路径哈希变化，用通配；其余 sudo 照旧要密码）

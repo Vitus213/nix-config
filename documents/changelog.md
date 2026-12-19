@@ -4,6 +4,11 @@
 
 ## 最近变更
 
+2026-12-19：
+
+- [Athena 对齐共享卷主组并允许管理临时作用域](./changelog/2026-12.md#athena-volume-scopes)
+- [Voiceless 面板单列粘贴字数](./changelog/2026-12.md#voiceless-paste-count)
+
 2026-12-18：
 
 - [Athena 按需拉取 CNB 私有镜像](./changelog/2026-12.md#athena-cnb)

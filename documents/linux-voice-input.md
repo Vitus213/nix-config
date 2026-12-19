@@ -78,9 +78,11 @@ Noctalia 顶栏的 Voiceless 小组件位于 `tail` 和 `control-center`
 
 ## 手动打字统计
 
-桥接用 `GetTypingStats` 统计手动打字，按本地日期保存三项计数：输入法上屏的字符数
-`ime_chars`、不经输入法直接输出的可打印按键 `direct_chars`、上屏次数
-`commits`。Voiceless 经桥接提交的文本和密码输入框不计入；文件里只有计数，没有输入内容。数据写入
+桥接用 `GetTypingStats` 按本地日期统计输入。逐键输入包括输入法上屏的字符数 `ime_chars`
+和直接输出的可打印字符数 `direct_chars`，`commits`
+记录上屏次数。Fcitx5 剪贴板历史、QuickPhrase 和 Unicode 临时模式产生的文本单独记入
+`paste_chars`，不计入手动字数和语音占比。应用自行处理的 `Ctrl+V`
+不经过 Fcitx5，无法统计。Voiceless 经桥接提交的文本和密码输入框也不计入。文件只保存计数，数据写入
 `~/.local/share/voiceless/typing_stats.json`，原子写入、权限
 `0600`、保留 90 天。计数在输入法进程内累加，每 10 秒或有查询时落盘，输入法重启后从文件恢复。
 
@@ -91,7 +93,9 @@ busctl --user call org.fcitx.Fcitx5 /voiceless dev.voiceless.Fcitx5Bridge1 GetTy
 voiceless-ui --summary-json
 ```
 
-今天有手动输入时，顶栏面板和 GPUI 总览改为并列显示语音与手动字数、语音占比，以及输入法上屏和直出的数量。
+顶栏面板和 GPUI 总览显示语音与手动字数、语音占比，以及输入法上屏和直出的数量。当
+`voiceless-ui --summary-json` 中的 `paste_today_chars`
+大于零时，顶栏面板在手动输入下方单列当天的粘贴字数。旧版本缺少该字段时隐藏这一行。
 
 ## 用户配置、模型与控制台
 

@@ -65,6 +65,21 @@ noctalia），需要时直接接显示器。
   `false` 并重新激活
 - `system.stateVersion = "26.05"`（`nixos-install` 时的版本，不要改）
 
+## BoxLite 托管卷
+
+`hosts/olympians-athena/default.nix` 只在 Athena 上将 `vitus`
+的主组设置为同名组，GID 固定为 1000，使共享挂载中新建文件的主组与来宾默认组一致。`programs.fuse.userAllowOther`
+允许普通用户显式使用 `allow_other`，挂载时应核对允许访问的用户和路径。
+
+Runner 通过 `systemd-run --scope` 创建独立的临时作用域，以便重启 Runner 时保留挂载。Polkit 允许
+`wheel` 成员免交互管理名称匹配 `run-p<数字>-i<数字>.scope`
+的单元。匹配依据是单元名和组成员身份，其他程序创建的同名单元也在授权范围内。规则更新时重启 `polkit`
+服务。
+
+用 `id -gn vitus` 和 `id -g vitus` 核对主组与编号，检查 `/etc/fuse.conf` 中的
+`user_allow_other`，再以普通用户运行
+`systemd-run --scope --no-ask-password true`。回滚时先停止相关挂载，撤销主机上的组、FUSE 和 Polkit 设置并重新激活。已有文件的数字属组不会随主组设置自动变化，切换前后应单独核对。
+
 ## BoxLite 开发工具
 
 `hosts/olympians-athena/default.nix` 在主机 PATH 中持久提供缺失的工具，不依赖一次性
