@@ -60,6 +60,9 @@ noctalia），需要时直接接显示器。
 - 用户：`users.mutableUsers = false`，`vitus` 密码来自 `vars/default.nix` 的
   `initialHashedPassword`（与 apollo 相同），安装时设的临时密码失效；root 只允许公钥登录
 - Tailscale：desktop 模块会启用 `tailscaled`，但 athena **不加入 tailnet**，只在局域网内访问
+- FUSE：`programs.fuse.userAllowOther = true`，普通用户可为挂载指定
+  `allow_other`；BoxLite 托管卷（`mount-s3`）依赖它。只进入 `nix develop` 不修改宿主；回滚设为
+  `false` 并重新激活
 - `system.stateVersion = "26.05"`（`nixos-install` 时的版本，不要改）
 
 ## BoxLite 开发工具
