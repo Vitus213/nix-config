@@ -1,6 +1,4 @@
 {
-  config,
-  lib,
   myvars,
   ...
 }:
@@ -21,16 +19,6 @@
     #      ```
     #    2. Never leave the device and never sent over the network.
     # 2. Or just use hardware security keys like Yubikey/CanoKey.
-    openssh.authorizedKeys.keys =
-      myvars.mainSshAuthorizedKeys
-      ++ lib.optionals (lib.elem config.networking.hostName [
-        "apollo"
-        "athena"
-        "artemis"
-      ]) myvars.lanSshAuthorizedKeys
-      ++ lib.optionals (lib.elem config.networking.hostName [
-        "apollo"
-        "artemis"
-      ]) [ myvars.j1900SshAuthorizedKey ];
+    openssh.authorizedKeys.keys = myvars.mainSshAuthorizedKeys;
   };
 }

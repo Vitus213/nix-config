@@ -37,7 +37,7 @@ in
         ]
       else
         [
-          "/etc/ssh/ssh_host_ed25519_key"
+          "/home/${myvars.username}/.ssh/id_ed25519"
         ];
 
     nix.extraOptions = ''

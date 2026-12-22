@@ -25,9 +25,7 @@ in
   config = mkIf cfg.home.enable {
     home.packages = [ agenix.packages.${pkgs.stdenv.hostPlatform.system}.default ];
     age.identityPaths = [
-      "${config.home.homeDirectory}/.ssh/hermes"
       "${config.home.homeDirectory}/.ssh/id_ed25519"
-      "${config.home.homeDirectory}/.ssh/id_rsa"
     ];
     assertions = [
       {
