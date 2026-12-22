@@ -45,6 +45,10 @@ extend-ignore-re = [
   "f5e0dc",
   "f9e2af",
   "fab387",
+
+  # limine background colors
+  "d4ede6",
+  "c8dbe4",
 ]
 
 [default.extend-words]
