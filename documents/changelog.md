@@ -6,6 +6,7 @@
 
 2026-12-22：
 
+- [新增 `just sync-secrets` 一键同步 my-secrets 与 flake.lock](./changelog/2026-12.md#just-sync-secrets)
 - [全仓与三机密钥收敛至 5 把核心平级公钥与用户 agenix identity](./changelog/2026-12.md#key-consolidation-2026-12-22)
 
 2026-12-19：

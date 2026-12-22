@@ -181,11 +181,18 @@ https://github.com/Vitus213/my-secrets.git
 ```
 
 当前 `flake.nix` 通过 `mysecrets` input 引用这个仓库，并在 `flake.lock` 中锁定具体提交。修改
-`/home/vitus/my-secrets` 后，需要先在 private secrets 仓库提交并推送，再回到本仓库执行:
+`/home/vitus/my-secrets` 后，可以直接在 `nix-config` 运行一键命令完成校验、提交推送与锁文件更新：
 
 ```bash
-nix flake update mysecrets
+just sync-secrets                           # 默认提交信息 "chore: update secrets"
+just sync-secrets "chore: update omp-keys"  # 自定义 my-secrets 提交信息
+MY_SECRETS_DIR=/path/to/my-secrets just sync-secrets
 ```
+
+该命令先校验 `my-secrets` 处于 `main` 且不落后远端，再运行 `just check`、按需提交并推送
+`my-secrets`、执行 `nix flake update mysecrets`，并仅用 `git commit --only flake.lock`
+单独提交锁文件改动（不混入其他未提交文件，也不自动 `git push` `nix-config`）。也可以手动分步执行：在
+private secrets 仓库提交并推送后，回到本仓库执行 `nix flake update mysecrets`。
 
 排查 secrets 解密失败时，优先对比三处状态:
 

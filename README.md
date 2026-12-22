@@ -155,6 +155,7 @@ just plan                          # 查看本机默认部署命令
 just plan athena build remote      # 只显示远程计划，不发起 SSH
 just local build                   # 仅构建本机系统或用户环境
 just local                         # 立即切换
+just sync-secrets                  # 校验、提交推送 my-secrets 并单独提交 flake.lock
 ```
 
 `just local test` 会改变当前运行的 NixOS。只检查配置用 `just test`。远端使用目标机的

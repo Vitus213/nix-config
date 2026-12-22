@@ -62,6 +62,38 @@ upp +inputs:
 [group('nix')]
 up-nix: (upp 'nixpkgs' 'nixpkgs-darwin')
 
+# 检查、提交并推送 my-secrets，更新 flake.lock 并单独提交（不自动 push nix-config）
+[group('nix')]
+sync-secrets msg="chore: update secrets":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    repo_root="$(git -C {{quote(justfile_directory())}} rev-parse --show-toplevel)"
+    s="${MY_SECRETS_DIR:-$repo_root/../my-secrets}"
+    g() { git -C "$s" "$@"; }
+    g rev-parse --is-inside-work-tree >/dev/null 2>&1 || { echo "my-secrets 不是有效 git 仓库: $s" >&2; exit 1; }
+    branch="$(g branch --show-current)"
+    [[ "$branch" == main ]] || { echo "my-secrets 当前分支为 '$branch'，请先切到 main" >&2; exit 1; }
+    g fetch --quiet origin
+    behind="$(g rev-list --count HEAD..origin/main)"
+    [[ "$behind" == 0 ]] || { echo "my-secrets 落后 origin/main $behind 个提交，请先同步" >&2; exit 1; }
+    git -C "$repo_root" diff --quiet -- flake.lock && git -C "$repo_root" diff --cached --quiet -- flake.lock || {
+      echo "nix-config 的 flake.lock 已有未提交改动，请先处理" >&2; exit 1;
+    }
+    (cd "$s" && just check)
+    if [[ -n "$(g status --porcelain)" ]]; then
+      g status --short
+      g add -A
+      g commit -m {{quote(msg)}}
+    fi
+    [[ "$(g rev-list --count origin/main..HEAD)" == 0 ]] || g push origin main
+    (cd "$repo_root" && nix flake update mysecrets)
+    if ! git -C "$repo_root" diff --quiet -- flake.lock; then
+      git -C "$repo_root" commit --only flake.lock -m "chore(flake): update mysecrets"
+      echo "已更新并提交 flake.lock（当前 HEAD: $(git -C "$repo_root" rev-parse --short HEAD)）；如需推送请运行: git push"
+    else
+      echo "flake.lock 已是最新，无需更新（当前 HEAD: $(git -C "$repo_root" rev-parse --short HEAD)）；如需推送请运行: git push"
+    fi
+
 [group('nix')]
 override-pkgs hash:
     nix flake update nixpkgs --override-input nixpkgs "github:NixOS/nixpkgs/$1"
