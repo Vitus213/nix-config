@@ -28,9 +28,8 @@
 
 ## my-secrets
 
-`my-secrets/recipients.nix` 中的 `hestia-wsl` 对应本机
-`~/.ssh/id_ed25519`。共享授权允许手工解密，Hestia 不自动挂载这些密文。可在私库执行 `just check`
-核对清单。
+`hestia-wsl` recipient 已于 2026-12-22 密钥收敛时从 `my-secrets/recipients.nix` 移除；Hestia
+不自动挂载个人密文，若需恢复可在私库重新登记并执行 `just rekey`。
 
 ## omp + hindsight（AI 助手与记忆）
 

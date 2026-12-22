@@ -8,10 +8,11 @@ Ubuntu 24.04 WSL2 使用独立 Home Manager 配置 `homeConfigurations.hermes`�
 先安装多用户 Nix，启用 `nix-command flakes`，再进入
 `~/nix-config`。私有 my-secrets 仓库的访问凭据需要预先配置。
 
-本机使用 `~/.ssh/hermes`
-作为 agenix 身份，权限为 0600。公钥加入 my-secrets 的共享 recipients 后重新加密共享 secrets，保留已有接收者。私钥只保存在本机，不提交仓库。my-secrets 的全部密文现已在
-`recipients.nix` 中共享，Hermes 只挂载 `secrets/catalog.nix` 中的公共项，软链位于
-`~/.secrets/<name>`。
+本机 `secrets/home.nix` 的 `age.identityPaths` 已统一收敛为 `~/.ssh/id_ed25519`（原 `~/.ssh/hermes`
+与 `~/.ssh/id_rsa` 已移除，且 `hermes-wsl` recipient 已于 2026-12-22 从 `my-secrets/recipients.nix`
+移除；如需在 Hermes 启用解密，需将本机 `~/.ssh/id_ed25519.pub` 加入 `recipients.nix` 并执行
+`just rekey`）。Hermes
+继续挂载 `secrets/catalog.nix` 中的公共项，软链位于 `~/.secrets/<name>`。
 
 ```sh
 just plan hermes build

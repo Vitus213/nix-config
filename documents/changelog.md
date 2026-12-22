@@ -4,6 +4,10 @@
 
 ## 最近变更
 
+2026-12-22：
+
+- [全仓与三机密钥收敛至 5 把核心平级公钥与用户 agenix identity](./changelog/2026-12.md#key-consolidation-2026-12-22)
+
 2026-12-19：
 
 - [Athena 对齐共享卷主组并允许管理临时作用域](./changelog/2026-12.md#athena-volume-scopes)

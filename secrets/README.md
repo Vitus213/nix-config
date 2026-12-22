@@ -18,9 +18,15 @@ secrets 仓库里，并作为 flake input 传入本仓库。
 
 ## 当前约定
 
-- 普通 NixOS 主机和 Darwin 主机使用 `/etc/ssh/ssh_host_ed25519_key` 作为 agenix identity
+- 普通 NixOS 主机使用 `/home/vitus/.ssh/id_ed25519` 作为 agenix identity；Darwin 主机使用
+  `/Users/vitus/.ssh/id_ed25519`
 - 启用 preservation 的 NixOS 主机直接使用 `/persistent/home/vitus/.ssh/id_ed25519`；它与挂载后的
   `~/.ssh/id_ed25519` 是同一把钥匙
+- 独立 Home Manager 主机使用 `${config.home.homeDirectory}/.ssh/id_ed25519`
+- `my-secrets/recipients.nix`
+  统一平级保留 5 把核心公钥（`master_key`、`apollo`、`artemis`、`athena`、`vitus-pc`），全部 18 个密文共享
+- `vars/default.nix` 的 `mainSshAuthorizedKeys` 统一平级授权 7 把公钥（上述 5 把核心公钥 + `13t` +
+  `j1900`）
 - NixOS 配置入口是 `secrets/nixos.nix`
 - Darwin 配置入口是 `secrets/darwin.nix`
 - 独立 home-manager 配置入口是 `secrets/home.nix`
@@ -63,8 +69,8 @@ secrets 仓库里，并作为 flake input 传入本仓库。
 `just local`。密文尚未部署时的首次切换用 `APOLLO_SUDO_PASSWORD_FILE` 指向临时密码文件。
 
 风险（用户 2026-12-03 知情决定）：这把密码同时是 apollo 的登录与锁屏密码；任何以 `vitus`
-运行的进程都能读到它，等同该主机上的免密 sudo；密文按现行策略授权给 `secrets.nix`
-的全部 8 个 recipients。轮换时先改系统密码，再重新加密并推送 my-secrets。回滚：删除
+运行的进程都能读到它，等同该主机上的免密 sudo；密文按现行策略授权给 `recipients.nix`
+的全部 5 个核心 recipients。轮换时先改系统密码，再重新加密并推送 my-secrets。回滚：删除
 `secrets/apollo-sudo.nix` 的导入与 `scripts/activate-apollo.sh`，重新
 `just local`，并在 my-secrets 删除密文。
 
@@ -192,13 +198,15 @@ jq '.nodes.mysecrets.locked' flake.lock
 不要在本仓库文档或提交信息中写入 secret 明文、token、私钥内容或解密后的文件内容。
 
 `master_key`
-是 my-secrets 的主恢复私钥，按用户约定由这个 private 仓库正常跟踪和同步，用于兜底解密与 rekey；不要擅自取消跟踪或加入
+是 my-secrets 的主恢复私钥（2026-12-22 已轮换为全新无口令 `ssh-ed25519`，指纹
+`SHA256:ezth01s3UuvOet+tPP5X/E3BYaZxWl4aK3xdmldSVXo`），按用户约定由这个 private 仓库正常跟踪和同步，用于兜底解密、rekey 与平级 SSH 登录；不要擅自取消跟踪或加入
 `.gitignore`。工作文件权限保持 `0600`，仓库目录保持
-`0700`。不得把私钥正文写进 nix-config、公开文档、聊天或日志；恢复跟踪不重新生成或轮换现有钥匙。
+`0700`。不得把私钥正文写进 nix-config、公开文档、聊天或日志。
 
 当前 `agenix 0.15.0` 在非交互 stdin 下执行 `agenix -r` 时，会把 `EDITOR` 设为
-`cp -- /dev/stdin`。如果 stdin 为空，它会把已解密明文覆盖为空文件后再加密。rekey 前必须确认命令在真正交互式 TTY 中执行，或者改用显式临时明文加
-`age --recipient ...` 的受控流程。
+`cp -- /dev/stdin`。如果 stdin 为空，它会把已解密明文覆盖为空文件后再加密。`my-secrets/justfile` 的
+`just rekey` 已改用受控 tmpfs + `age -d` / `age -R` + `cmp -s`
+逐字节校验并原子替换流程，严禁非交互执行 `agenix -r`。
 
 2026-06-29 已从 private secrets 仓库的 `f1ed2a6` 恢复并重新加密这些被空明文覆盖的文件:
 
@@ -229,33 +237,21 @@ nix shell github:yaxitech/ragenix#ragenix
 在私库 `catalog.nix` 对应组中添加文件名，如 `xxx.age`，与命令参数完全一致，不带 `./`。新文件沿用
 `recipients.nix` 中的全部接收者。创建密文后用 `just check` 核对，再单独决定需要挂载它的主机。
 
-普通 NixOS / Darwin 主机获取 public key:
-
-```bash
-cat /etc/ssh/ssh_host_ed25519_key.pub
-```
-
-启用 preservation 的 NixOS 主机获取 public key:
+各主机统一获取用户 public key:
 
 ```bash
 cat ~/.ssh/id_ed25519.pub
 ```
 
-交互式编辑 secret:
+交互式编辑 secret（默认 identity 为 `~/.ssh/id_ed25519`）:
 
 ```bash
 just edit xxx.age
-
-# preservation NixOS
-just edit xxx.age ~/.ssh/id_ed25519
 ```
 
 从已有明文生成 secret:
 
 ```bash
-cat xxx | sudo agenix -e xxx.age -i /etc/ssh/ssh_host_ed25519_key
-
-# preservation NixOS
 cat xxx | agenix -e xxx.age -i ~/.ssh/id_ed25519
 ```
 
@@ -272,7 +268,7 @@ NixOS 模块示例:
   ];
 
   age.identityPaths = [
-    "/etc/ssh/ssh_host_ed25519_key"
+    "/home/${myvars.username}/.ssh/id_ed25519"
   ];
 
   age.secrets."xxx" = {
@@ -292,22 +288,13 @@ NixOS 模块示例:
 
 ## 新主机 rekey 流程
 
-1. 在新主机上准备 agenix identity
-   - 普通主机: `/etc/ssh/ssh_host_ed25519_key.pub`
-   - preservation NixOS: `~/.ssh/id_ed25519.pub`
+1. 在新主机读取用户公钥 `~/.ssh/id_ed25519.pub`
 2. 把 public key 加入 private secrets 仓库的 `recipients.nix`，运行 `just check`
-3. 在一台能解开旧 secrets 的机器上执行 rekey
-
-普通主机:
+3. 在一台能解开旧 secrets 的机器上执行安全 rekey（基于 tmpfs `age` + `cmp` 校验）:
 
 ```bash
-sudo agenix -r -i /etc/ssh/ssh_host_ed25519_key
-```
-
-preservation NixOS:
-
-```bash
-agenix -r -i ~/.ssh/id_ed25519
+just rekey                 # 默认使用 ~/.ssh/id_ed25519
+just rekey ./master_key    # 或指定 master_key
 ```
 
 4. 提交并推送 private secrets 仓库
