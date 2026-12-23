@@ -8,7 +8,7 @@
 | ----------- | ------------ | --------------------------------------------- |
 | `1terminal` | 终端 / Agent | `kitty`、`Delta`、`Tern`                      |
 | `2browser`  | 浏览器       | `Zen`、`Chrome`                               |
-| `3code`     | 代码编辑器   | `VSCode`、`Zed`                               |
+| `3code`     | 代码编辑器   | `VSCode`、`Zed`、Orca                         |
 | `4codex`    | Codex GUI    | `ChatGPT`、`Codex`、`Claude` 等 AI 图形客户端 |
 | `5docs`     | 文档笔记     | `Obsidian`、Notion、Linear                    |
 | `6chat`     | 聊天沟通     | `Slack`、`Telegram`、飞书、微信               |
@@ -51,13 +51,14 @@ Linux GUI 的终端入口统一为 kitty；macOS 配置不变。kitty 直接进�
 `herdr`。字体保持 Maple Mono NF CN
 13pt，回滚历史保持 20000 行；剪贴板读取继续使用 kitty 默认授权确认，不自动放行。
 
-| 入口                                                | 当前配置                      |
-| --------------------------------------------------- | ----------------------------- |
-| `Mod+Return`、`Mod+Shift+Return`、`Mod+Ctrl+Return` | `kitty`                       |
-| 登录自启动                                          | `kitty.desktop`，只开一个窗口 |
-| 系统 `xdg-terminal-exec`                            | `kitty.desktop`               |
-| Noctalia 启动终端应用                               | v5 服务环境 `TERMINAL=kitty`  |
-| 新窗口落点                                          | `1terminal`，最大化           |
+| 入口                                                | 当前配置                                      |
+| --------------------------------------------------- | --------------------------------------------- |
+| `Mod+Return`、`Mod+Shift+Return`、`Mod+Ctrl+Return` | `kitty`                                       |
+| 登录自启动                                          | `kitty.desktop`，只开一个窗口                 |
+| 其他登录自启动                                      | Tern、Zen、微信、Zed、Obsidian；Orca 手动启动 |
+| 系统 `xdg-terminal-exec`                            | `kitty.desktop`                               |
+| Noctalia 启动终端应用                               | v5 服务环境 `TERMINAL=kitty`                  |
+| 新窗口落点                                          | `1terminal`，最大化                           |
 
 配置入口：
 

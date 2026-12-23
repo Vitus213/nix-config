@@ -24,8 +24,7 @@ Orca（[stablyai/orca](https://github.com/stablyai/orca)，MIT，[orca.dev](http
 - **NixOS 打包方式**：官方 Linux AppImage 用 `appimageTools.wrapAppImage`
   封进 FHS 沙箱，额外只读挂载 `/etc/agenix`；桌面入口是 `orca`，启动器的 `SHELL`
   设为 Nushell。nixpkgs 没有 Orca，`pkgs.orca` 是 GNOME 屏幕阅读器，不能替代。
-- **自启动与窗口**：登录 niri 会话后自动启动（`home/linux/gui/base/xdg/autostart.nix`），窗口按
-  `app-id="orca"` 进 `3code` 工作区并最大化。
+- **启动与窗口**：不随登录自启动，需要时手动启动；窗口按 `app-id="orca"` 进 `3code` 工作区并最大化。
 - **macOS 的 cask 名要带 tap**：裸的 `orca` 是 Homebrew 里另一个 Plotly 应用。
 - **`agy` 用社区 flake，不用 nixpkgs 的 `antigravity-cli`**：Linux 上 `agy`
   的终端沙箱只挂 FHS 路径，社区包在 `bin/agy` 外加了一层启动器，把 Nix store 的只读规则写进用户的
@@ -209,8 +208,8 @@ store 的只读规则。Artemis 切到 `1rbh9n9h…`（切换前 `az3ccykk…`�
 
 ## 回滚
 
-NixOS：删除 `home/linux/gui/base/misc.nix` 的 `stably-orca`、`home/linux/gui/base/xdg/autostart.nix`
-的 `orca.desktop`、`home/linux/gui/niri/conf/windowrules.kdl` 的 Orca 规则和
+NixOS：删除 `home/linux/gui/base/misc.nix` 的 `stably-orca`、
+`home/linux/gui/niri/conf/windowrules.kdl` 的 Orca 规则和
 `overlays/stably-orca/`。macOS：删除 `modules/darwin/apps.nix` 里的 cask 和 tap。不再需要 `agy`
 时，删掉 `home/base/tui/dev-tools.nix` 里的包和 `flake.nix` 的 `antigravity-nix`。以上都不删除
 `~/.orca`、`~/.config/orca` 和 `~/.gemini`。

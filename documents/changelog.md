@@ -4,6 +4,11 @@
 
 ## 最近变更
 
+2026-12-24：
+
+- [Zed 加入登录自启动](./changelog/2026-12.md#zed-obsidian-autostart)
+- [取消 Orca 登录自启动](./changelog/2026-12.md#orca-no-autostart)
+
 2026-12-22：
 
 - [新增 `just sync-secrets` 一键同步 my-secrets 与 flake.lock](./changelog/2026-12.md#just-sync-secrets)

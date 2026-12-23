@@ -12,8 +12,7 @@
     # 登录只开一个 kitty 窗口。
     "${pkgs.kitty}/share/applications/kitty.desktop"
     "${pkgs.tern-stencil}/share/applications/so.stencil.tern.desktop"
-    # Orca 随图形会话自启，窗口进 3code 工作区。
-    "${pkgs.stably-orca}/share/applications/orca.desktop"
+    # Orca 不随登录自启动，需要时手动启动，窗口进 3code 工作区。
 
     # FlClash 不随登录自启动（应用内管理），需要时手动启动。
     # 旧 clash-verge-rev 条目已随移除删除。
@@ -22,8 +21,7 @@
     # Exec=zen --name zen %U，zen 二进制在用户 profile PATH 中。
     "${zen-browser.packages.${pkgs.stdenv.hostPlatform.system}.default}/share/applications/zen.desktop"
     "${pkgs.wechat}/share/applications/wechat.desktop"
-  ]
-  ++ lib.optionals pkgs.stdenv.hostPlatform.isx86_64 [
+    "${pkgs.zed-editor}/share/applications/zeditordev.zed.Zed.desktop"
     "${pkgs.obsidian}/share/applications/obsidian.desktop"
   ];
 }
