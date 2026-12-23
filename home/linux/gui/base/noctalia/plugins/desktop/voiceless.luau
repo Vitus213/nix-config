@@ -1,11 +1,10 @@
 -- Keep the bar light. Only a deliberate hover opens the interactive panel.
+local view = require("./panel-ui.luau")
 local client = require("./voiceless-client.luau")
 local PANEL = "vitus/desktop:voiceless-preview"
 local REFRESH_MS = 15000
-local COLORS = { idle = "#5EC6A8", recording = "#E57373", stopping = "#E8B968" }
 local pending = false
-local waiting = false
-local lastRefresh = 0
+local dwell
 
 local function fmtCompactChars(n)
     local v = tonumber(n) or 0
@@ -17,53 +16,67 @@ local function fmtCompactChars(n)
     return tostring(math.floor(v))
 end
 
+local function applySummary(data)
+    local record = if type(data) == "table" then data else {}
+    local color = if record.state == "recording" then view.danger
+        elseif record.state == "stopping" then view.warning
+        elseif record.state == "idle" then view.primary else view.offline
+    barWidget.setGlyphColor(color)
+    barWidget.setColor(if record.state == "idle" then view.accent else color)
+    local chars = tonumber(record.today_chars) or 0
+    barWidget.setText(if chars > 0 then fmtCompactChars(chars) else "")
+end
+
 local function refresh()
     if pending then return end
-    lastRefresh = noctalia.nowMs()
-    pending = noctalia.runAsync({ "sh", "-c", client.find .. ' exec "$BIN" --summary-json' }, function(result)
+    pending = true
+    if dwell then dwell.markRefresh() end
+    local started = noctalia.runAsync({ "sh", "-c", client.find .. ' exec "$BIN" --summary-json' }, function(result)
         pending = false
         local ok, data = pcall(noctalia.json.decode, result.stdout)
-        if result.exitCode ~= 0 or not ok or type(data) ~= "table" then data = {} end
-        local color = COLORS[data.state] or "#949EAE"
-        local chars = tonumber(data.today_chars) or 0
-        barWidget.setGlyphColor(color)
-        barWidget.setColor(if data.state == "idle" then "#8AD9C2" else color)
-        barWidget.setText(if chars > 0 then fmtCompactChars(chars) else "")
+        if result.exitCode ~= 0 or not ok or type(data) ~= "table" then
+            data = false
+        end
+        -- The panel reads this on open, so it renders without a blank frame.
+        noctalia.state.set("voiceless.summary", data)
+        applySummary(data)
     end)
-end
-
-local function cancelDwell()
-    if waiting then
-        waiting = false
-        noctalia.setUpdateInterval(math.max(16, REFRESH_MS - (noctalia.nowMs() - lastRefresh)))
+    if not started then
+        pending = false
+        noctalia.state.set("voiceless.summary", false)
+        applySummary(false)
     end
 end
+
+dwell = view.createBarDwell({
+    refreshMs = REFRESH_MS,
+    visibleKey = "voiceless.visible",
+    onOpen = function()
+        noctalia.state.set("voiceless.opening", true)
+        noctalia.togglePanel(PANEL)
+    end,
+    onRefresh = refresh,
+    onIdle = function()
+        noctalia.setUpdateInterval(REFRESH_MS)
+        refresh()
+    end,
+    onResume = function(lastRefresh)
+        noctalia.setUpdateInterval(math.max(16, REFRESH_MS - (noctalia.nowMs() - lastRefresh)))
+    end,
+})
 
 function onHover(inside)
-    cancelDwell()
-    noctalia.state.set("voiceBar", if inside then "inside" else "outside")
-    if inside and not noctalia.state.get("voicePanelOpen") then
-        waiting = true
-        noctalia.setUpdateInterval(500)
-    end
+    noctalia.state.set("voiceless.hover", if inside then "bar" else "away")
+    dwell.onHover(inside)
 end
 
 function update()
-    if waiting then
-        cancelDwell()
-        if not noctalia.state.get("voicePanelOpen") then
-            noctalia.state.set("voiceOpening", true)
-            noctalia.togglePanel(PANEL)
-        end
-    else
-        noctalia.setUpdateInterval(REFRESH_MS)
-        refresh()
-    end
+    dwell.update()
 end
 
 function onClick()
-    cancelDwell()
-    noctalia.state.set("voiceBar", "details")
+    dwell.cancel()
+    noctalia.state.set("voiceless.hover", "details")
     client.open()
 end
 
@@ -72,10 +85,12 @@ function onMiddleClick()
 end
 
 function onRightClick()
-    cancelDwell()
+    dwell.cancel()
     refresh()
 end
 
+noctalia.state.watch("voiceless.summary", applySummary)
+noctalia.state.watch("voiceless.refresh", refresh)
 noctalia.setUpdateInterval(REFRESH_MS)
 barWidget.clearTooltip()
 barWidget.setGlyph("microphone")

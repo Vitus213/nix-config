@@ -1,14 +1,10 @@
--- Voiceless attached popup panel: dictation controls, today summary, and scrollable recent activity.
-
-local SAGE = "#5EC6A8"
-local SAGE_BRIGHT = "#8AD9C2"
-local CORAL = "#E57373"
-local AMBER = "#E8B968"
-local CAT_COLORS = { "#5EC6A8", "#7AB3F0", "#E8B968", "#B39CF0" }
+-- Voiceless attached panel: dictation controls, today summary, and recent activity.
+local view = require("./panel-ui.luau")
 local client = require("./voiceless-client.luau")
-local DONUT_PATH = (noctalia.getenv("XDG_RUNTIME_DIR") or noctalia.pluginDataDir()) .. "/voiceless-donut.png"
-
+local donutPath = view.runtimeDir() .. "/voiceless-donut.png"
 local summary = nil
+local copiedKey, copiedUntil = nil, 0
+local visible = false
 local donutRev = 0
 local loading = false
 local state = nil
@@ -17,63 +13,26 @@ local statusError = nil
 local statusRequest = nil
 local actionPending = false
 local actionAfterClose = nil
+local render
 
--- Crossing the bar edge briefly leaves both surfaces. Only tick during that gap.
-local preview = false
-local target = nil
-local dismissAt = nil
-local function trackPointer()
-    local leaving = preview and not target and noctalia.state.get("voiceBar") ~= "inside"
-    dismissAt = if leaving then noctalia.nowMs() + 320 else nil
-    panel.setNeedsFrameTick(leaving)
-end
+-- Only a preview opened from the bar hover closes when the pointer leaves it.
+local grace = view.createHoverGrace({
+    hoverKey = "voiceless.hover",
+    canDismiss = function(value) return value == "details" end,
+})
+local hover = grace.hover
 
 function onFrameTick()
-    if dismissAt and noctalia.nowMs() >= dismissAt then
-        dismissAt = nil
-        panel.setNeedsFrameTick(false)
-        panel.close()
-    end
+    grace.onFrameTick()
 end
-
-function onPanelHover(inside, key)
-    if inside == "true" then
-        target = key
-    elseif target == key then
-        target = nil
-    end
-    trackPointer()
-end
-
-noctalia.state.watch("voiceBar", function(value)
-    if value == "details" then
-        panel.close()
-    elseif preview then
-        trackPointer()
-    end
-end)
 
 local function fmtNum(n)
-    local v = math.floor(tonumber(n) or 0)
-    local s = tostring(v)
+    local s = tostring(math.floor(tonumber(n) or 0))
     local out = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
     if out:sub(1, 1) == "," then
         out = out:sub(2)
     end
     return out
-end
-
-local function fmtDuration(secs)
-    local s = math.max(0, math.floor(tonumber(secs) or 0))
-    local h = math.floor(s / 3600)
-    local m = math.floor((s % 3600) / 60)
-    local r = s % 60
-    if h > 0 then
-        return string.format("%dh %02dm", h, m)
-    elseif m > 0 then
-        return string.format("%dm %02ds", m, r)
-    end
-    return string.format("%ds", r)
 end
 
 local function padText(text, limit)
@@ -87,6 +46,25 @@ local function padText(text, limit)
         return s
     end
     return string.sub(s, 1, cut - 1) .. "…"
+end
+
+-- Breaks a long single-line tooltip into UTF-8 safe lines using approximate cell width.
+local function wrapText(text, maxCols)
+    local lines, line, cols = {}, "", 0
+    for char in text:gmatch("[%z\1-\127\194-\244][\128-\191]*") do
+        local w = if #char > 1 then 2 else 1
+        if cols > 0 and cols + w > maxCols then
+            table.insert(lines, line)
+            line, cols = char, w
+        else
+            line ..= char
+            cols += w
+        end
+    end
+    if line ~= "" then
+        table.insert(lines, line)
+    end
+    return table.concat(lines, "\n")
 end
 
 local function decodeOutput(result)
@@ -109,6 +87,8 @@ local function processError(result, fallback)
 end
 
 local function openFullDashboard()
+    -- Mark the exit so a preview does not linger on the grace timer.
+    noctalia.state.set("voiceless.hover", "details")
     client.open(panel.close)
 end
 
@@ -156,35 +136,130 @@ local function runCtl(action, restoreFocus, onResult)
     end
 end
 
-local function label(text, size, color, weight)
-    return ui.label({ text = text, fontSize = size, color = color or "on_surface_variant", fontWeight = weight or "medium", maxLines = 1 })
-end
-
+-- Dual sparkline: voice and manual share one peak, one bar per day.
 local function week(data)
     local voice = data.spark7 or {}
     local manual = data.spark7_manual or {}
-    local peak = 1
-    for i = 1, 7 do peak = math.max(peak, voice[i] or 0, manual[i] or 0) end
+    local peak, voiceTotal, manualTotal = 1, 0, 0
+    for i = 1, 7 do
+        local v, m = tonumber(voice[i]) or 0, tonumber(manual[i]) or 0
+        voiceTotal += v
+        manualTotal += m
+        peak = math.max(peak, v, m)
+    end
     local function bar(value, color)
-        local n = value or 0
-        return ui.box({ width = 5, radius = 2, height = math.max(2, math.floor(23 * n / peak + 0.5)),
-            fill = if n > 0 then color else "on_surface/0.13" })
+        local n = tonumber(value) or 0
+        return ui.box({ width = if manualTotal == 0 then 8 else 5, radius = 2,
+            height = math.max(2, math.floor(18 * n / peak + 0.5)), fill = if n > 0 then color else view.track })
     end
     local days = {}
     for i = 1, 7 do
-        days[i] = ui.row({ gap = 2, align = "end" }, { bar(voice[i], SAGE), bar(manual[i], CAT_COLORS[2]) })
+        -- Without manual input one clean bar per day reads better than an empty pair.
+        days[i] = if manualTotal == 0 then ui.row({ gap = 2, align = "end" }, { bar(voice[i], view.series[1]) })
+            else ui.row({ gap = 2, align = "end" }, { bar(voice[i], view.series[1]), bar(manual[i], view.series[2]) })
     end
-    return ui.row({ gap = 5, align = "center" }, {
-        label("近 7 天", 11.5), ui.row({ gap = 5, height = 24, align = "end" }, days),
+    local tip = if manualTotal == 0
+        then string.format("近 7 天语音 %s 字 · 连续 %d 天", fmtNum(voiceTotal), tonumber(data.streak) or 0)
+        else string.format("近 7 天语音 %s 字 · 手动 %s 字 · 连续 %d 天", fmtNum(voiceTotal), fmtNum(manualTotal),
+            tonumber(data.streak) or 0)
+    return ui.row({ height = 21, align = "center", tooltip = tip, onHover = hover }, {
+        view.label("近 7 天", 14, view.muted),
+        ui.spacer({ flexGrow = 1 }),
+        ui.row({ gap = 5, height = 18, align = "end" }, days),
     })
 end
 
-local function render()
-    local data = summary
+local function providers(data, totalChars)
+    local header = {
+        view.heading("cpu", "识别引擎"),
+        ui.spacer({ flexGrow = 1 }),
+        view.label("累计 " .. fmtNum(totalChars) .. " 字", 13, view.muted),
+    }
+    local rows = {}
+    for i, item in ipairs(if data ~= nil then data.providers or {} else {}) do
+        local color = view.series[(i - 1) % #view.series + 1]
+        local pct = tonumber(item.pct) or 0
+        local count = tonumber(item.count) or 0
+        local name = tostring(item.label or item.id or "?")
+        table.insert(rows, view.rankRow({
+            key = "prov-" .. tostring(i), color = color, name = name, progress = pct / 100,
+            value = fmtNum(count) .. " 次", percent = tostring(pct) .. "%", onHover = hover,
+            tooltip = name .. " · " .. fmtNum(count) .. " 次 · " .. pct .. "%",
+        }))
+    end
+    if #rows == 0 then table.insert(rows, view.label("暂无识别记录", 14, view.muted)) end
+    -- Whole-row height (2 × 26) so scroll inset clipping never shows partial rows.
+    return view.list("providers", header, 52, rows, hover)
+end
+
+local function copyRecentText(rowKey, fullText)
+    if fullText == "" then
+        return
+    end
+    local started = noctalia.runAsync({ "sh", "-c", 'printf "%s" "$1" | wl-copy >/dev/null 2>&1', "voiceless-copy",
+        fullText }, function(result)
+        if result.exitCode ~= 0 then
+            noctalia.notifyError("Voiceless · 复制", processError(result, "无法复制到剪贴板"))
+            return
+        end
+        copiedKey, copiedUntil = rowKey, noctalia.nowMs() + 1400
+        render()
+    end)
+    if not started then
+        noctalia.notifyError("Voiceless · 复制", "无法启动 wl-copy")
+    end
+end
+
+local function recent(data, todayRecs, todayDur, listHeight)
+    local header = {
+        view.heading("history", "最近听写"),
+        ui.spacer({ flexGrow = 1 }),
+        view.label(if data ~= nil
+            then string.format("今日 %d 次 · %s", todayRecs, view.fmtDuration(todayDur)) else "", 13, view.muted),
+    }
+    local providerColors = {}
+    for i, item in ipairs(if data ~= nil then data.providers or {} else {}) do
+        local color = view.series[(i - 1) % #view.series + 1]
+        for _, key in ipairs({ item.id, item.label }) do
+            if type(key) == "string" and key ~= "" then
+                providerColors[key] = color
+                providerColors[string.lower(key)] = color
+            end
+        end
+    end
+    local rows = {}
+    for i, rec in ipairs(if data ~= nil then data.recent or {} else {}) do
+        local fullText = tostring(rec.full_text or rec.text or "")
+        local text = padText(rec.text or fullText, 60)
+        local meta = string.format("%s · %d 字 · %s", tostring(rec.time or ""), tonumber(rec.chars) or 0,
+            tostring(rec.provider or ""))
+        local provider = tostring(rec.provider or "")
+        local rowKey = "rec-" .. tostring(i)
+        local isCopied = copiedKey == rowKey
+        table.insert(rows, ui.row({ key = rowKey, height = 44, gap = 8, align = "center",
+            onHover = hover, onClick = function() copyRecentText(rowKey, fullText) end,
+            tooltip = wrapText(padText(fullText, 300), 48) .. "\n" .. meta .. "\n点击复制" }, {
+            ui.box({ width = 6, height = 6, radius = 3,
+                fill = providerColors[provider] or providerColors[string.lower(provider)] or view.primary }),
+            ui.column({ flexGrow = 1, gap = 2, justify = "center" }, {
+                ui.label({ text = text, fontSize = 14, fontWeight = "medium",
+                    color = if isCopied then view.ok else "on_surface", maxLines = 1 }),
+                view.label(meta, 12.5, view.muted),
+            }),
+            ui.glyph({ name = if isCopied then "check" else "copy", size = 14,
+                color = if isCopied then view.ok else "on_surface/0.35" }),
+        }))
+    end
+    if #rows == 0 then table.insert(rows, view.label("暂无听写记录", 14, view.muted)) end
+    return view.list("recent", header, listHeight, rows, hover)
+end
+
+render = function()
+    if not visible then return end
+    local data = if type(summary) == "table" then summary else nil
     local online = state == "idle" or state == "recording" or state == "stopping"
     local recording = state == "recording"
-    local startOrStop = if recording then "stop" else "start"
-    local pauseOrResume = if paused then "resume" else "pause"
+    local stopping = state == "stopping"
     local todayChars = if data ~= nil then (tonumber(data.today_chars) or 0) else 0
     local todayRecs = if data ~= nil then (tonumber(data.today_recs) or 0) else 0
     local todayDur = if data ~= nil then (tonumber(data.today_dur) or 0) else 0
@@ -196,22 +271,22 @@ local function render()
     local pasteToday = if data ~= nil then (tonumber(data.paste_today_chars) or 0) else 0
     local streak = if data ~= nil then (tonumber(data.streak) or 0) else 0
     local avgCpm = if data ~= nil then (tonumber(data.avg_cpm) or 0) else 0
-    local stateLabel = if statusError ~= nil then "状态不可用" elseif state == nil then "连接中" else "状态未知"
-    local stateColor = if statusError ~= nil then CORAL else AMBER
-    if state == "idle" then
-        stateLabel = "就绪"
-        stateColor = SAGE
-    elseif state == "recording" then
-        stateLabel = "聆听中"
-        stateColor = CORAL
-    elseif state == "stopping" then
-        stateLabel = "识别中"
-        stateColor = AMBER
+    local share = if data ~= nil then (tonumber(data.voice_share_pct) or 0) / 100 else 0
+    local displayState = state or (if data ~= nil and statusError == nil then data.state else nil)
+    local stateLabel = if statusError ~= nil then "状态不可用" elseif displayState == nil then "连接中" else "状态未知"
+    local stateColor = if statusError ~= nil then view.danger else view.warning
+    local iconColor = if statusError ~= nil then view.offline else view.primary
+    if displayState == "idle" then
+        stateLabel, stateColor, iconColor = "就绪", view.primary, view.primary
+    elseif displayState == "recording" then
+        stateLabel, stateColor, iconColor = "聆听中", view.danger, view.danger
+    elseif displayState == "stopping" then
+        stateLabel, stateColor, iconColor = "识别中", view.warning, view.warning
     end
     if online and paused then
         stateLabel = if state == "idle" then "已暂停" else stateLabel .. " · 已暂停"
         if state == "idle" then
-            stateColor = AMBER
+            stateColor, iconColor = view.warning, view.warning
         end
     end
     local backend = if data ~= nil then tostring(data.backend or "") else ""
@@ -219,241 +294,84 @@ local function render()
         stateLabel = stateLabel .. " · " .. backend
     end
 
-    local header = ui.row({ gap = 8, align = "center" }, {
-        ui.glyph({ name = "microphone", size = 18, color = SAGE }),
-        ui.label({
-            text = if data ~= nil then ("Voiceless · " .. tostring(data.date or "今日")) else "Voiceless",
-            fontSize = 14,
-            fontWeight = "bold",
-            color = "on_surface",
-        }),
-        ui.spacer({ flexGrow = 1 }),
-        ui.button({
-            onHover = "onPanelHover",
-            key = "refresh-btn",
-            glyph = "refresh",
-            controlSize = "sm",
-            tooltip = "刷新",
-            onClick = function()
-                refreshAll(true)
-            end,
-        }),
-        ui.button({
-            onHover = "onPanelHover",
-            key = "open-full-btn",
-            text = "详情",
-            glyph = "external-link",
-            variant = "primary",
-            controlSize = "sm",
-            onClick = openFullDashboard,
-        }),
-    })
+    local children = {
+        view.header("microphone", "Voiceless", if data ~= nil then tostring(data.date or "") else "", {
+            view.action("refresh", "refresh", "刷新统计与状态", hover, function() refreshAll(true) end),
+            view.action("details", "external-link", "打开 Voiceless 看板", hover, openFullDashboard),
+        }, iconColor),
+    }
 
-    local actions = ui.row({ gap = 6, align = "center" }, {
-        ui.button({
-            onHover = "onPanelHover",
-            key = "dictation-btn",
-            text = if recording then "停止听写" else "开始听写",
-            enabled = not actionPending and (recording or (state == "idle" and paused ~= true)),
-            variant = "primary",
-            controlSize = "sm",
-            flexGrow = 1,
-            onClick = function()
-                control(startOrStop)
-            end,
-        }),
-        ui.button({
-            onHover = "onPanelHover",
-            key = "pause-btn",
-            text = if paused then "恢复" else "暂停",
-            enabled = online and type(paused) == "boolean" and not actionPending,
-            controlSize = "sm",
-            flexGrow = 1,
-            onClick = function()
-                control(pauseOrResume)
-            end,
-        }),
-        ui.button({
-            onHover = "onPanelHover",
-            key = "repaste-btn",
-            text = "重新粘贴",
-            enabled = online and not actionPending,
-            controlSize = "sm",
-            flexGrow = 1,
-            onClick = function()
-                control("repaste")
-            end,
-        }),
-        ui.button({
-            onHover = "onPanelHover",
-            key = "console-btn",
-            text = "控制台",
-            controlSize = "sm",
-            flexGrow = 1,
-            onClick = openConsole,
-        }),
-    })
-
-    local heroChildren = {}
-    if data and donutRev > 0 then
-        heroChildren[#heroChildren + 1] = ui.image({
-            key = "voiceless-donut-" .. tostring(donutRev),
-            path = DONUT_PATH,
-            width = 112,
-            height = 112,
-        })
-    elseif data then
-        heroChildren[1] = ui.column({ width = 112, height = 112, gap = 4, align = "center", justify = "center" }, {
-            label(tostring(data.voice_share_pct or 0) .. "%", 23, SAGE_BRIGHT, "bold"),
-            label("语音占比", 12),
-        })
-    end
-
-    local stats = {}
     if data == nil then
-        stats[1] = label(if loading then "正在读取统计…" else "暂无统计", 13)
+        table.insert(children, view.label(
+            if summary == false then "暂时无法读取统计，点击刷新重试" elseif loading then "正在读取统计…" else "暂无统计",
+            14, view.muted))
     else
-        stats[1] = label("语音  " .. fmtNum(todayChars) .. " 字", 18, SAGE_BRIGHT, "bold")
-        stats[2] = label(string.format("%d 次 · %s · 连续 %d 天", todayRecs, fmtDuration(todayDur), streak), 11.5)
-        stats[3] = label(string.format("手动  %s 字", fmtNum(manualToday)), 14, CAT_COLORS[2], "semibold")
-        stats[4] = label(string.format("输入法 %s · 直出 %s", fmtNum(manualIme), fmtNum(manualDirect)), 11.5)
-        if pasteToday > 0 then
-            stats[5] = label(string.format("粘贴 %s 字", fmtNum(pasteToday)), 11.5)
+        local chart = if donutRev > 0 and noctalia.fileExists(donutPath)
+            then ui.image({ key = "voiceless-donut-" .. tostring(donutRev), path = donutPath, width = 116, height = 116 })
+            else nil
+        local centerMain = if manualToday > 0 then tostring(data.voice_share_pct or 0) .. "%" else fmtNum(todayChars)
+        local centerSub = if manualToday > 0 then "语音占比" else "今日字数"
+        local voiceTip = string.format("今日 %d 次 · %s · 连续 %d 天", todayRecs, view.fmtDuration(todayDur), streak)
+        local manualTip = string.format("输入法 %s 字 · 直出 %s 字", fmtNum(manualIme), fmtNum(manualDirect))
+            .. (if pasteToday > 0 then " · 粘贴 " .. fmtNum(pasteToday) .. " 字" else "")
+        local heroStats
+        if manualToday > 0 then
+            heroStats = {
+                view.metric("语音占比", tostring(data.voice_share_pct or 0) .. "%", view.accent),
+                view.progress(share, view.series[1]),
+                view.metric("今日语音", fmtNum(todayChars) .. " 字", nil, voiceTip, hover),
+                view.metric("手动输入", fmtNum(manualToday) .. " 字", view.series[2], manualTip, hover),
+                week(data),
+            }
+        else
+            heroStats = {
+                view.metric("今日字数", fmtNum(todayChars) .. " 字", view.accent, voiceTip, hover),
+                view.metric("连续听写", tostring(streak) .. " 天"),
+                view.metric("平均速度", if avgCpm > 0 then tostring(avgCpm) .. " 字/分" else "—"),
+                week(data),
+            }
         end
-        stats[#stats + 1] = week(data)
+        table.insert(children, view.hero(chart, heroStats, centerMain, centerSub))
     end
-    heroChildren[#heroChildren + 1] = ui.column({ gap = 5, flexGrow = 1, justify = "center" }, stats)
 
-    local heroCard = ui.row({
-        minHeight = 145,
-        gap = 14,
-        padding = 12,
-        radius = 16,
-        fill = "surface_container",
-        align = "center",
-    }, heroChildren)
-
-    local statusRow = ui.row({
-        key = "daemon-health-bar",
-        gap = 8,
-        paddingH = 10,
-        paddingV = 6,
-        radius = 12,
-        fill = "surface_container_low",
-        align = "center",
-    }, {
-        ui.box({ width = 8, height = 8, radius = 4, fill = stateColor }),
-        ui.label({
-            text = stateLabel,
-            maxLines = 1,
-            fontSize = 11.5,
-            color = "on_surface_variant",
-            flexGrow = 1,
+    -- The status row has no hover handler; the card keeps the grace timer paused while rested on.
+    table.insert(children, ui.column({ paddingH = 12, paddingV = 8, radius = 16, fill = "surface_container",
+        gap = 8, align = "stretch", onHover = hover }, {
+        ui.row({ height = 22, gap = 8, align = "center" }, {
+            ui.box({ width = 7, height = 7, radius = 4, fill = stateColor }),
+            view.label(stateLabel, 13),
+            ui.spacer({ flexGrow = 1 }),
+            view.label(if avgCpm > 0
+                then tostring(avgCpm) .. " 字/分 · " .. tostring(streak) .. " 天"
+                else "累计 " .. fmtNum(totalChars) .. " 字", 13, view.muted),
         }),
-        ui.label({
-            text = if data then "累计 " .. fmtNum(totalChars) .. " 字" else "",
-            fontSize = 11.5,
-            color = "on_surface_variant",
+        ui.row({ height = 32, gap = 4, paddingH = 4, radius = 12, fill = "on_surface/0.06", align = "center" }, {
+            ui.button({ key = "dictation-btn", text = if recording then "停止" elseif stopping then "处理中" else "开始",
+                enabled = not actionPending and (recording or (state == "idle" and paused ~= true)),
+                variant = if recording then "destructive" else "ghost", controlSize = "sm", flexGrow = 1,
+                tooltip = if recording then "停止听写" elseif stopping then "正在识别听写内容" else "开始听写",
+                onHover = hover, onClick = function() control(if recording then "stop" else "start") end }),
+            ui.button({ key = "pause-btn", text = if paused then "恢复" else "暂停",
+                enabled = online and type(paused) == "boolean" and not actionPending,
+                variant = "ghost", controlSize = "sm", flexGrow = 1,
+                tooltip = if paused then "恢复听写" else "暂停听写", onHover = hover,
+                onClick = function() control(if paused then "resume" else "pause") end }),
+            ui.button({ key = "repaste-btn", text = "重贴",
+                enabled = online and not actionPending,
+                variant = "ghost", controlSize = "sm", flexGrow = 1, tooltip = "重新粘贴上次听写结果",
+                onHover = hover, onClick = function() control("repaste") end }),
+            ui.button({ key = "console-btn", text = "控制台",
+                variant = "ghost", controlSize = "sm", flexGrow = 1, tooltip = "打开 Web 控制台",
+                onHover = hover, onClick = openConsole }),
         }),
-    })
-
-    local scrollItems = {}
-    if avgCpm > 0 then
-        scrollItems[1] = label("平均 " .. tostring(avgCpm) .. " 字/分", 11.5)
-    end
-
-    if data ~= nil and type(data.providers) == "table" and #data.providers > 0 then
-        for i, item in ipairs(data.providers) do
-            local dotColor = CAT_COLORS[((i - 1) % #CAT_COLORS) + 1]
-            scrollItems[#scrollItems + 1] = ui.row({
-                key = "prov-" .. tostring(i),
-                onHover = "onPanelHover",
-                gap = 8,
-                paddingH = 10,
-                paddingV = 6,
-                radius = 12,
-                fill = "surface_container_low",
-                align = "center",
-            }, {
-                ui.box({ width = 8, height = 8, radius = 4, fill = dotColor }),
-                ui.label({
-                    text = tostring(item.label or item.id or "?"),
-                    fontSize = 12.5,
-                    fontWeight = "medium",
-                    color = "on_surface",
-                    flexGrow = 1,
-                }),
-                ui.label({
-                    text = string.format("%d 次 (%d%%)", tonumber(item.count) or 0, tonumber(item.pct) or 0),
-                    fontSize = 12,
-                    color = "on_surface_variant",
-                }),
-            })
-        end
-    end
-
-    if data ~= nil and type(data.recent) == "table" and #data.recent > 0 then
-        for i, rec in ipairs(data.recent) do
-            scrollItems[#scrollItems + 1] = ui.row({
-                key = "rec-" .. tostring(i),
-                onHover = "onPanelHover",
-                gap = 8,
-                paddingH = 10,
-                paddingV = 7,
-                radius = 12,
-                fill = "surface_container_low",
-                align = "center",
-            }, {
-                ui.box({ width = 6, height = 6, radius = 3, fill = SAGE }),
-                ui.column({ gap = 2, flexGrow = 1 }, {
-                    ui.label({
-                        text = padText(rec.text, 18),
-                        fontSize = 12,
-                        fontWeight = "medium",
-                        color = "on_surface",
-                    }),
-                    ui.label({
-                        text = string.format("%s · %d 字 · %s", tostring(rec.time or ""), tonumber(rec.chars) or 0, tostring(rec.provider or "")),
-                        fontSize = 10.5,
-                        color = "on_surface_variant",
-                    }),
-                }),
-            })
-        end
-    elseif #scrollItems == 0 then
-        scrollItems[#scrollItems + 1] = ui.label({
-            text = if loading then "加载中..." else "暂无听写记录",
-            fontSize = 12,
-            color = "on_surface_variant",
-        })
-    end
-
-    local contents = { header, heroCard, statusRow, actions }
-    if statusError ~= nil then
-        contents[#contents + 1] = ui.label({
-            key = "ctl-error",
-            text = padText(statusError, 100),
-            maxWidth = 350,
-            maxLines = 2,
-            fontSize = 11.5,
-            color = CORAL,
-        })
-    end
-    contents[#contents + 1] = ui.scroll({
-        key = "voiceless-panel-scroll",
-        flexGrow = 1,
-        gap = 5,
-        align = "stretch",
-    }, scrollItems)
-    panel.render(ui.column({
-        key = "voiceless-panel-root",
-        onHover = "onPanelHover",
-        gap = 10,
-        paddingH = 14,
-        paddingV = 12,
-        flexGrow = 1,
-        align = "stretch",
-    }, contents))
+        if statusError ~= nil then ui.label({ key = "ctl-error", text = padText(statusError, 100), maxLines = 2,
+            fontSize = 12.5, color = view.danger }) else nil,
+    }))
+    table.insert(children, providers(data, totalChars))
+    -- Keep whole rows (3 × 44 = 132 normally; 2 × 44 = 88 when statusError is shown) within 622 px.
+    local recentHeight = if statusError ~= nil then 88 else 132
+    table.insert(children, recent(data, todayRecs, todayDur, recentHeight))
+    panel.render(view.root("voiceless-panel", hover, children))
 end
 
 local function refreshStats(reportError)
@@ -464,16 +382,22 @@ local function refreshStats(reportError)
     local started = noctalia.runAsync({
         "sh",
         "-c",
-        client.find .. ' "$BIN" --donut "$1" --size 112 >/dev/null 2>&1 || rm -f -- "$1"; exec "$BIN" --summary-json',
-        "voiceless-panel", DONUT_PATH,
+        -- One invocation: the CLI writes the donut atomically and prints the summary.
+        client.find .. ' exec "$BIN" --summary-json --donut "$1" --size 116 --no-labels --series "$2"',
+        "voiceless-panel", donutPath, view.seriesCsv,
     }, function(result)
         loading = false
         local data = decodeOutput(result)
-        if result.exitCode == 0 and data ~= nil then
-            donutRev = if noctalia.fileExists(DONUT_PATH) then donutRev + 1 else 0
+        if result.exitCode ~= 0 or data == nil then
+            -- Keep the last valid donut and summary; no flicker.
+            if reportError then
+                noctalia.notifyError("Voiceless · 刷新", processError(result, "无法读取听写统计"))
+            end
+        else
+            donutRev = if noctalia.fileExists(donutPath) then donutRev + 1 else 0
             summary = data
-        elseif reportError then
-            noctalia.notifyError("Voiceless · 刷新", processError(result, "无法读取听写统计"))
+            -- Publish so the bar widget and subsequent opens stay in sync without a blank frame.
+            noctalia.state.set("voiceless.summary", data)
         end
         render()
     end)
@@ -547,21 +471,33 @@ end
 
 function update()
     refreshStatus(false)
+    if copiedKey ~= nil and noctalia.nowMs() >= copiedUntil then
+        copiedKey = nil
+        render()
+    end
 end
 
+noctalia.state.watch("voiceless.summary", function(value)
+    summary = value
+    render()
+end)
+
 function onOpen()
-    noctalia.state.set("voicePanelOpen", true)
-    preview = noctalia.state.get("voiceOpening") == true
-    noctalia.state.set("voiceOpening", false)
-    target = nil
-    trackPointer()
+    visible = true
+    -- Only a preview opened from the bar hover closes on pointer exit.
+    local preview = noctalia.state.get("voiceless.opening") == true
+    noctalia.state.set("voiceless.opening", false)
+    summary = noctalia.state.get("voiceless.summary")
+    grace.setVisible(preview)
+    noctalia.state.set("voiceless.visible", true)
     refreshAll()
 end
 
 function onClose()
-    noctalia.state.set("voicePanelOpen", false)
-    preview, target, dismissAt = false, nil, nil
-    panel.setNeedsFrameTick(false)
+    visible = false
+    copiedKey = nil
+    noctalia.state.set("voiceless.visible", false)
+    grace.reset()
     if actionAfterClose ~= nil then
         local action = actionAfterClose
         actionAfterClose = nil
@@ -584,4 +520,3 @@ function onKey(chord, pressed)
 end
 
 panel.setWantsSecondTicks(true)
-render()

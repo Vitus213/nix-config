@@ -1,7 +1,10 @@
-local dir = noctalia.pluginDataDir()
-local view = require("./tail-ui.luau")
+local view = require("./panel-ui.luau")
+local dir = view.runtimeDir()
 local muted = view.muted
-local listHeight = 138
+local listHeight = 162
+local headingHeight = 24
+local periodHeight = 69
+local resetHeight = 14
 local periods = { ["5h"] = "5h", weekly = "7d", daily = "1d", unknown = "—" }
 local agNames = { ["Gemini Models"] = "Gemini", ["Claude and GPT models"] = "C/GPT" }
 local quota = {}
@@ -28,13 +31,47 @@ end
 
 local function remaining(w)
     local fraction = tonumber(w.remaining_fraction)
-    return if w.expired then "已过期" elseif w.disabled then "已停用"
+    return if w.expired then "已过期"
+        elseif w.issue == "auth_required" then "需重登"
+        elseif w.issue == "unavailable" then "获取失败"
+        elseif w.disabled then "已停用"
         elseif fraction then string.format("剩余 %.2f%%", fraction * 100)
         else tostring(w.remaining_amount or "未知")
 end
 
 local function localDate(seconds)
     return if seconds then noctalia.formatTime("%Y-%m-%d %H:%M", seconds) else "未提供"
+end
+
+local function parseRfc3339(raw)
+    if type(raw) ~= "string" then return nil end
+    local y, m, d, H, M, S, tz = string.match(raw, "^(%d%d%d%d)-(%d%d)-(%d%d)[T ](%d%d):(%d%d):(%d%d)[^Zz+%-]*(.*)$")
+    local yn, mn, dn, Hn, Mn, Sn = tonumber(y), tonumber(m), tonumber(d), tonumber(H), tonumber(M), tonumber(S)
+    if not (yn and mn and dn and Hn and Mn and Sn) then return nil end
+    local offset = 0
+    if tz ~= "" and tz ~= "Z" and tz ~= "z" then
+        local sign, oh, om = string.match(tz, "^([+-])(%d%d):?(%d%d)$")
+        local ohn, omn = tonumber(oh), tonumber(om)
+        if not (sign and ohn and omn) then return nil end
+        offset = (ohn * 3600 + omn * 60) * (if sign == "-" then -1 else 1)
+    end
+    if mn <= 2 then yn -= 1 end
+    local era = math.floor(yn / 400)
+    local yoe = yn - era * 400
+    local doy = math.floor((153 * (mn + (if mn > 2 then -3 else 9)) + 2) / 5) + dn - 1
+    local doe = yoe * 365 + math.floor(yoe / 4) - math.floor(yoe / 100) + doy
+    local days = era * 146097 + doe - 719468
+    return days * 86400 + Hn * 3600 + Mn * 60 + Sn - offset
+end
+
+local function localReset(raw, ringTip, fmt)
+    if type(ringTip) == "string" then
+        local matched = string.match(ringTip, " · (.-) 重置")
+        if matched then return matched end
+    end
+    local sec = parseRfc3339(raw)
+    if sec then return noctalia.formatTime(fmt or "%m-%d %H:%M", sec) end
+    return if type(raw) == "string" then string.gsub(string.sub(raw, 1, 16), "T", " ") else nil
 end
 
 local function availableCards(info, now)
@@ -84,17 +121,21 @@ local function confirmation(w, title, expiry, hover, render)
     }))
 end
 
-local function codexDetails(w, hover, render, tip, stale, state)
+local function codexDetails(w, hover, render, tip, stale, state, ringTip)
     local info = w.codex
     local dates = info.reset_card_expiries or {}
     local count = info.reset_card_count
     local now = noctalia.nowMs() / 1000
-    local period = if w.window == "weekly" then "7 天" elseif w.window == "5h" then "5 小时" else w.window
+    local period = if w.window == "weekly" then "7 天"
+        elseif w.window == "5h" then "5 小时"
+        elseif w.window == "unknown" then "账号状态"
+        else w.window
     local title = providerName(w.group) .. " · " .. period
     local available = availableCards(info, now)
     local action = state.reset
     local blocked = action and (action.pending or (action.blocked and action.target == info.reset_target))
     local canUse = not stale and not state.pending and not blocked and not w.expired and not w.disabled
+        and not w.issue
         and info.reset_target and available and available > 0 and available == count
         and (not info.subscription_until or info.subscription_until > now)
     if review then
@@ -135,7 +176,7 @@ local function codexDetails(w, hover, render, tip, stale, state)
             line("calendar-clock", "其余卡到期", "未提供")
         end
     end
-    local reset = if w.reset_time then string.gsub(string.sub(w.reset_time, 1, 16), "T", " ") else "未提供"
+    local reset = localReset(w.reset_time, ringTip, "%Y-%m-%d %H:%M") or "未提供"
     line("restore", "额度重置", if loading then "—" else reset)
     line("calendar-event", "订阅到期", localDate(info.subscription_until))
     local function useCard()
@@ -158,26 +199,63 @@ local function codexDetails(w, hover, render, tip, stale, state)
     return view.list("cards-" .. w.id, header, listHeight, rows, hover)
 end
 
-local function ring(item, hover, revision, render)
+local function ring(item, hover, revision, render, cellHeight, reserveReset)
     local w = item.window
-    local tip = item.tip or remaining(w)
-    if not item.tip and w.reset_time then
-        tip ..= " · " .. string.gsub(w.reset_time, "T", " ") .. " 重置"
+    local hasTip = type(item.tip) == "string" and item.tip ~= ""
+    local tip = if hasTip then item.tip else remaining(w)
+    if not hasTip and w.reset_time then
+        local reset = localReset(w.reset_time, nil, "%m-%d %H:%M")
+        if reset then tip ..= " · " .. reset .. " 重置" end
     end
+    local resetText = if type(item.reset) == "string" then item.reset else ""
+    local showReset = reserveReset or resetText ~= ""
+    local subLabel = if resetText ~= "" then
+        ui.row({ width = 52, height = resetHeight, justify = "center", align = "center" }, {
+            ui.label({ text = resetText, fontSize = 11, fontWeight = "medium", color = muted,
+                maxLines = 1, maxWidth = 52 }),
+        })
+    else ui.box({ width = 52, height = resetHeight, fill = "#00000000" })
     local image = ui.image({ key = "quota-" .. item.index .. "-" .. revision,
         path = dir .. "/tail-quota-" .. item.index .. ".png", width = 52, height = 52 })
     if not w.codex then
-        return ui.row({ width = 52, align = "center", onHover = hover, onClick = refreshQuota,
-            tooltip = tip }, { image })
+        local children = if showReset then { image, subLabel } else { image }
+        return ui.column({ width = 52, height = cellHeight, gap = 1, align = "center", justify = "center",
+            onHover = hover, onClick = refreshQuota, tooltip = tip }, children)
     end
     -- Only buttons receive right clicks. The transparent hit target keeps the ring circular on hover.
     local count = availableCards(w.codex, noctalia.nowMs() / 1000)
     if count then tip ..= "\n重置卡 " .. count .. " 张" end
-    return ui.row({ width = 52, gap = 0, align = "center" }, {
+    local fullTip = tip .. "\n左键刷新 · 右键详情"
+    local hit = ui.row({ width = 52, height = 52, gap = 0, align = "center" }, {
         image,
         ui.button({ key = "codex-" .. w.id, width = 52, height = 52, translateX = -52, opacity = 0,
-            tooltip = tip .. "\n左键刷新 · 右键详情", onHover = hover, onClick = refreshCodex,
+            tooltip = fullTip, onHover = hover, onClick = refreshCodex,
             onRightClick = function() selectedWindow = w.id; refreshCodex(); render() end }),
+    })
+    local children = if showReset then { hit, subLabel } else { hit }
+    return ui.column({ width = 52, height = cellHeight, gap = 1, align = "center", justify = "center",
+        onHover = hover, tooltip = fullTip }, children)
+end
+
+local function missingCell(period, hover)
+    return ui.column({ width = 52, height = periodHeight, gap = 1, align = "center", justify = "center",
+        onHover = hover, tooltip = "未提供 " .. (periods[period] or period) .. " 额度" }, {
+        ui.row({ width = 52, height = 52, justify = "center", align = "center" }, {
+            view.label("—", 14, muted),
+        }),
+        ui.box({ width = 52, height = resetHeight, fill = "#00000000" }),
+    })
+end
+
+local function periodCell(period, hover)
+    local text = periods[period] or period
+    return ui.column({ width = 26, height = periodHeight, gap = 1, align = "center", justify = "center",
+        tooltip = text, onHover = hover }, {
+        ui.row({ width = 26, height = 52, align = "center" }, {
+            ui.label({ text = text, maxWidth = 26, maxLines = 2,
+                fontSize = 14, fontWeight = "semibold", color = muted }),
+        }),
+        ui.box({ width = 26, height = resetHeight, fill = "#00000000" }),
     })
 end
 
@@ -189,13 +267,8 @@ local function accountHeading(column, hover)
             maxLines = 1, maxWidth = if number then 49 - 8 * #number else 52 }),
     }
     if number then table.insert(labels, view.label(number, 13, view.accent, "semibold")) end
-    return ui.row({ width = 52, gap = 3, align = "center", justify = "center", tooltip = column.tip,
-        onHover = hover, onClick = refreshQuota }, labels)
-end
-
-local function gridRow(cells, height)
-    return ui.row({ height = height, align = "center", gap = if #cells <= 5 then 16 else 0,
-        justify = if #cells <= 5 then "center" else "space_between" }, cells)
+    return ui.row({ width = 52, height = headingHeight, gap = 3, align = "center", justify = "center",
+        tooltip = column.tip, onHover = hover, onClick = refreshQuota }, labels)
 end
 
 function quota.view(hover, render)
@@ -205,9 +278,12 @@ function quota.view(hover, render)
     local warning = if state.failed then "查询失败" elseif day.warnings then table.concat(day.warnings, " · ") else nil
     local tip = if state.pending then "正在刷新额度\n" .. stamp elseif warning then warning .. "\n" .. stamp else stamp
     if selectedWindow then
+        local idx = #(day.windows or {})
         for _, w in ipairs(day.magpie and day.magpie.windows or {}) do
+            idx += 1
             if w.id == selectedWindow and w.codex then
-                return codexDetails(w, hover, render, tip, state.failed or (warning and string.find(warning, "Magpie")), state)
+                local ringTip = day.ring_tips and day.ring_tips[idx]
+                return codexDetails(w, hover, render, tip, state.failed or (warning and string.find(warning, "Magpie")), state, ringTip)
             end
         end
         quota.closeDetails()
@@ -215,28 +291,56 @@ function quota.view(hover, render)
     local groups, order, credits = {}, {}, {}
     local index = 0
     local columns, columnIndex = {}, {}
+    local columnHasConcrete, unknownItems = {}, {}
     local function collect(source, ag)
         for _, w in ipairs(source and source.windows or {}) do
             index += 1
             if w.window == "balance" then
                 table.insert(credits, w)
             else
-                if not groups[w.window] then
-                    groups[w.window] = {}
-                    table.insert(order, w.window)
-                end
                 local key = (if ag then "ag:" else "mp:") .. w.group
                 if not columnIndex[key] then
                     table.insert(columns, { title = if ag then agNames[w.group] or w.group else providerName(w.group),
                         tip = (if ag then "Antigravity" else "Magpie") .. " · " .. w.group })
                     columnIndex[key] = #columns
                 end
-                groups[w.window][columnIndex[key]] = { window = w, index = index, tip = day.ring_tips and day.ring_tips[index] }
+                local col = columnIndex[key]
+                if not groups[w.window] then
+                    groups[w.window] = {}
+                    if w.window ~= "unknown" then
+                        table.insert(order, w.window)
+                    end
+                end
+                local item = {
+                    window = w,
+                    index = index,
+                    tip = day.ring_tips and day.ring_tips[index],
+                    reset = day.ring_resets and day.ring_resets[index],
+                }
+                groups[w.window][col] = item
+                if w.window == "unknown" then
+                    unknownItems[col] = item
+                else
+                    columnHasConcrete[col] = true
+                end
             end
         end
     end
     collect(day, true)
     collect(day.magpie, false)
+    local columnFallback = {}
+    local keepUnknownRow = #order == 0
+    for col, item in pairs(unknownItems) do
+        if columnHasConcrete[col] then
+            keepUnknownRow = true
+        else
+            columnFallback[col] = item
+        end
+    end
+    if keepUnknownRow and groups["unknown"] then
+        table.insert(order, "unknown")
+        columnFallback = {}
+    end
     local priority = { ["5h"] = 1, daily = 2, weekly = 3 }
     table.sort(order, function(a, b)
         return (priority[a] or 4) < (priority[b] or 4)
@@ -245,7 +349,7 @@ function quota.view(hover, render)
     local rows = {}
     if showCredit then
         for _, w in ipairs(credits) do
-            local color = if not w.credit then muted elseif string.find(w.credit, "-", 1, true) then view.series[6] else view.accent
+            local color = if not w.credit then muted elseif string.find(w.credit, "-", 1, true) then view.danger else view.accent
             table.insert(rows, ui.row({ height = 23, gap = 6, align = "center" }, {
                 ui.label({ text = providerName(w.group), fontSize = 14, fontWeight = "medium", maxWidth = 180, maxLines = 1 }),
                 ui.spacer({ flexGrow = 1 }),
@@ -253,34 +357,52 @@ function quota.view(hover, render)
             }))
         end
     else
-        -- Each account keeps one column across periods, including absent windows.
+        -- Each account keeps one column across periods; fallback-only accounts center across the chunk.
         for start = 1, #columns, 6 do
             local last = math.min(start + 5, #columns)
-            local headings = { ui.box({ width = 26, height = 1, fill = "#00000000" }) }
-            for i = start, last do
-                table.insert(headings, accountHeading(columns[i], hover))
-            end
-            table.insert(rows, gridRow(headings, 24))
+            local chunkOrder = {}
             for _, period in ipairs(order) do
                 local items = groups[period]
-                local cells = { ui.row({ width = 26, align = "center", tooltip = periods[period] or period, onHover = hover }, {
-                    ui.label({ text = periods[period] or period, maxWidth = 26, maxLines = 2,
-                        fontSize = 14, fontWeight = "semibold", color = muted }),
-                }) }
-                local hasWindow = false
                 for i = start, last do
                     if items[i] then
-                        table.insert(cells, ring(items[i], hover, state.completedAt, render))
-                        hasWindow = true
-                    else
-                        table.insert(cells, ui.row({ width = 52, height = 52, justify = "center", align = "center",
-                            onHover = hover, tooltip = "未提供 " .. (periods[period] or period) .. " 额度" }, {
-                            view.label("—", 14, muted),
-                        }))
+                        table.insert(chunkOrder, period)
+                        break
                     end
                 end
-                if hasWindow then table.insert(rows, gridRow(cells, 57)) end
             end
+            local fallbackOnlyChunk = #chunkOrder == 0
+            local bodyRows = if fallbackOnlyChunk then 1 else #chunkOrder
+            local labelCells = { ui.box({ width = 26, height = headingHeight, fill = "#00000000" }) }
+            if fallbackOnlyChunk then
+                table.insert(labelCells, periodCell("unknown", hover))
+            else
+                for _, period in ipairs(chunkOrder) do
+                    table.insert(labelCells, periodCell(period, hover))
+                end
+            end
+            local cols = { ui.column({ width = 26, gap = 0, align = "center" }, labelCells) }
+            for i = start, last do
+                local cells = { accountHeading(columns[i], hover) }
+                if columnFallback[i] then
+                    table.insert(cells, ring(columnFallback[i], hover, state.completedAt, render, bodyRows * periodHeight, false))
+                else
+                    for _, period in ipairs(chunkOrder) do
+                        local item = groups[period][i]
+                        if item then
+                            table.insert(cells, ring(item, hover, state.completedAt, render, periodHeight, true))
+                        else
+                            table.insert(cells, missingCell(period, hover))
+                        end
+                    end
+                end
+                table.insert(cols, ui.column({ width = 52, gap = 0, align = "center" }, cells))
+            end
+            table.insert(rows, ui.row({
+                height = headingHeight + bodyRows * periodHeight,
+                align = "stretch",
+                gap = if #cols <= 5 then 16 else 0,
+                justify = if #cols <= 5 then "center" else "space_between",
+            }, cols))
         end
     end
     if #rows == 0 then

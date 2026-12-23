@@ -1,9 +1,10 @@
 -- This entry outlives the popup and owns one request across all bars and panels.
 local client = require("./tail-client.luau")
-local dir = noctalia.pluginDataDir()
+local dir = require("./panel-ui.luau").runtimeDir()
 local CACHE_MS = 60000
 -- Noctalia defaults to 5s. Allow the CLI's 20s agy timeout, 2s grace and PNG writes.
 local QUERY_TIMEOUT_MS = 25000
+local CACHED_TIMEOUT_MS = 3000
 local state = noctalia.state.get("tail.quota") or {}
 if state.reset and state.reset.pending then
     state.reset.pending = false
@@ -19,6 +20,27 @@ end
 local refresh
 local queuedCodex = false
 local loadingCodex = false
+local cachedPending = false
+local liveSeq = 0
+
+local function hydrateCached()
+    if cachedPending then return end
+    cachedPending = true
+    local startLiveSeq = liveSeq
+    local started = noctalia.runAsync(client.command("quota", "--cached", "--rings", dir), function(result)
+        cachedPending = false
+        if liveSeq ~= startLiveSeq then return end
+        local ok, data = pcall(noctalia.json.decode, if result and not result.timedOut and result.exitCode == 0 then result.stdout else "")
+        if not ok or type(data) ~= "table" then return end
+        state.snapshot = data
+        if state.completedAt == nil then state.completedAt = 0 end
+        if state.pending then state.failed = false end
+        noctalia.state.set("tail.quota", state)
+    end, CACHED_TIMEOUT_MS)
+    if not started then
+        cachedPending = false
+    end
+end
 
 -- Receipt lifetime is independent of duplicate-submission protection.
 function update()
@@ -36,7 +58,10 @@ local function finish(result)
     state.completedAt = noctalia.nowMs()
     local ok, data = pcall(noctalia.json.decode, if result and not result.timedOut and result.exitCode == 0 then result.stdout else "")
     state.failed = not ok or type(data) ~= "table"
-    if not state.failed then state.snapshot = data end
+    if not state.failed then
+        liveSeq += 1
+        state.snapshot = data
+    end
     if queuedCodex then
         queuedCodex = false
         refresh(true, true)
@@ -47,6 +72,9 @@ end
 
 refresh = function(manual, codex)
     if state.reset and state.reset.pending then return end
+    if state.snapshot == nil then
+        hydrateCached()
+    end
     if state.pending then
         if codex and not loadingCodex then queuedCodex = true end
         return
@@ -77,7 +105,7 @@ noctalia.state.watch("tail.useReset", function(request)
             break
         end
     end
-    if not found or request.revision ~= state.completedAt then return end
+    if not found or not state.completedAt or state.completedAt <= 0 or request.revision ~= state.completedAt then return end
     local reset = { id = request.id, target = request.target, pending = true, message = "正在核对并用卡…" }
     state.reset = reset
     noctalia.state.set("tail.quota", state)
@@ -112,3 +140,7 @@ noctalia.state.watch("tail.quotaCheck", function(mode)
     refresh(codex or mode == "manual", codex)
 end)
 noctalia.state.watch("tail.refresh", function() refresh(true) end)
+
+-- Hydrate from local disk cache immediately, then revalidate in the background.
+hydrateCached()
+refresh(false)

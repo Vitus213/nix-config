@@ -1,46 +1,22 @@
 local client = require("./tail-client.luau")
 local quota = require("./tail-quota.luau")
-local view = require("./tail-ui.luau")
-local colors, muted = view.series, view.muted
-local donutPath = noctalia.pluginDataDir() .. "/tail-donut.png"
-local visible, inside, loading = false, false, false
-local closeAt, chartDate = nil, nil
+local view = require("./panel-ui.luau")
+local donutPath = view.runtimeDir() .. "/tail-donut.png"
+local loading = false
+local chartDate = nil
+local lastDonutFp = nil
 local revision = 0
+local visible = false
 
 -- Keep the preview alive across the gap between the bar and the panel.
-local function scheduleClose()
-    local leaving = visible and not inside and noctalia.state.get("tail.hover") ~= "bar"
-    closeAt = if leaving then noctalia.nowMs() + 300 else nil
-    panel.setNeedsFrameTick(leaving)
-end
+local grace = view.createHoverGrace({
+    hoverKey = "tail.hover",
+    canDismiss = function(state) return state == "details" end,
+})
+local hover = grace.hover
 
 function onFrameTick()
-    if closeAt and noctalia.nowMs() >= closeAt then
-        closeAt = nil
-        panel.setNeedsFrameTick(false)
-        panel.close()
-    end
-end
-
-local function hover(state)
-    inside = state == "true"
-    scheduleClose()
-end
-
-noctalia.state.watch("tail.hover", function(state)
-    if not visible then return end
-    if state == "details" then
-        panel.close()
-    else
-        scheduleClose()
-    end
-end)
-
-local function duration(seconds)
-    local n = math.max(0, math.floor(tonumber(seconds) or 0))
-    if n >= 3600 then return string.format("%dh %02dm", math.floor(n / 3600), math.floor(n / 60) % 60) end
-    if n >= 60 then return string.format("%dm %02ds", math.floor(n / 60), n % 60) end
-    return tostring(n) .. "s"
+    grace.onFrameTick()
 end
 
 local function tokens(n)
@@ -56,40 +32,26 @@ local function details()
     client.open()
 end
 
-local function metric(label, value, color)
-    return ui.row({ height = 21, align = "center" }, {
-        view.label(label, 14, muted),
-        ui.spacer({ flexGrow = 1 }),
-        view.label(value, 15, color, "semibold"),
-    })
-end
-
 local function overview(data, active)
     local idle = tonumber(data.idle_seconds) or 0
     local ratio = if active + idle > 0 then active / (active + idle) else 0
-    local chart = if chartDate and chartDate == data.date then ui.image({
+    local chart = if chartDate and chartDate == data.date and noctalia.fileExists(donutPath) then ui.image({
         key = "donut-" .. tostring(revision), path = donutPath, width = 116, height = 116,
-    }) else ui.column({ width = 116, height = 116, gap = 4, align = "center", justify = "center" }, {
-        view.label(duration(active), 19, nil, "bold"),
-        view.label("今日活跃", 13, muted),
-    })
+    }) else nil
     local stats = {
-        metric("活跃占比", string.format("%.0f%%", ratio * 100), view.accent),
-        ui.progress({ progress = ratio, height = 5, radius = 3, fill = colors[1], track = view.track }),
-        metric("空闲时间", duration(idle)),
+        view.metric("活跃占比", string.format("%.0f%%", ratio * 100), view.accent),
+        view.progress(ratio, view.series[1]),
+        view.metric("空闲时间", view.fmtDuration(idle)),
     }
     if data.tokens_available then
-        table.insert(stats, metric("Token", tokens(data.tokens_today)))
-        table.insert(stats, metric("请求次数", tostring(data.requests_today or 0)))
+        table.insert(stats, view.metric("Token", tokens(data.tokens_today)))
+        table.insert(stats, view.metric("请求次数", tostring(data.requests_today or 0)))
+    else
+        -- Balance the right column beside the 116 px donut.
+        table.insert(stats, view.metric("今日活跃", view.fmtDuration(active)))
+        table.insert(stats, view.metric("应用数量", tostring(#(data.top_apps or {})) .. " 个"))
     end
-    return ui.row({ paddingH = 14, paddingV = 8, radius = 16, fill = "surface_container",
-        align = "center", justify = "space_between" }, {
-        chart, ui.column({ width = 206, gap = 6, align = "stretch" }, stats),
-    })
-end
-
-local function numberCell(text, width, color)
-    return ui.row({ width = width, justify = "end", align = "center" }, { view.label(text, 13, color) })
+    return view.hero(chart, stats, view.fmtDuration(active), "今日活跃")
 end
 
 local function ranking(data, active)
@@ -104,26 +66,28 @@ local function ranking(data, active)
     local header = {
         view.heading("apps", "应用时长"),
         ui.spacer({ flexGrow = 1 }),
-        ui.box({ width = 7, height = 7, radius = 4, fill = if online then colors[4] else colors[6] }),
-        view.label(health, 13, muted),
+        ui.box({ width = 7, height = 7, radius = 4, fill = if online then view.ok else view.offline }),
+        view.label(health, 13, view.muted),
     }
+    local series = view.series
     local rows = {}
     for i, app in ipairs(data.top_apps or {}) do
         local seconds = tonumber(app.seconds) or 0
         local share = if active > 0 then seconds / active else 0
-        local color = colors[(i - 1) % #colors + 1]
         local name = tostring(app.name or app.app or "?")
-        table.insert(rows, ui.row({ key = "app-" .. tostring(i), height = 26, gap = 8, align = "center",
-            onHover = hover, tooltip = name .. " · " .. duration(seconds) }, {
-            ui.box({ width = 8, height = 8, radius = 4, fill = color }),
-            ui.label({ text = name, fontSize = 14, fontWeight = "medium", color = "on_surface",
-                maxLines = 1, maxWidth = 116, flexGrow = 1 }),
-            ui.progress({ width = 70, height = 5, radius = 3, fill = color, track = view.track, progress = share }),
-            numberCell(duration(seconds), 64),
-            numberCell(if share > 0 and share < 0.01 then "<1%" else string.format("%.0f%%", share * 100), 38, muted),
+        table.insert(rows, view.rankRow({
+            key = "app-" .. tostring(i),
+            color = series[(i - 1) % #series + 1],
+            name = name,
+            progress = share,
+            value = view.fmtDuration(seconds),
+            percent = if share > 0 and share < 0.01 then "<1%" else string.format("%.0f%%", share * 100),
+            onHover = hover,
+            tooltip = name .. " · " .. view.fmtDuration(seconds),
         }))
     end
-    if #rows == 0 then table.insert(rows, view.label("今天暂无应用记录", 14, muted)) end
+    if #rows == 0 then table.insert(rows, view.label("今天暂无应用记录", 14, view.muted)) end
+    -- 5 rows: the donut keeps the hero at 132 px, and 182 px would overflow the 622 px panel.
     return view.list("apps", header, 130, rows, hover)
 end
 
@@ -131,16 +95,10 @@ local function render()
     if not visible then return end
     local data = noctalia.state.get("tail.summary")
     local children = {
-        ui.row({ height = 34, paddingH = 4, gap = 9, align = "center" }, {
-            ui.glyph({ name = "clock", size = 22, color = view.accent }),
-            view.label("TaiL", 19, nil, "bold"),
-            view.label(if data then tostring(data.date or "") else "", 14, muted),
-            ui.spacer({ flexGrow = 1 }),
-            ui.row({ gap = 4, radius = 12, fill = "on_surface/0.06", align = "center" }, {
-                view.action("refresh", "refresh", "刷新活动和全部额度", hover,
-                    function() noctalia.state.set("tail.refresh", noctalia.nowMs()) end),
-                view.action("details", "external-link", "打开 TaiL 看板", hover, details),
-            }),
+        view.header("clock", "TaiL", if data then tostring(data.date or "") else "", {
+            view.action("refresh", "refresh", "刷新活动和全部额度", hover,
+                function() noctalia.state.set("tail.refresh", noctalia.nowMs()) end),
+            view.action("details", "external-link", "打开 TaiL 看板", hover, details),
         }),
     }
     local active = if data then tonumber(data.active_seconds) or 0 else 0
@@ -149,10 +107,18 @@ local function render()
     if data then
         table.insert(children, ranking(data, active))
     else
-        table.insert(children, view.label(if data == false then "暂时无法读取活动，点击刷新重试" else "正在读取活动…", 14, muted))
+        table.insert(children, view.label(if data == false then "暂时无法读取活动，点击刷新重试" else "正在读取活动…", 14, view.muted))
     end
-    panel.render(ui.column({ key = "tail-preview", gap = 8, paddingH = 12, paddingV = 8,
-        radius = 20, fill = "surface_container_low", flexGrow = 1, align = "stretch", onHover = hover }, children))
+    panel.render(view.root("tail-preview", hover, children))
+end
+
+local function chartFingerprint(data, active)
+    local names = {}
+    for i, app in ipairs(data.top_apps or {}) do
+        if i > 6 then break end
+        table.insert(names, tostring(app.name or app.app or "?") .. ":" .. tostring(math.floor((tonumber(app.seconds) or 0) / 15)))
+    end
+    return table.concat({ tostring(data.date), tostring(math.floor(active / 15)), table.concat(names, "|"), view.seriesCsv }, "/")
 end
 
 local function refreshChart()
@@ -161,11 +127,20 @@ local function refreshChart()
     render()
     local data = noctalia.state.get("tail.summary")
     if not data or loading then return end
+    local fp = chartFingerprint(data, tonumber(data.active_seconds) or 0)
+    if fp == lastDonutFp and chartDate == data.date and noctalia.fileExists(donutPath) then return end
     loading = true
-    local started = noctalia.runAsync(client.command("donut", "--out", donutPath, "--size", "116"), function(result)
+    local started = noctalia.runAsync(client.command("donut", "--out", donutPath, "--size", "116", "--no-labels",
+        "--series", view.seriesCsv), function(result)
         loading = false
-        chartDate = if result.exitCode == 0 then data.date else nil
-        revision += 1
+        if result.exitCode == 0 then
+            chartDate = data.date
+            lastDonutFp = fp
+            revision += 1
+        elseif not (chartDate ~= nil and noctalia.fileExists(donutPath)) then
+            -- Keep the previous valid chart on a transient failure; no flicker.
+            chartDate = nil
+        end
         render()
     end)
     if not started then loading = false end
@@ -176,16 +151,26 @@ noctalia.state.watch("tail.quota", render)
 
 function onOpen()
     visible = true
-    inside = false
+    grace.setVisible(true)
     noctalia.state.set("tail.visible", true)
-    scheduleClose()
     refreshChart()
 end
 
 function onClose()
     visible = false
     quota.closeDetails()
-    inside = false
+    grace.setVisible(false)
     noctalia.state.set("tail.visible", false)
-    scheduleClose()
+end
+
+function onKey(chord, pressed)
+    if not pressed then return end
+    local lower = tostring(chord or ""):lower()
+    if lower == "escape" then
+        panel.close()
+    elseif lower == "r" then
+        noctalia.state.set("tail.refresh", noctalia.nowMs())
+    elseif lower == "return" then
+        details()
+    end
 end

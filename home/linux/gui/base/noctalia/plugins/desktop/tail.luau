@@ -1,9 +1,8 @@
 local client = require("./tail-client.luau")
+local view = require("./panel-ui.luau")
 local REFRESH_MS = 10000
-local HOVER_MS = 500
 local pending = false
-local previewAt = nil
-local lastRefresh = 0
+local dwell
 
 local function formatCompact(seconds)
     local minutes = math.floor(math.max(0, tonumber(seconds) or 0) / 60)
@@ -16,7 +15,9 @@ end
 local function refresh()
     if pending then return end
     pending = true
-    lastRefresh = noctalia.nowMs()
+    barWidget.setGlyphColor(view.primary)
+    barWidget.setColor(view.accent)
+    if dwell then dwell.markRefresh() end
     local started = noctalia.runAsync(client.summary(), function(result)
         pending = false
         local ok, data = pcall(noctalia.json.decode, result.stdout or "")
@@ -34,40 +35,25 @@ local function refresh()
     end
 end
 
-local function cancelPreview()
-    if previewAt then
-        previewAt = nil
-        noctalia.setUpdateInterval(REFRESH_MS)
-    end
-end
+-- Only opening the panel needs a dwell; the quota service reads the hover state immediately.
+dwell = view.createBarDwell({
+    refreshMs = REFRESH_MS,
+    visibleKey = "tail.visible",
+    onOpen = function() noctalia.togglePanel("vitus/desktop:tail-panel") end,
+    onRefresh = refresh,
+})
 
 function onHover(inside)
-    -- Publish entry immediately for the quota service. Only opening the panel needs a dwell.
     noctalia.state.set("tail.hover", if inside then "bar" else "away")
-    if not inside then
-        cancelPreview()
-    elseif not noctalia.state.get("tail.visible") then
-        -- Noctalia staggers the first timer tick by up to half an interval.
-        previewAt = noctalia.nowMs() + HOVER_MS
-        noctalia.setUpdateInterval(50)
-    end
+    dwell.onHover(inside)
 end
 
 function update()
-    if previewAt then
-        if noctalia.nowMs() < previewAt then return end
-        cancelPreview()
-        if noctalia.nowMs() - lastRefresh >= REFRESH_MS then refresh() end
-        if not noctalia.state.get("tail.visible") then
-            noctalia.togglePanel("vitus/desktop:tail-panel")
-        end
-        return
-    end
-    refresh()
+    dwell.update()
 end
 
 function onClick()
-    cancelPreview()
+    dwell.cancel()
     noctalia.state.set("tail.hover", "details")
     client.open()
 end
@@ -77,14 +63,15 @@ function onMiddleClick()
 end
 
 function onRightClick()
+    dwell.cancel()
     refresh()
 end
 
 noctalia.state.watch("tail.refresh", refresh)
 noctalia.setUpdateInterval(REFRESH_MS)
+barWidget.setGlyphColor(view.primary)
+barWidget.setColor(view.accent)
 barWidget.clearTooltip()
 barWidget.setGlyph("clock")
-barWidget.setGlyphColor("#4ECDC4")
-barWidget.setColor("#81E6D9")
 barWidget.setText("")
 refresh()

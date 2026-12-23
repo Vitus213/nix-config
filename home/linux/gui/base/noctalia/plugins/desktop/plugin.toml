@@ -33,6 +33,8 @@ entry = "tail.luau"
 id = "tail-quota-sync"
 entry = "tail-quota-sync.luau"
 
+# Hover-only like voiceless-preview: the bar dwell opens it, so it must not steal
+# keyboard focus or eat the click aimed at the window underneath.
 [[panel]]
 id = "tail-panel"
 entry = "tail-panel.luau"
@@ -50,8 +52,8 @@ entry = "voiceless.luau"
 [[panel]]
 id = "voiceless-panel"
 entry = "voiceless-panel.luau"
-width = 390
-height = 440
+width = 424
+height = 622
 placement = "attached"
 open_near_click = true
 dismiss_on_outside_click = true
@@ -61,8 +63,8 @@ capture_keys = ["escape", "r", "return"]
 [[panel]]
 id = "voiceless-preview"
 entry = "voiceless-panel.luau"
-width = 390
-height = 440
+width = 424
+height = 622
 placement = "attached"
 open_near_click = true
 dismiss_on_outside_click = false
