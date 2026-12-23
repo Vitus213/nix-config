@@ -12,6 +12,7 @@
 | Zed（macOS）      | 随 Homebrew cask `zed`                                         | `modules/darwin/apps.nix`                                                         |
 | ESLint 语言服务器 | 服务器 `3.0.34`，包 `vscode-langservers-extracted 1.143.17232` | `pkgs.vscode-langservers-extracted`，`bin/vscode-eslint-language-server`（Linux） |
 | rust-analyzer     | `2026-12-07`                                                   | `pkgs.rust-analyzer`，经启动器 `zed-rust-analyzer` 启动，见下文                   |
+| clangd（macOS）   | `21.0.0`（Apple clangd）                                       | Command Line Tools，`/Library/Developer/CommandLineTools/usr/bin/clangd`，见下文  |
 
 - Linux 的 `home/linux/gui/base/editors.nix` 加入 `pkgs.zed-editor`，共享的
   `home/base/tui/editors/packages.nix` 提供
@@ -74,6 +75,42 @@ peer closed connection without sending TLS close_notify
   `3.0.34`，比 Zed `1.28.1` 期望的 `3.0.24` 新），不附加 `--stdio`，所以必须显式传。
 - 服务器按文件所在目录加载项目自己的 `eslint`（需安装在项目
   `node_modules`）；初始化参数和工作区配置由 Zed 侧生成，不需要额外设置。
+
+## C++：clangd 与 Apple 工具链
+
+Zed 自带的 clangd 适配器不下载二进制，按 `PATH` 查找 user-installed 的 `clangd`。Artemis 的 `PATH`
+里首先是 `/etc/profiles/per-user/vitus/bin`，找到的是 nixpkgs `clang-tools 21.1.8`
+的 wrapper：它把 Nix 的 libc++、libc 头文件目录导出到 `CPLUS_INCLUDE_PATH`、`CPATH`，再执行
+`clangd-unwrapped`。解析 Apple SDK 的 C++ 文件时 `<string>` 取到 Nix 的 libc++、`<sys/types.h>`
+取到 CLT 的 SDK，`clangd --check` 报
+`unknown type name '__int64_t'`、`no member named 'value' in 'std::is_same<char, char>'`
+等 5 个错误并以 `fatal_too_many_errors` 终止。给 wrapper 传
+`--query-driver=/usr/bin/clang++`（跳过路径注入）和
+`--resource-dir=/Library/Developer/CommandLineTools/usr/lib/clang/21`（改用 Apple 的 builtin 头）之后仍是 5 个错误，所以 macOS 直接固定到 Apple 自带的 clangd：
+
+```json
+"lsp": {
+  "clangd": {
+    "binary": {
+      "path": "/Library/Developer/CommandLineTools/usr/bin/clangd"
+    }
+  }
+}
+```
+
+- 该 clangd 随 Command Line Tools 安装（`Apple clangd version 21.0.0 (clang-2100.1.1.101)`），与
+  `/usr/bin/clang++`、SDK 的 libc++ 是同一套头文件；路径不带版本号，CLT 升级后不变。同一个
+  `main.cpp` 用它 `--check` 是 `0 errors`。
+- Linux 不设此项：NixOS 上 `PATH` 里的 clangd 与 nixpkgs 的 libc++ 配套。
+- 项目侧要有编译数据库：CMake 设 `CMAKE_EXPORT_COMPILE_COMMANDS=ON`，仓库根的 `.clangd` 写
+  `CompileFlags.CompilationDatabase: build`。示例仓库 `~/work/cpptest`（C++20，CMake 在 macOS 默认
+  `/usr/bin/clang++`，`.zed/tasks.json` 提供“构建 C++”和“运行 cpptest”）。
+- 新 worktree 第一次在 Zed 里打开要点击信任，之前不启动语言服务器、不加载 `.zed/tasks.json` （日志
+  `Worktree "…" is not trusted`）。
+- 直接编辑仓库里的 `home/darwin/zed-settings.json`
+  后，Zed 不一定重载：2026-12-23 改完后 Zed 仍按旧设置启动了 Nix 的 clangd；`touch -h ~/.config/zed/settings.json`
+  更新这条 symlink 本身后，日志出现 `stopping language server clangd`
+  并以新路径重启。Zed 自己通过 GUI 写设置时走的就是 symlink 路径，会触发重载。
 
 ## Rust：解析与跳转
 
