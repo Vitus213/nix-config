@@ -89,6 +89,8 @@ memory:
 hindsight:
   apiUrl: http://athena:8888
   scoping: per-project-tagged
+  autoRecall: true # 每会话首轮自动召回
+  autoRetain: false # 不再每 3 轮自动保留，见下文写入策略
 ```
 
 artemis 的 `apiUrl` 是 `http://100.64.0.18:8888`（athena 的 Tailnet 地址），其余机器用上面的地址。
@@ -104,15 +106,67 @@ artemis 的 `apiUrl` 是 `http://100.64.0.18:8888`（athena 的 Tailnet 地址�
 `environment-variables.md` 的 `HINDSIGHT_*`（18 个覆盖项）或 `hindsight.*` 设置（如 `recallBudget`、
 `retainEveryNTurns`、`autoRecall`、`autoRetain`）。
 
+<a id="omp-retain-policy"></a>
+
+### 写入策略：自动召回 + 按需保留
+
+2026-12-25 起 Apollo、Athena、Artemis 的 omp 关闭每 3 轮一次的自动保留（各机器
+`~/.omp/agent/config.yml` 里
+`hindsight.autoRecall: true`、`autoRetain: false`），召回不变。写入改为两条路径：
+
+- **手动保留**：会话内调用 `retain` 工具，或 `/memory enqueue` 触发一次保留，只写最终成立的结论。
+- **夜间蒸馏**：Linux 用用户级定时器 `omp-memory-distill.timer`，macOS 用 launchd 代理
+  `org.nix-community.home.omp-memory-distill`，都是每天 23:50 触发，随机延迟 10 分钟以内。Linux
+  上关机错过的在下次开机补跑；macOS 只补跑睡眠时错过的触发，关机或未登录时错过的不补。`home/base/tui/omp-memory-distill/`
+  下的脚本为每个有新增轮次的会话启动一个无头 omp（模型
+  `magpie/auto/glm-5.4:high`），按提示词读完新增轮次，先 `recall` 去重，再用一次 `retain`
+  提交最终结论。
+
+关闭自动保留的原因是写入量。2026-12-18 至 12-25 的七天里，Hindsight 库 `omp` 的后台作业经
+`codex/gpt-6.3-astra` 消耗：
+
+| 操作                   | 调用次数 | token    |
+| ---------------------- | -------- | -------- |
+| 归并 consolidation     | 12,577   | 6,490 万 |
+| 写入提取 retain        | 2,668    | 1,250 万 |
+| 心智模型刷新           | 1,215    | 690 万   |
+| 归并去重与心智模型增量 | 380      | 250 万   |
+
+这些后台作业处理的是保留进来的记忆，自动保留每 3 轮送写一次会话内容。关闭后，写入量取决于手动保留和夜间蒸馏的条数。2026-12-25 实测，蒸馏一个 4–9 轮的会话约 2 分钟，写入 3–4 条。
+
+夜间任务的边界：
+
+- 每晚最多 12 个会话，每个会话一次最多读 60 轮，轮数不够的留到下个晚上；新增不足 2 轮、或 5 分钟内仍有写入的会话不处理。
+- 单个会话限时 20 分钟、模型花费上限 1 美元。同一会话从同一起点连续失败 3 次后跳过那段轮次，并在日志里列出轮次范围。
+- 高水位保存在 `~/.local/state/omp-memory-distill/state.json`，Apollo 上该目录位于
+  `/persistent`。首次运行把所有会话记为已处理；要补一段历史，用 `--init-since '<ISO 时间>'`
+  指定起点，此后的会话从头蒸馏。
+- 写入照常经过 omp 的 Hindsight outbox，由服务端排队提取和归并。
+
+```bash
+systemctl --user list-timers | grep distill        # 下次触发时间（Linux）
+omp-memory-distill --dry-run                       # 只列出会处理的会话，不调用模型
+systemctl --user start omp-memory-distill.service  # 立即跑一次（Linux）
+journalctl --user -u omp-memory-distill -n 50      # 每个会话写入的条数和内容（Linux）
+launchctl kickstart -k "gui/$UID/org.nix-community.home.omp-memory-distill"  # 立即跑一次（macOS）
+tail -n 50 ~/Library/Logs/omp-memory-distill.log   # 每个会话写入的条数和内容（macOS）
+```
+
+`~/.omp/agent/config.yml` 是本机文件，新机器要手工加上 `hindsight.autoRecall: true` 和
+`autoRetain: false`。改动之前已经开着的 omp 会话在重启前仍会自动保留。
+
 ### 常用操作
 
-| 操作               | 命令                                         |
-| ------------------ | -------------------------------------------- |
-| 查看注入的记忆内容 | omp 会话内 `/memory view`                    |
-| 记忆统计 / 诊断    | `/memory stats` / `/memory diagnose`         |
-| 立即触发保留       | `/memory enqueue`                            |
-| 检索/存入/综合     | agent 工具的 `recall` / `retain` / `reflect` |
-| 心智模型维护       | `/memory mm list`                            |
+| 操作               | 命令                                                |
+| ------------------ | --------------------------------------------------- |
+| 查看注入的记忆内容 | omp 会话内 `/memory view`                           |
+| 记忆统计 / 诊断    | `/memory stats` / `/memory diagnose`                |
+| 立即触发保留       | `/memory enqueue`                                   |
+| 检索/存入/综合     | agent 工具的 `recall` / `retain` / `reflect`        |
+| 心智模型维护       | `/memory mm list`                                   |
+| 预览夜间蒸馏       | `omp-memory-distill --dry-run`                      |
+| 立即跑一次蒸馏     | `systemctl --user start omp-memory-distill.service` |
+| 查看蒸馏日志       | `journalctl --user -u omp-memory-distill -n 50`     |
 
 注意：`/memory clear` 只清本地会话状态与召回缓存，**不会删除服务端 bank**；删除 bank 需用 Hindsight
 UI（`http://athena:9999`）或 API。
@@ -164,7 +218,7 @@ curl -fsS "$BANK/llm-requests?provider=openai&limit=20" \
 
 注意：早期版本的 `/api/health`、`/banks` 路径已不存在，以 `/health` 与 `/docs` 为准。
 
-omp 每会话首轮自动召回（`hindsight.autoRecall`），每 3 轮用户消息自动保留（`hindsight.retainEveryNTurns`）。
+omp 每会话首轮自动召回（`hindsight.autoRecall`）。自动保留已关闭，写入路径见[写入策略](#omp-retain-policy)。
 
 ## 故障排查
 
@@ -178,6 +232,11 @@ omp 每会话首轮自动召回（`hindsight.autoRecall`），每 3 轮用户消
 - 拉镜像慢/失败：athena 经软路由透明代理直连 ghcr.io 即可（历史 FlClash / 镜像站方案均已废弃）。
 - 卷被误清（`podman volume ls`
   无 hindsight-data）：autoPrune 只清未引用资源，容器存在即不会发生；若被手动删除，按上文迁移一节从 artemis 备份重新导入。
+- 夜间蒸馏没有写入：Linux 看 `journalctl --user -u omp-memory-distill -n 50`，macOS 看
+  `~/Library/Logs/omp-memory-distill.log`。提示“没有新增轮次的会话”属正常；同一会话从同一起点连续失败
+  3 次会跳过那段轮次，日志里列出轮次范围。要重试，把 `~/.local/state/omp-memory-distill/state.json`
+  里该会话的 `turns` 改回起点，或删掉整个文件后用 `--init-since`
+  重新建立。
 
 ### 归并积压、停滞与额度停放
 
@@ -291,9 +350,14 @@ Athena 的 Nix 配置将 `HINDSIGHT_API_WORKER_ID` 固定为
    `apiUrl` 改回 `http://localhost:8888`（旧卷未删时数据仍在）。
 4. omp 配置回滚：编辑用户级 `~/.omp/agent/config.yml`，删除 `memory`/`hindsight` 段（或
    `memory.backend` 改回 `off`）即恢复无记忆状态。
+5. 只回滚写入策略：`hindsight.autoRetain` 改回 `true`，重开 omp 会话；夜间任务执行
+   `systemctl --user disable --now omp-memory-distill.timer`，macOS 上删掉模块里的 launchd
+   声明后重新部署。
 
 ## 相关文件
 
 - `hosts/olympians-athena/hindsight.nix`：容器服务、运行时 key 文件与端口声明
 - `hosts/olympians-athena/default.nix`：import 上者
 - `modules/nixos/desktop/virtualisation.nix`：podman 后端（全桌面主机共用）
+- `home/base/tui/omp-memory-distill/`：夜间蒸馏的脚本、提示词、输出结构和用户级定时器
+- `hosts/_shared/preservation.nix`：把 `~/.local/state/omp-memory-distill` 放进持久化目录

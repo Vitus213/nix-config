@@ -1,0 +1,9 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["turns_read", "items"],
+  "properties": {
+    "turns_read": { "type": "integer", "minimum": 0 },
+    "items": { "type": "array", "items": { "type": "string" } }
+  }
+}

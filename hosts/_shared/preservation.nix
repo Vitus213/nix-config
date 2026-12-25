@@ -117,6 +117,7 @@ in
         # ai agents
         ".claude"
         ".gemini"
+        ".local/state/omp-memory-distill" # omp 夜间记忆蒸馏的高水位
 
         # nvim
         ".local/share/nvim"

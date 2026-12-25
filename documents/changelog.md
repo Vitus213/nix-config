@@ -6,6 +6,7 @@
 
 2026-12-25：
 
+- [omp 关闭自动保留，改为手动保留加夜间蒸馏](./changelog/2026-12.md#omp-retain-policy)
 - [Codex 套餐用尽后显示可用的 Credits](./changelog/2026-12.md#codex-credits)
 - [Hindsight 服务端模型换成 Magpie 的 GLM-5.4](./changelog/2026-12.md#hindsight-llm-glm)
 
