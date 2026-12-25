@@ -53,6 +53,15 @@ in
           Minute = 50;
         }
       ];
+      # launchd 的 PATH 只有系统目录；macOS 上 omp 是 bun 全局垫片，bun 装在 Home Manager 的 profile 里。
+      EnvironmentVariables.PATH = lib.concatStringsSep ":" [
+        "${config.home.profileDirectory}/bin"
+        "${config.home.homeDirectory}/.cache/.bun/bin"
+        "/usr/bin"
+        "/bin"
+        "/usr/sbin"
+        "/sbin"
+      ];
       StandardOutPath = "${config.home.homeDirectory}/Library/Logs/omp-memory-distill.log";
       StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/omp-memory-distill.log";
     };
