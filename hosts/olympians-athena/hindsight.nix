@@ -7,7 +7,8 @@
 let
   containerName = "hindsight";
   envFile = "/run/${containerName}/llm.env";
-  llmModel = "codex/gpt-6.3-astra";
+  # Magpie 网关上的 GLM-5.4 分组；此前是 codex/gpt-6.3-astra（2026-12-25 换出，见 documents/hindsight.md）。
+  llmModel = "auto/glm-5.4";
 in
 {
   virtualisation.oci-containers.containers.${containerName} = {

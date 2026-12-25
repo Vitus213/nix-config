@@ -7,6 +7,7 @@
 2026-12-25：
 
 - [Codex 套餐用尽后显示可用的 Credits](./changelog/2026-12.md#codex-credits)
+- [Hindsight 服务端模型换成 Magpie 的 GLM-5.4](./changelog/2026-12.md#hindsight-llm-glm)
 
 2026-12-24：
 

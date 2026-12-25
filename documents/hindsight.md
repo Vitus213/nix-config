@@ -49,12 +49,19 @@ colima）。
 | `HINDSIGHT_API_WORKER_ID`                     | `athena-hindsight`                | 容器重建后回收同一 worker 的未完成作业        |
 | `HINDSIGHT_API_LLM_PROVIDER`                  | `openai`                          | OpenAI 兼容协议                               |
 | `HINDSIGHT_API_LLM_BASE_URL`                  | `http://192.168.100.3:3425/v1`    | J1900 Magpie 网关                             |
-| `HINDSIGHT_API_LLM_MODEL`                     | `codex/gpt-6.3-astra`             | 写入提取、综合问答等 LLM 操作                 |
-| `HINDSIGHT_API_CONSOLIDATION_LLM_MODEL`       | `codex/gpt-6.3-astra`             | 归并与主模型共用同一配置值                    |
+| `HINDSIGHT_API_LLM_MODEL`                     | `auto/glm-5.4`                    | 写入提取、综合问答等 LLM 操作                 |
+| `HINDSIGHT_API_CONSOLIDATION_LLM_MODEL`       | `auto/glm-5.4`                    | 归并与主模型共用同一配置值                    |
 | `HINDSIGHT_API_CONSOLIDATION_LLM_TIMEOUT`     | `240`                             | 单次归并调用限时，单位秒                      |
 | `HINDSIGHT_API_CONSOLIDATION_LLM_MAX_RETRIES` | `0`                               | 归并层自行重试，关闭调用内部重试              |
 | `HINDSIGHT_API_LLM_API_KEY`                   | `/run/hindsight/llm.env`          | 服务每次启动从 agenix 的 `magpie:` 行提取     |
 | Embeddings                                    | `local`（BAAI/bge-small-en-v1.5） | 镜像内建 ONNX 模型，无外部 embedding API 依赖 |
+
+模型是 Magpie 网关上的 `auto/glm-5.4`（GLM-5.4 分组）。2026-12-25 从 `codex/gpt-6.3-astra`
+换过来：Astra 额度用尽后，写入提取和归并全部停放。换模型前核对三点：网关 `/v1/models` 里有这个
+ID；Hindsight 要求模型遵循 JSON schema、输出上限至少 65,000
+token；容器启动时会向每个模型发一次测试调用，失败只记警告。GLM-5.4 是思考模型，推理与输出共用额度，输出慢或被截断时用
+`HINDSIGHT_API_LLM_REASONING_EFFORT`
+调低思考量。[Hindsight 1.1 模型文档](https://hindsight.ai/oss/1.1/developer/models)
 
 systemd 用 `RuntimeDirectory` 创建权限为 `0700` 的 `/run/hindsight`，服务每次启动用 `install -m 600`
 创建运行时环境文件，再写入网关 key；凭据不进 Nix store。轮换 `/run/agenix/omp-keys` 中的 `magpie:`
@@ -187,7 +194,7 @@ curl -fsS "$BANK/operations?status=processing&exclude_parents=true&limit=100" \
   | jq '.operations[] | {id, operation_type, updated_at}'
 ```
 
-写入提取、归并和综合问答都通过 J1900 的 `codex/gpt-6.3-astra` 调用模型。单次归并限时 240 秒，
+写入提取、归并和综合问答都通过 J1900 的 Magpie 网关调用 `auto/glm-5.4`。单次归并限时 240 秒，
 `HINDSIGHT_API_CONSOLIDATION_LLM_MAX_RETRIES=0`
 关闭单次调用内部的重试。归并层默认每批尝试 3 次，对可拆分的错误改用更小批次。
 
@@ -256,6 +263,9 @@ Athena 的 Nix 配置将 `HINDSIGHT_API_WORKER_ID` 固定为
 
   2026-11-24 实测：归并每小时约处理 800 条记忆，每 100 条约消耗 47 万 token（输入、输出与缓存读取合计）。
 
+  2026-12-25 Astra 额度用尽，服务端整体换成
+  `auto/glm-5.4`。换模型不会清掉已停放作业的等待时间，仍要逐个 `retry`。
+
 ## 回滚
 
 要恢复容器默认共享内存上限，移除 `--shm-size=1g`
@@ -263,7 +273,8 @@ Athena 的 Nix 配置将 `HINDSIGHT_API_WORKER_ID` 固定为
 
 回滚模型时先用 `agy-astra models` 确认目标 ID 仍在网关目录中，再将 `hindsight.nix` 的 `llmModel`
 改为该 ID，重新部署 Athena 并按[验证步骤](#验证)核对请求记录。只回滚归并时可单独设置
-`HINDSIGHT_API_CONSOLIDATION_LLM_MODEL`。Astra 使用 Codex 订阅，额度耗尽会停放作业。
+`HINDSIGHT_API_CONSOLIDATION_LLM_MODEL`。2026-12-25 之前的模型是 `codex/gpt-6.3-astra`，它使用 Codex
+订阅，额度耗尽会停放作业。
 
 1. athena 侧：`sudo systemctl stop podman-hindsight`（数据卷保留；彻底清除
    `sudo podman volume rm hindsight-data`）。
