@@ -138,6 +138,9 @@ artemis 的 `apiUrl` 是 `http://100.64.0.18:8888`（athena 的 Tailnet 地址�
 
 - 每晚最多 12 个会话，每个会话一次最多读 60 轮，轮数不够的留到下个晚上；新增不足 2 轮、或 5 分钟内仍有写入的会话不处理。
 - 单个会话限时 20 分钟、模型花费上限 1 美元。同一会话从同一起点连续失败 3 次后跳过那段轮次，并在日志里列出轮次范围。
+- 需要 omp 19.5.1 及以上，无头会话靠 `--output-schema` 拿结构化结果。版本不够时日志里是
+  `unknown flag: --output-schema`，会话不推进；升级办法见
+  [nushell-ai-agent-aliases.md](./nushell-ai-agent-aliases.md)。
 - 高水位保存在 `~/.local/state/omp-memory-distill/state.json`，Apollo 上该目录位于
   `/persistent`。首次运行把所有会话记为已处理；要补一段历史，用 `--init-since '<ISO 时间>'`
   指定起点，此后的会话从头蒸馏。
