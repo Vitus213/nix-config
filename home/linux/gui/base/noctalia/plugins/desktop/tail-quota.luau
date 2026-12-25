@@ -158,6 +158,10 @@ local function codexDetails(w, hover, render, tip, stale, state, ringTip)
             if action.success then view.accent else view.warning)
     end
     local loading = state.pending and not stale
+    if info.credits and w.remaining_fraction == 0 and not w.expired and not w.disabled and not w.issue then
+        line("wallet", "额外额度", if loading then "—" elseif stale then "缓存 · 可使用 Credits" else "可使用 Credits",
+            if loading then muted else view.warning)
+    end
     line("ticket", "重置卡", if loading or not available then "—" else available .. " 张",
         if not loading and available and available > 0 then view.accent else muted)
     if not loading and available and available > 0 then

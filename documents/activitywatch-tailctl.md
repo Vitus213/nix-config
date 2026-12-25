@@ -60,6 +60,14 @@ Noctalia 顶栏的 TaiL 小组件（`home/linux/gui/base/noctalia/plugins/deskto
 
 ### Codex 额度详情
 
+套餐额度用尽且 Magpie 明确返回 `credits: true` 时，对应圆环显示
+`Credits`。悬停可看原因与重置时间，右键详情同时显示套餐剩余 `0.00%`
+和「可使用 Credits」。这只表示额外额度可用，无法据此判断余额或实际扣费。旧快照未提供标记时仍显示套餐比例，缺少的窗口显示「—」。
+
+本机插件优先使用本地构建的 `tailctl`。远程手动刷新优先使用
+`~/.local/bin/magpie`，避免 SSH 选到缺少该标记的旧版。回滚时同时还原本地 `tailctl` 和
+`tail-quota.luau`。
+
 左键点 Codex 额度环刷新，右键打开详情并刷新。两者和确认用卡后的查询都调用
 `tailctl quota --refresh-codex`，通过 Magpie 读取最新额度。普通悬停仍复用短期缓存。刷新失败时详情标记缓存并禁用用卡。只有明确确认才会消耗卡片。
 

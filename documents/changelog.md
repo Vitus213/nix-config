@@ -4,6 +4,10 @@
 
 ## 最近变更
 
+2026-12-25：
+
+- [Codex 套餐用尽后显示可用的 Credits](./changelog/2026-12.md#codex-credits)
+
 2026-12-24：
 
 - [Zed 加入登录自启动](./changelog/2026-12.md#zed-obsidian-autostart)
