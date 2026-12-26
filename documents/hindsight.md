@@ -50,6 +50,7 @@ colima）。
 | `HINDSIGHT_API_LLM_PROVIDER`                  | `openai`                          | OpenAI 兼容协议                               |
 | `HINDSIGHT_API_LLM_BASE_URL`                  | `http://192.168.100.3:3425/v1`    | J1900 Magpie 网关                             |
 | `HINDSIGHT_API_LLM_MODEL`                     | `auto/glm-5.4`                    | 写入提取、综合问答等 LLM 操作                 |
+| `HINDSIGHT_API_REFLECT_WALL_TIMEOUT`          | `900`                             | 综合问答与心智模型刷新的总时限，单位秒        |
 | `HINDSIGHT_API_CONSOLIDATION_LLM_MODEL`       | `auto/glm-5.4`                    | 归并与主模型共用同一配置值                    |
 | `HINDSIGHT_API_CONSOLIDATION_LLM_TIMEOUT`     | `240`                             | 单次归并调用限时，单位秒                      |
 | `HINDSIGHT_API_CONSOLIDATION_LLM_MAX_RETRIES` | `0`                               | 归并层自行重试，关闭调用内部重试              |
@@ -240,6 +241,17 @@ omp 每会话首轮自动召回（`hindsight.autoRecall`）。自动保留已关
   3 次会跳过那段轮次，日志里列出轮次范围。要重试，把 `~/.local/state/omp-memory-distill/state.json`
   里该会话的 `turns` 改回起点，或删掉整个文件后用 `--init-since`
   重新建立。
+
+<a id="reflect-wall-timeout"></a>
+
+### 心智模型刷新超时
+
+Athena 给每次心智模型刷新和每次 Reflect 综合问答各留 900 秒。刷新期间的多轮检索、模型调用和增量编辑共用这段时间。单次归并调用仍限时 240 秒。超过总时限时，已入库的记忆仍可召回，心智模型保留上次成功的内容。
+
+检查 `refresh_mental_model` 作业的 `status` 和 `error_message`，并核对对应模型的
+`last_refreshed_at`。若同一模型多次超时，修复后只需按原模式刷新一次。回滚时删除
+`HINDSIGHT_API_REFLECT_WALL_TIMEOUT` 并重新部署 Athena，恢复默认的 300 秒。参见
+[Hindsight 1.1.0 的超时配置](https://github.com/vectorize-io/hindsight/blob/v1.1.0/hindsight-docs/docs/developer/configuration.mdx#L2526)。
 
 ### 归并积压、停滞与额度停放
 

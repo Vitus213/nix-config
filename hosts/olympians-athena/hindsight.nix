@@ -26,6 +26,8 @@ in
       HINDSIGHT_API_LLM_PROVIDER = "openai";
       HINDSIGHT_API_LLM_BASE_URL = "http://192.168.100.3:3425/v1";
       HINDSIGHT_API_LLM_MODEL = llmModel;
+      # 心智模型刷新与 Reflect 共用整项任务的时限，包含多轮检索和增量编辑。
+      HINDSIGHT_API_REFLECT_WALL_TIMEOUT = "900";
       # 显式传入归并模型，优先于旧 systemd 配置追加到 llm.env 的值。
       HINDSIGHT_API_CONSOLIDATION_LLM_MODEL = llmModel;
       # 归并层负责重试并拆分批次。

@@ -4,6 +4,10 @@
 
 ## 最近变更
 
+2026-12-26：
+
+- [Hindsight 心智模型刷新和综合问答的总时限增加到 900 秒](./changelog/2026-12.md#hindsight-reflect-timeout)
+
 2026-12-25：
 
 - [omp 关闭自动保留，改为手动保留加夜间蒸馏](./changelog/2026-12.md#omp-retain-policy)
